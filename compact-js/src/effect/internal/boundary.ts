@@ -65,3 +65,24 @@ export const tryBoundary: <A>(
     try: evaluate,
     catch: (err) => ContractRuntimeError.make(message, err)
   });
+
+/**
+ * The asynchronous counterpart of {@link tryBoundary}, for a boundary call that returns a promise.
+ *
+ * @remarks
+ * `Transaction.prove` is the one such call on either seam, and {@link tryBoundary} cannot carry it:
+ * its constraint rejects an `async` thunk precisely because `Effect.try` does not await. A rejected
+ * proving promise would otherwise reach a dApp as an unhandled rejection rather than as a
+ * {@link ContractRuntimeError.ContractRuntimeError} in the declared error channel.
+ *
+ * @param message A message describing the operation, used as the failure's message.
+ * @param evaluate A thunk that performs the boundary call and returns its promise.
+ */
+export const tryBoundaryPromise: <A>(
+  message: string,
+  evaluate: () => PromiseLike<A>
+) => Effect.Effect<A, ContractRuntimeError.ContractRuntimeError> = (message, evaluate) =>
+  Effect.tryPromise({
+    try: evaluate,
+    catch: (err) => ContractRuntimeError.make(message, err)
+  });

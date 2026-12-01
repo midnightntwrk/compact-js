@@ -33,8 +33,10 @@ declare const eraBrand: unique symbol;
  * @remarks
  * Only `CostModel` needs this — every other name is already nominally era-bound by an upstream
  * private `type_`. The brand is **optional**, so raw ledger values still flow in unchanged; that is
- * also its limit, since it means a branded value still satisfies `Transaction.prove`'s unbranded
- * parameter (midnight-sdk#419). One shared symbol, declared here, is what makes two eras comparable.
+ * also its limit, since it means an unbranded value — compact-runtime's identical `CostModel`, say —
+ * still satisfies `Transaction.prove`'s own parameter. What actually rejects that one is
+ * `Ledger.proveTransaction`, at run time (midnightntwrk/compact-js#66). One shared symbol, declared
+ * here, is what makes two eras comparable.
  *
  * @category era
  */

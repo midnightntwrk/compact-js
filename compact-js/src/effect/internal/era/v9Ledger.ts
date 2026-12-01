@@ -43,6 +43,7 @@
 import { Effect } from 'effect';
 
 import * as ContractRuntimeError from '../../ContractRuntimeError.js';
+import { makeComposition } from '../ledger/composition.js';
 import { makeConversions, tryConvert } from '../ledger/conversions.js';
 import * as V9 from '../ledger/v9.js';
 import * as V0_21 from '../runtime/v0_21.js';
@@ -53,6 +54,9 @@ export * from '../ledger/v9.js';
 
 // Ledger 9 with compact-runtime 0.21 — the era pair `v9.ts` declares via `era.runtime`.
 const conversions = makeConversions(V9, V0_21);
+
+// The ledger 9 composition members, guarded against a handle from a second instantiation (#66).
+const composition = makeComposition(V9);
 
 /** Converts a runtime `ContractState` to ledger 9's. @category conversions */
 export const fromRuntimeContractState = conversions.fromRuntimeContractState;
@@ -111,3 +115,24 @@ export const operationForCircuit: (
         : Effect.succeed(operation)
     )
   );
+
+/** Composes a ledger 9 transaction from its parts, failing if the ledger discarded one. @category composition */
+export const transactionFromParts = composition.transactionFromParts;
+
+/** As `transactionFromParts`, with the segment ID randomized to allow merging. @category composition */
+export const transactionFromPartsRandomized = composition.transactionFromPartsRandomized;
+
+/** Proves a ledger 9 transaction with ledger 9's cost model. @category composition */
+export const proveTransaction = composition.proveTransaction;
+
+/** Sets a transaction's guaranteed Zswap offer, failing if the ledger discarded it. @category composition */
+export const transactionWithGuaranteedOffer = composition.transactionWithGuaranteedOffer;
+
+/** Sets an intent's dust actions — its fee payment — failing if the ledger discarded them. @category composition */
+export const intentWithDustActions = composition.intentWithDustActions;
+
+/** Sets an intent's guaranteed unshielded offer, failing if the ledger discarded it. @category composition */
+export const intentWithGuaranteedUnshieldedOffer = composition.intentWithGuaranteedUnshieldedOffer;
+
+/** Sets an intent's fallible unshielded offer, failing if the ledger discarded it. @category composition */
+export const intentWithFallibleUnshieldedOffer = composition.intentWithFallibleUnshieldedOffer;

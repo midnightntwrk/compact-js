@@ -23,6 +23,11 @@
  * (`internal/ledger/v9.ts`) rather than importing the ledger package around the seam. Tests may
  * import the ledger package directly where they must compare module identity.
  *
+ * The same rule holds one level out, for consumers: construct ledger values from the entry you
+ * execute with, never from your own ledger dependency. A handle built by a second instantiation of
+ * the ledger is *discarded in silence* by the composition members it is passed to — which is what
+ * the guarded members at the foot of this module exist to catch when one arrives anyway.
+ *
  * The seam is deliberately a module, not an injected service: which ledger era a build speaks is
  * a packaging-level fact — one era per build artifact — not a runtime dependency to vary per
  * effect. Downstream multi-era consumers select between era-scoped entries instead.
@@ -36,6 +41,7 @@ import { Effect } from 'effect';
 import type * as CompactRuntime from './CompactRuntime.js';
 import * as ContractRuntimeError from './ContractRuntimeError.js';
 import { type EraPairing } from './internal/era.js';
+import { makeComposition } from './internal/ledger/composition.js';
 import { makeConversions, tryConvert } from './internal/ledger/conversions.js';
 import * as CurrentEra from './internal/ledger/current.js';
 import * as CurrentRuntime from './internal/runtime/current.js';
@@ -51,6 +57,11 @@ export * from './internal/ledger/current.js';
 // era and the compact-runtime line are era-paired, and until this existed only
 // `CompactRuntime.test.ts` checked at run time that the two independent `current.ts` files agreed.
 const conversions = makeConversions(CurrentEra, CurrentRuntime);
+
+// The composition members the ledger leaves unchecked, guarded for this era (#66). The classes stay
+// re-exported above: a consumer taking them from here cannot be holding a foreign handle in the
+// first place, and these are for the case where one arrives from elsewhere anyway.
+const composition = makeComposition(CurrentEra);
 
 // Compile-time proof that the two seams are bound to the *same* era. The ledger and runtime
 // halves are chosen in separate `current.ts` files, and `EraPairing` makes a mispaired descriptor
@@ -159,3 +170,43 @@ export const operationForCircuit: (
         : Effect.succeed(operation)
     )
   );
+
+/**
+ * Composes a transaction from its parts, failing if the ledger discarded one.
+ *
+ * @remarks
+ * The ledger takes these parts as `JsValue` and drops a failed downcast silently, so a handle built
+ * by a second copy of the ledger package composes a transaction that is missing it — no throw, no
+ * type error. See `internal/ledger/composition.ts` for which members this covers and which it
+ * deliberately does not.
+ *
+ * @category composition
+ */
+export const transactionFromParts = composition.transactionFromParts;
+
+/**
+ * As {@link transactionFromParts}, with the segment ID randomized to allow merging.
+ *
+ * @category composition
+ */
+export const transactionFromPartsRandomized = composition.transactionFromPartsRandomized;
+
+/**
+ * Proves a transaction with this era's cost model, failing with a typed error rather than an
+ * unhandled rejection.
+ *
+ * @category composition
+ */
+export const proveTransaction = composition.proveTransaction;
+
+/** Sets a transaction's guaranteed Zswap offer, failing if the ledger discarded it. @category composition */
+export const transactionWithGuaranteedOffer = composition.transactionWithGuaranteedOffer;
+
+/** Sets an intent's dust actions — its fee payment — failing if the ledger discarded them. @category composition */
+export const intentWithDustActions = composition.intentWithDustActions;
+
+/** Sets an intent's guaranteed unshielded offer, failing if the ledger discarded it. @category composition */
+export const intentWithGuaranteedUnshieldedOffer = composition.intentWithGuaranteedUnshieldedOffer;
+
+/** Sets an intent's fallible unshielded offer, failing if the ledger discarded it. @category composition */
+export const intentWithFallibleUnshieldedOffer = composition.intentWithFallibleUnshieldedOffer;
