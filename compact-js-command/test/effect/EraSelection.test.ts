@@ -155,12 +155,13 @@ const gateMessageOf = (exit: Exit.Exit<unknown, ContractRuntimeError.ContractRun
 describe('era selection', () => {
   describe('the era registry', () => {
     it('holds one command set per selectable era, each pinned to its own era pair', () => {
-      expect([...SELECTABLE_LEDGER_ERAS]).toEqual([8, 9]);
+      expect([...SELECTABLE_LEDGER_ERAS]).toEqual([8, 9, 10]);
 
       // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
       // would report the bound era for both, which is the mislabelling the era work prevents.
       expect(forLedgerEra(8).era).toMatchObject({ ledger: 8, runtime: '0.16' });
       expect(forLedgerEra(9).era).toMatchObject({ ledger: 9, runtime: '0.21' });
+      expect(forLedgerEra(10).era).toMatchObject({ ledger: 10, runtime: '0.22' });
     });
 
     it('applies the handler factories once per era', () => {
@@ -170,6 +171,8 @@ describe('era selection', () => {
       expect(forLedgerEra(8).deploy).not.toBe(forLedgerEra(9).deploy);
       expect(forLedgerEra(8).maintainCircuit).not.toBe(forLedgerEra(9).maintainCircuit);
       expect(forLedgerEra(8).maintainContract).not.toBe(forLedgerEra(9).maintainContract);
+      expect(forLedgerEra(9).circuit).not.toBe(forLedgerEra(10).circuit);
+      expect(forLedgerEra(9).deploy).not.toBe(forLedgerEra(10).deploy);
     });
 
     it('defaults to the era this build binds', () => {

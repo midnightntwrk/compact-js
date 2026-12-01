@@ -23,7 +23,7 @@ import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKe
  *
  * @category era
  */
-export type LedgerMajor = 8 | 9;
+export type LedgerMajor = 8 | 9 | 10;
 
 declare const eraBrand: unique symbol;
 
@@ -60,6 +60,7 @@ export type EraBranded<T, E extends LedgerMajor> = T & { readonly [eraBrand]?: E
 export interface EraPairing {
   readonly 8: '0.16';
   readonly 9: '0.21';
+  readonly 10: '0.22';
 }
 
 /**

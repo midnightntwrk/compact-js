@@ -14,7 +14,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -83,6 +83,9 @@ const makePnpProject = (): string => {
     mkdirSync(join(project, workspace), { recursive: true });
     copyFileSync(join(MONOREPO_ROOT, workspace, 'package.json'), join(project, workspace, 'package.json'));
   }
+  // The ledger 10 runtime line is a `file:` tarball until a compact-runtime built on
+  // onchain-runtime-v5 is published, so the manifest's relative reference has to resolve here too.
+  cpSync(join(PACKAGE_ROOT, 'vendor'), join(project, 'compact-js', 'vendor'), { recursive: true });
 
   writeFileSync(
     join(project, '.yarnrc.yml'),

@@ -39,6 +39,7 @@ import type * as MaintainContractCommand from '../maintainContractCommand.js';
 import { isSelectableLedgerEra, SELECTABLE_LEDGER_ERAS,type SelectableLedgerEra } from './eras.js';
 import * as V8 from './v8.js';
 import * as V9 from './v9.js';
+import * as V10 from './v10.js';
 
 /** Every command handler, bound to one era. @internal */
 export interface EraCommands {
@@ -59,7 +60,8 @@ export interface EraCommands {
  */
 const commandsByEra = {
   8: V8.commands,
-  9: V9.commands
+  9: V9.commands,
+  10: V10.commands
 } as const satisfies Record<SelectableLedgerEra, EraCommands>;
 
 /**

@@ -36,6 +36,7 @@ import { type CallTreeRuntimeBinding, type RuntimeBinding, type RuntimeBindingVi
 import { type PartitionInputs } from './execution.js';
 import type * as V0_16 from './v0_16.js';
 import type * as V0_21 from './v0_21.js';
+import type * as V0_22 from './v0_22.js';
 
 // Routed through a constrained generic because a bare `A extends B ? true : never` conditional
 // resolves silently and never fails a build.
@@ -76,8 +77,16 @@ type _V0_21LogEventDecodable = Assert<Extends<V0_21.LogEvent, ContractLogEvent>>
 type _V0_16QueryContextHasPartitionInputs = Assert<Extends<V0_16.QueryContext, PartitionInputs>>;
 type _V0_21QueryContextHasPartitionInputs = Assert<Extends<V0_21.QueryContext, PartitionInputs>>;
 
+// --- compact-runtime 0.22 (ledger 10 era; bound by the `/v10` entry) ----------------------------
+type _V0_22Conforms = Assert<Extends<typeof V0_22, RuntimeBinding>>;
+type _V0_22NoViolations = AssertNoViolations<RuntimeBindingViolations<typeof V0_22>>;
+type _V0_22HasCallTree = Assert<Extends<typeof V0_22, CallTreeRuntimeBinding>>;
+type _V0_22LogEventDecodable = Assert<Extends<V0_22.LogEvent, ContractLogEvent>>;
+type _V0_22QueryContextHasPartitionInputs = Assert<Extends<V0_22.QueryContext, PartitionInputs>>;
+
 // Asserted FALSE deliberately: the ledger seam owns `CostModel`. Both packages declare one, the
 // declarations are identical and neither is branded, so listing it here too would put two
 // interchangeable `CostModel`s on one entry. Do not "fix" this to `true`.
 type _V0_16HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V0_16 ? true : false, false>>;
 type _V0_21HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V0_21 ? true : false, false>>;
+type _V0_22HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V0_22 ? true : false, false>>;
