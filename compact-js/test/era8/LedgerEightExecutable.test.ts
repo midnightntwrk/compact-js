@@ -14,10 +14,10 @@
  */
 
 import { NodeContext } from '@effect/platform-node';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, ContractExecutable, Ledger } from '@midnightntwrk/compact-js/v8/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { sampleContractAddress } from 'compact-runtime-ledger8';
 import { ConfigProvider, Effect, Exit, Layer } from 'effect';
 import { expect, it } from 'vitest';

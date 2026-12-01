@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { Cause, Effect, Either, Exit, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 

@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
-import * as DomainSeparator from '@midnight-ntwrk/platform-js/effect/DomainSeparator';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
+import * as DomainSeparator from '@midnightntwrk/platform-js/effect/DomainSeparator';
 import * as fc from 'effect/FastCheck';
 
 export const makeDomainSeparatorArbitrary: () => fc.Arbitrary<DomainSeparator.DomainSeparator> =

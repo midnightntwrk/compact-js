@@ -18,9 +18,6 @@ import { resolve } from 'node:path';
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach,describe, expect, it } from '@effect/vitest';
 import { ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
 import {
   CompiledContract,
   Contract,
@@ -37,6 +34,9 @@ import {
   type VerifierKeyRemove,
   verifySignature
 } from '@midnightntwrk/ledger-v9';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from 'effect';
 
 import { CounterContract } from '../contract';
