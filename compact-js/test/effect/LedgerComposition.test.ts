@@ -21,7 +21,7 @@
 // constraint, which would reintroduce the cross-era mixing the seam forbids. A consumer composes
 // against one era; so does this.
 
-import { CostModel as RuntimeV0_21CostModel } from '@midnight-ntwrk/compact-runtime';
+import { CostModel as RuntimeV0_22CostModel } from '@midnight-ntwrk/compact-runtime';
 import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
@@ -116,7 +116,7 @@ const v9Carriers = (): readonly Carrier[] => {
       name: 'proveTransaction',
       member: 'Transaction.prove',
       own: () => L.proveTransaction(transaction(), provider, L.CostModel.initialCostModel()),
-      foreign: () => L.proveTransaction(transaction(), provider, RuntimeV0_21CostModel.initialCostModel() as never)
+      foreign: () => L.proveTransaction(transaction(), provider, RuntimeV0_22CostModel.initialCostModel() as never)
     }
   ];
 };

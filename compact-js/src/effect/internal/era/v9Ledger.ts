@@ -46,14 +46,14 @@ import * as ContractRuntimeError from '../../ContractRuntimeError.js';
 import { makeComposition } from '../ledger/composition.js';
 import { makeConversions, tryConvert } from '../ledger/conversions.js';
 import * as V9 from '../ledger/v9.js';
-import * as V0_21 from '../runtime/v0_21.js';
+import * as V0_22 from '../runtime/v0_22.js';
 
 export { type Era } from '../era.js';
 export { tryConvert } from '../ledger/conversions.js';
 export * from '../ledger/v9.js';
 
-// Ledger 9 with compact-runtime 0.21 — the era pair `v9.ts` declares via `era.runtime`.
-const conversions = makeConversions(V9, V0_21);
+// Ledger 9 with compact-runtime 0.22 — the era pair `v9.ts` declares via `era.runtime`.
+const conversions = makeConversions(V9, V0_22);
 
 // The ledger 9 composition members, guarded against a handle from a second instantiation (#66).
 const composition = makeComposition(V9);
