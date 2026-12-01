@@ -1,5 +1,12 @@
 # @midnightntwrk/compact-js-node
 
+## 5.0.0
+
+### Patch Changes
+
+- Updated dependencies [[`185d9f0`](https://github.com/midnightntwrk/compact-js/commit/185d9f04e2752ab321cb28cc507f94953550c40e), [`0fbdf13`](https://github.com/midnightntwrk/compact-js/commit/0fbdf13310b6368265c25bc93dd95fa96d6e793e), [`ce74075`](https://github.com/midnightntwrk/compact-js/commit/ce74075139afc4544a76b2cc022f3bb3e943f897)]:
+  - @midnightntwrk/compact-js@5.0.0
+
 ## 4.0.0
 
 ### Major Changes
