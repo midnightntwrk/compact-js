@@ -85,30 +85,30 @@ const v9Carriers = (): readonly Carrier[] => {
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV8.Intent.new(TTL) as never)
     },
     {
-      name: 'transactionWithGuaranteedOffer',
+      name: 'setTransactionGuaranteedOffer',
       member: 'Transaction.guaranteedOffer',
-      own: () => L.transactionWithGuaranteedOffer(transaction(), ownOffer),
-      foreign: () => L.transactionWithGuaranteedOffer(transaction(), foreignOffer)
+      own: () => L.setTransactionGuaranteedOffer(transaction(), ownOffer),
+      foreign: () => L.setTransactionGuaranteedOffer(transaction(), foreignOffer)
     },
     {
-      name: 'intentWithDustActions',
+      name: 'setIntentDustActions',
       member: 'Intent.dustActions',
-      own: () => L.intentWithDustActions(L.Intent.new(TTL), ownDust()),
-      foreign: () => L.intentWithDustActions(L.Intent.new(TTL), foreignDust())
+      own: () => L.setIntentDustActions(L.Intent.new(TTL), ownDust()),
+      foreign: () => L.setIntentDustActions(L.Intent.new(TTL), foreignDust())
     },
     {
-      name: 'intentWithGuaranteedUnshieldedOffer',
+      name: 'setIntentGuaranteedUnshieldedOffer',
       member: 'Intent.guaranteedUnshieldedOffer',
-      own: () => L.intentWithGuaranteedUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
+      own: () => L.setIntentGuaranteedUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
       foreign: () =>
-        L.intentWithGuaranteedUnshieldedOffer(L.Intent.new(TTL), LedgerV8.UnshieldedOffer.new([], [], []) as never)
+        L.setIntentGuaranteedUnshieldedOffer(L.Intent.new(TTL), LedgerV8.UnshieldedOffer.new([], [], []) as never)
     },
     {
-      name: 'intentWithFallibleUnshieldedOffer',
+      name: 'setIntentFallibleUnshieldedOffer',
       member: 'Intent.fallibleUnshieldedOffer',
-      own: () => L.intentWithFallibleUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
+      own: () => L.setIntentFallibleUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
       foreign: () =>
-        L.intentWithFallibleUnshieldedOffer(L.Intent.new(TTL), LedgerV8.UnshieldedOffer.new([], [], []) as never)
+        L.setIntentFallibleUnshieldedOffer(L.Intent.new(TTL), LedgerV8.UnshieldedOffer.new([], [], []) as never)
     },
     {
       // The one hazard that is not a second instantiation: compact-runtime declares its own
@@ -161,30 +161,30 @@ const v8Carriers = (): readonly Carrier[] => {
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV9.Intent.new(TTL) as never)
     },
     {
-      name: 'transactionWithGuaranteedOffer',
+      name: 'setTransactionGuaranteedOffer',
       member: 'Transaction.guaranteedOffer',
-      own: () => L.transactionWithGuaranteedOffer(transaction(), ownOffer),
-      foreign: () => L.transactionWithGuaranteedOffer(transaction(), foreignOffer)
+      own: () => L.setTransactionGuaranteedOffer(transaction(), ownOffer),
+      foreign: () => L.setTransactionGuaranteedOffer(transaction(), foreignOffer)
     },
     {
-      name: 'intentWithDustActions',
+      name: 'setIntentDustActions',
       member: 'Intent.dustActions',
-      own: () => L.intentWithDustActions(L.Intent.new(TTL), ownDust()),
-      foreign: () => L.intentWithDustActions(L.Intent.new(TTL), foreignDust())
+      own: () => L.setIntentDustActions(L.Intent.new(TTL), ownDust()),
+      foreign: () => L.setIntentDustActions(L.Intent.new(TTL), foreignDust())
     },
     {
-      name: 'intentWithGuaranteedUnshieldedOffer',
+      name: 'setIntentGuaranteedUnshieldedOffer',
       member: 'Intent.guaranteedUnshieldedOffer',
-      own: () => L.intentWithGuaranteedUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
+      own: () => L.setIntentGuaranteedUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
       foreign: () =>
-        L.intentWithGuaranteedUnshieldedOffer(L.Intent.new(TTL), LedgerV9.UnshieldedOffer.new([], [], []) as never)
+        L.setIntentGuaranteedUnshieldedOffer(L.Intent.new(TTL), LedgerV9.UnshieldedOffer.new([], [], []) as never)
     },
     {
-      name: 'intentWithFallibleUnshieldedOffer',
+      name: 'setIntentFallibleUnshieldedOffer',
       member: 'Intent.fallibleUnshieldedOffer',
-      own: () => L.intentWithFallibleUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
+      own: () => L.setIntentFallibleUnshieldedOffer(L.Intent.new(TTL), L.UnshieldedOffer.new([], [], [])),
       foreign: () =>
-        L.intentWithFallibleUnshieldedOffer(L.Intent.new(TTL), LedgerV9.UnshieldedOffer.new([], [], []) as never)
+        L.setIntentFallibleUnshieldedOffer(L.Intent.new(TTL), LedgerV9.UnshieldedOffer.new([], [], []) as never)
     },
     {
       name: 'proveTransaction',
@@ -217,5 +217,42 @@ describe.each(ENTRIES)('guarded transaction composition on %s', (_entry, carrier
     // declared error channel rather than throwing past the caller's `catchAll`.
     expect(ContractRuntimeError.isRuntimeError(error)).toBe(true);
     expect(error?.message).toContain(member);
+  });
+});
+
+describe('a rejected write', () => {
+  // The ledger *clears* a slot it refuses to fill, so a guard that wrote first and checked after
+  // took the caller's previous value with it — for `dustActions`, the fee payment, which is the
+  // unfunded intent this module exists to prevent, reached through the guard meant to stop it.
+  // Rejecting by class before the write is what keeps this green; the restore in `setting` is the
+  // backstop for a handle that passes that check and is discarded anyway.
+  it('leaves an intent that already carried a fee payment exactly as it was', () => {
+    const L = v9EffectEntry.Ledger;
+    const intent = Effect.runSync(
+      L.setIntentDustActions(
+        L.Intent.new(TTL),
+        new L.DustActions<v9EffectEntry.Ledger.SignatureEnabled, v9EffectEntry.Ledger.PreProof>(
+          'signature',
+          'pre-proof',
+          TTL
+        )
+      )
+    );
+    const before = intent.serialize();
+
+    const exit = Effect.runSyncExit(
+      L.setIntentDustActions(
+        intent,
+        new LedgerV8.DustActions<LedgerV8.SignatureEnabled, LedgerV8.PreProof>(
+          'signature',
+          'pre-proof',
+          TTL
+        ) as never
+      )
+    );
+
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(intent.dustActions).toBeDefined();
+    expect(intent.serialize()).toEqual(before);
   });
 });

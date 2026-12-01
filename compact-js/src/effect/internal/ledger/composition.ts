@@ -41,9 +41,17 @@ import { tryBoundary as tryConvert, tryBoundaryPromise as tryConvertPromise } fr
  * check that passes on the case it exists to catch is worse than none, so those are pinned as
  * upstream behaviour by `test/effect/LedgerDualInstantiation.test.ts` and left unwrapped.
  *
+ * The `set*` members mutate, so a failure must not be destructive: **the ledger clears a slot it
+ * refuses to fill**, so a rejected write takes the caller's previous value with it — for
+ * `dustActions` that is the fee payment, which would leave a caught error holding exactly the
+ * unfunded intent this module exists to prevent. Two things stop that, in order: a foreign handle is
+ * rejected by class *before* anything is written, and if the ledger discards a handle that passed
+ * that check, the previous value is put back before the failure surfaces. Whether it was is in the
+ * message rather than assumed.
+ *
  * `proveTransaction` is the other exception: it has no slot to read back, so its cost model is
- * checked by class. That is also the hazard a brand cannot reach — `prove`'s own parameter is the
- * ledger's unbranded `CostModel`, which compact-runtime's identical declaration satisfies (see
+ * checked by class alone. That is also the hazard a brand cannot reach — `prove`'s own parameter is
+ * the ledger's unbranded `CostModel`, which compact-runtime's identical declaration satisfies (see
  * `internal/era.ts`).
  */
 
@@ -72,9 +80,27 @@ export interface CompositionLedger {
     fromPartsRandomized(networkId: string, guaranteed: never, fallible: never, intent: never): ComposableTransaction;
   };
   readonly Intent: { new: (ttl: Date) => ComposableIntent };
-  /** Needed as a *value*: `proveTransaction` checks its argument against this class. */
+  /**
+   * Needed as *values*, not as types: each member below checks its argument against the era's own
+   * class before writing it. Typed `unknown` because only presence matters here — `LedgerBinding`
+   * is where their shapes are pinned.
+   */
   readonly CostModel: { initialCostModel(): unknown };
+  readonly DustActions: unknown;
+  readonly UnshieldedOffer: unknown;
+  readonly ZswapOffer: unknown;
 }
+
+/**
+ * Whether `value` is a handle from the instantiation `cls` came from.
+ *
+ * @remarks
+ * Two copies of the ledger — the same version twice, or two eras — are two module instances with
+ * two prototypes, so this separates them where no type can: the declarations a dual instantiation
+ * produces are identical, and for `CostModel` compact-runtime's are identical too.
+ */
+const isOwn = (value: unknown, cls: unknown): boolean =>
+  typeof cls === 'function' && typeof value === 'object' && value !== null && value instanceof cls;
 
 /**
  * Builds the guarded transaction-composition members for one era.
@@ -127,10 +153,23 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
     ): UnprovenTransaction;
   };
 
-  const discarded = (member: string, part: string) =>
+  const fromAnotherLedger =
+    'Construct it from the same entry you execute with rather than from another copy of the ledger package.';
+
+  const discarded = (member: string, part: string, restored = true) =>
     ContractRuntimeError.make(
       `${member} discarded the ${part}: it is a handle from a second instantiation of the ledger. ` +
-        `Construct it from the same entry you execute with rather than from another copy of the ledger package.`
+        fromAnotherLedger +
+        // Only ever appended on the path where the ledger took a value that passed the class check
+        // and dropped it anyway, and putting the old one back then failed too.
+        (restored ? '' : ' The value the slot held before this call could not be put back.')
+    );
+
+  const foreign = (member: string, part: string) =>
+    ContractRuntimeError.make(
+      `${member} was given a ${part} from a second instantiation of the ledger, which the ledger would ` +
+        `discard in silence. Nothing was written. ` +
+        fromAnotherLedger
     );
 
   // The call and the read-back share one boundary wrapper: the slot getters cross into WASM too, so
@@ -160,22 +199,44 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
       return undefined;
     });
 
+  // Restoring is itself a boundary call, so it can fail. Reported rather than swallowed: the
+  // failure being raised is the discarded handle, and replacing it with a restore failure would
+  // lose the diagnosis, but a caller whose value did not come back has to be told.
+  const putBack = <A, S>(target: A, set: (target: A, value: S | undefined) => void, previous: S | undefined) => {
+    try {
+      set(target, previous);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const setting = <A, S>(
     member: string,
     part: string,
+    ownClass: unknown,
     target: A,
-    set: (target: A, value: S) => void,
-    read: (target: A) => unknown,
+    set: (target: A, value: S | undefined) => void,
+    read: (target: A) => S | undefined,
     value: S
   ): Composed<A> =>
-    guarding(
-      member,
-      () => {
-        set(target, value);
-        return target;
-      },
-      (composed) => (read(composed) === undefined ? part : undefined)
-    );
+    isOwn(value, ownClass)
+      ? tryConvert(
+          `Unexpected error calling ${member}`,
+          (): { readonly landed: boolean; readonly restored: boolean } => {
+            const previous = read(target);
+            set(target, value);
+
+            return read(target) !== undefined
+              ? { landed: true, restored: true }
+              : { landed: false, restored: putBack(target, set, previous) };
+          }
+        ).pipe(
+          Effect.flatMap(({ landed, restored }) =>
+            landed ? Effect.succeed(target) : discarded(member, part, restored)
+          )
+        )
+      : foreign(member, part);
 
   return {
     /** Composes a transaction from its parts, failing if the ledger discarded one. @category composition */
@@ -221,9 +282,8 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
       transaction: UnprovenTransaction,
       provider: ProvingProvider,
       costModel: CostModel
-    ): Composed<ProvenTransaction> => {
-      const CostModelClass: unknown = ledger.CostModel;
-      return typeof CostModelClass === 'function' && (costModel as unknown as object) instanceof CostModelClass
+    ): Composed<ProvenTransaction> =>
+      isOwn(costModel, ledger.CostModel)
         ? tryConvertPromise('Unexpected error proving the transaction', () =>
             transactionOf(transaction).prove(provider, costModel)
           )
@@ -231,19 +291,27 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
             "Transaction.prove was given a cost model that is not this era's: it comes from " +
               "compact-runtime, or from another copy of the ledger package. Use this entry's " +
               '`Ledger.CostModel.initialCostModel()`.'
-          );
-    },
+          ),
 
-    /** Sets the transaction's guaranteed Zswap offer, failing if the ledger discarded it. @category composition */
-    transactionWithGuaranteedOffer: (
+    /**
+     * Sets `transaction`'s guaranteed Zswap offer **in place**, returning the same transaction.
+     *
+     * @remarks
+     * Named for what it does: the ledger has no copy, so this mutates its argument. On failure it
+     * leaves the transaction as it found it.
+     *
+     * @category composition
+     */
+    setTransactionGuaranteedOffer: (
       transaction: UnprovenTransaction,
       offer: UnprovenOffer
     ): Composed<UnprovenTransaction> =>
       setting(
         'Transaction.guaranteedOffer',
         'Zswap offer',
+        ledger.ZswapOffer,
         transaction,
-        (target, value: UnprovenOffer) => {
+        (target, value: UnprovenOffer | undefined) => {
           transactionOf(target).guaranteedOffer = value;
         },
         (target) => transactionOf(target).guaranteedOffer,
@@ -251,49 +319,52 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
       ),
 
     /**
-     * Sets the intent's dust actions — its fee payment — failing if the ledger discarded them.
+     * Sets `intent`'s dust actions — its fee payment — **in place**, returning the same intent.
      *
      * @remarks
      * The consequential one: a dropped `dustActions` yields a transaction that looks composed and
-     * is unfunded.
+     * is unfunded, so the slot is never left cleared by a failure here.
      *
      * @category composition
      */
-    intentWithDustActions: (intent: UnprovenIntent, dustActions: DustActions): Composed<UnprovenIntent> =>
+    setIntentDustActions: (intent: UnprovenIntent, dustActions: DustActions): Composed<UnprovenIntent> =>
       setting(
         'Intent.dustActions',
         'dust actions',
+        ledger.DustActions,
         intent,
-        (target, value: DustActions) => {
+        (target, value: DustActions | undefined) => {
           intentOf(target).dustActions = value;
         },
         (target) => intentOf(target).dustActions,
         dustActions
       ),
 
-    /** Sets the intent's guaranteed unshielded offer, failing if the ledger discarded it. @category composition */
-    intentWithGuaranteedUnshieldedOffer: (
+    /** Sets `intent`'s guaranteed unshielded offer in place, returning the same intent. @category composition */
+    setIntentGuaranteedUnshieldedOffer: (
       intent: UnprovenIntent,
       offer: UnshieldedOffer
     ): Composed<UnprovenIntent> =>
       setting(
         'Intent.guaranteedUnshieldedOffer',
         'unshielded offer',
+        ledger.UnshieldedOffer,
         intent,
-        (target, value: UnshieldedOffer) => {
+        (target, value: UnshieldedOffer | undefined) => {
           intentOf(target).guaranteedUnshieldedOffer = value;
         },
         (target) => intentOf(target).guaranteedUnshieldedOffer,
         offer
       ),
 
-    /** Sets the intent's fallible unshielded offer, failing if the ledger discarded it. @category composition */
-    intentWithFallibleUnshieldedOffer: (intent: UnprovenIntent, offer: UnshieldedOffer): Composed<UnprovenIntent> =>
+    /** Sets `intent`'s fallible unshielded offer in place, returning the same intent. @category composition */
+    setIntentFallibleUnshieldedOffer: (intent: UnprovenIntent, offer: UnshieldedOffer): Composed<UnprovenIntent> =>
       setting(
         'Intent.fallibleUnshieldedOffer',
         'unshielded offer',
+        ledger.UnshieldedOffer,
         intent,
-        (target, value: UnshieldedOffer) => {
+        (target, value: UnshieldedOffer | undefined) => {
           intentOf(target).fallibleUnshieldedOffer = value;
         },
         (target) => intentOf(target).fallibleUnshieldedOffer,

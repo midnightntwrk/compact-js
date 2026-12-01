@@ -223,7 +223,7 @@ describe('guarded transaction composition', () => {
     expect(Ledger.transactionFromParts(NETWORK_ID)).type.toBe<
       Effect.Effect<Ledger.UnprovenTransaction, ContractRuntimeError.ContractRuntimeError>
     >();
-    expect(Ledger.intentWithDustActions).type.toBeCallableWith(
+    expect(Ledger.setIntentDustActions).type.toBeCallableWith(
       {} as Ledger.UnprovenIntent,
       {} as LedgerV9DustActions<LedgerV9SignatureEnabled, LedgerV9PreProof>
     );

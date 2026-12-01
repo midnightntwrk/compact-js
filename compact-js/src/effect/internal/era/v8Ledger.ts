@@ -128,14 +128,14 @@ export const transactionFromPartsRandomized = composition.transactionFromPartsRa
 /** Proves a ledger 8 transaction with ledger 8's cost model. @category composition */
 export const proveTransaction = composition.proveTransaction;
 
-/** Sets a transaction's guaranteed Zswap offer, failing if the ledger discarded it. @category composition */
-export const transactionWithGuaranteedOffer = composition.transactionWithGuaranteedOffer;
+/** Sets a transaction's guaranteed Zswap offer in place, returning the same transaction. @category composition */
+export const setTransactionGuaranteedOffer = composition.setTransactionGuaranteedOffer;
 
-/** Sets an intent's dust actions — its fee payment — failing if the ledger discarded them. @category composition */
-export const intentWithDustActions = composition.intentWithDustActions;
+/** Sets an intent's dust actions — its fee payment — in place, returning the same intent. @category composition */
+export const setIntentDustActions = composition.setIntentDustActions;
 
-/** Sets an intent's guaranteed unshielded offer, failing if the ledger discarded it. @category composition */
-export const intentWithGuaranteedUnshieldedOffer = composition.intentWithGuaranteedUnshieldedOffer;
+/** Sets an intent's guaranteed unshielded offer in place, returning the same intent. @category composition */
+export const setIntentGuaranteedUnshieldedOffer = composition.setIntentGuaranteedUnshieldedOffer;
 
-/** Sets an intent's fallible unshielded offer, failing if the ledger discarded it. @category composition */
-export const intentWithFallibleUnshieldedOffer = composition.intentWithFallibleUnshieldedOffer;
+/** Sets an intent's fallible unshielded offer in place, returning the same intent. @category composition */
+export const setIntentFallibleUnshieldedOffer = composition.setIntentFallibleUnshieldedOffer;
