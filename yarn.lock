@@ -1265,7 +1265,7 @@ __metadata:
     "@midnightntwrk/onchain-runtime-v4": "npm:^4.0.2"
     "@midnightntwrk/onchain-runtime-v5": "npm:5.0.0-rc.0"
     "@noble/hashes": "npm:^2.4.0"
-    compact-runtime-ledger10: "file:./vendor/compact-runtime-0.22.0-rc.0.tgz"
+    compact-runtime-ledger10: "file:./vendor/compact-runtime-0.22.0-ledger10.0.tgz"
     compact-runtime-ledger8: "npm:@midnight-ntwrk/compact-runtime@0.16.0"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
@@ -2739,16 +2739,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"compact-runtime-ledger10@file:./vendor/compact-runtime-0.22.0-rc.0.tgz::locator=%40midnightntwrk%2Fcompact-js%40workspace%3Acompact-js":
-  version: 0.22.0-rc.0
-  resolution: "compact-runtime-ledger10@file:./vendor/compact-runtime-0.22.0-rc.0.tgz#./vendor/compact-runtime-0.22.0-rc.0.tgz::hash=7102c9&locator=%40midnightntwrk%2Fcompact-js%40workspace%3Acompact-js"
+"compact-runtime-ledger10@file:./vendor/compact-runtime-0.22.0-ledger10.0.tgz::locator=%40midnightntwrk%2Fcompact-js%40workspace%3Acompact-js":
+  version: 0.22.0-ledger10.0
+  resolution: "compact-runtime-ledger10@file:./vendor/compact-runtime-0.22.0-ledger10.0.tgz#./vendor/compact-runtime-0.22.0-ledger10.0.tgz::hash=49d75a&locator=%40midnightntwrk%2Fcompact-js%40workspace%3Acompact-js"
   dependencies:
     "@midnightntwrk/onchain-runtime-v5": "npm:5.0.0-rc.0"
     "@noble/curves": "npm:^2.2.0"
     "@noble/hashes": "npm:^2.0.1"
     "@types/object-inspect": "npm:^1.8.1"
     object-inspect: "npm:^1.12.3"
-  checksum: 10/50f8adefc90a1814b53fa944dd4a11703e9b18f74d1efb1043813f5601710ce906ed9da5f2886fda5b868f9779151eb22e6ed89eca27e3aab1288d5fd00d7b2d
+  checksum: 10/d160c5d28a2cbc84c82fba15b4a8fc66d7e09680f53211d0322c8905c817e3bcf44dd9efe4420fbd7363af98c094e93388a65a4d139c734c6ef4c1c82e6250cf
   languageName: node
   linkType: hard
 

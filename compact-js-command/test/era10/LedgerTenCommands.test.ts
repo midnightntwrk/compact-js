@@ -123,6 +123,10 @@ describeWithFixture('the CLI targeting ledger 10', () => {
           '--input', OUTPUT_OC_FILEPATH,
           '--input-ps', OUTPUT_PS_FILEPATH,
           '--output-ps', OUTPUT_PS_FILEPATH,
+          // Named so the defaults do not land in the working directory.
+          '--output', resolve(OUT_DIR, 'circuit_era10.bin'),
+          '--output-zswap', OUTPUT_ZSWAP_FILEPATH,
+          '--output-result', resolve(OUT_DIR, 'circuit_era10.result.json'),
           '--output-events', OUTPUT_EVENTS_FILEPATH,
           COUNTER_ADDRESS,
           'increment'

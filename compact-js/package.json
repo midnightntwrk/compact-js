@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/compact-js",
-  "version": "4.0.0",
+  "version": "4.1.0-ledger10.0",
   "description": "Typescript-based execution environment for smart contracts compiled with the Compact language",
   "type": "module",
   "exports": {
@@ -26,7 +26,7 @@
     "@midnightntwrk/onchain-runtime-v4": "^4.0.2",
     "@midnightntwrk/onchain-runtime-v5": "5.0.0-rc.0",
     "@noble/hashes": "^2.4.0",
-    "compact-runtime-ledger10": "file:./vendor/compact-runtime-0.22.0-rc.0.tgz",
+    "compact-runtime-ledger10": "file:./vendor/compact-runtime-0.22.0-ledger10.0.tgz",
     "compact-runtime-ledger8": "npm:@midnight-ntwrk/compact-runtime@0.16.0",
     "effect": "^3.22.1",
     "tslib": "^2.8.1"
