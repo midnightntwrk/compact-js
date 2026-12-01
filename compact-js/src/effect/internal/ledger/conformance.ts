@@ -39,6 +39,7 @@
  * @internal
  */
 import { type LedgerBinding, type LedgerBindingViolations } from './binding.js';
+import { type CompositionLedger } from './composition.js';
 import type * as V8 from './v8.js';
 import type * as V9 from './v9.js';
 
@@ -77,6 +78,14 @@ type _V8ProvesToAProvenTransaction = Assert<
 // Do not "fix" this to `true`.
 type _V8ProvingProviderHasNoLookupKey = Assert<
   Extends<'lookupKey' extends keyof V8.ProvingProvider ? true : false, false>
+>;
+// Every binding must be composable, so a new era fails here rather than at `makeComposition` in
+// whichever facade happens to apply it first. The offer slot is pinned alongside, because
+// `CompositionLedger` requires only that it exists — the read-back guard reads it, so an era that
+// held something else there would guard the wrong thing.
+type _V8Composes = Assert<Extends<typeof V8, CompositionLedger>>;
+type _V8GuaranteedOfferHoldsZswapOffer = Assert<
+  Extends<V8.UnprovenOffer, NonNullable<V8.UnprovenTransaction['guaranteedOffer']>>
 >;
 type _V8DustActionsFundsItsIntent = Assert<
   Extends<
@@ -122,6 +131,10 @@ type _V9ProvesToAProvenTransaction = Assert<
 // parameter check above cannot see it — that pins the type, not its members.
 type _V9ProvingProviderKeyIsNameable = Assert<
   Extends<Awaited<ReturnType<V9.ProvingProvider['lookupKey']>>, V9.ProvingKeyMaterial | undefined>
+>;
+type _V9Composes = Assert<Extends<typeof V9, CompositionLedger>>;
+type _V9GuaranteedOfferHoldsZswapOffer = Assert<
+  Extends<V9.UnprovenOffer, NonNullable<V9.UnprovenTransaction['guaranteedOffer']>>
 >;
 // The fee-payment slot. Pinned at concrete markers because `DustActions` is generic in both, so the
 // binding contract's `InstanceType<>` widens past the pair `Intent.dustActions` accepts.

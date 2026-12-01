@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import type { CostModel as RuntimeCostModel } from '@midnight-ntwrk/compact-runtime';
 import type { SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
 import { type CompactRuntime, type ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
 import type * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
@@ -209,6 +210,46 @@ describe('conversion parameter types', () => {
     expect(Ledger.fromRuntimeContractState).type.toBeCallableWith({} as CompactRuntime.ContractState);
     expect(Ledger.fromRuntimeMaintenanceAuthority).type.toBeCallableWith(
       {} as CompactRuntime.ContractMaintenanceAuthority
+    );
+  });
+});
+
+describe('guarded transaction composition', () => {
+  const NETWORK_ID = 'undeployed';
+
+  it('holds the composition members in the same error channel as every other member', () => {
+    // What #66 asks for first: these were the only names on the facade that threw raw, and a throw
+    // evaluated in an `Effect.gen` body is a defect that escapes the caller's `catchAll`.
+    expect(Ledger.transactionFromParts(NETWORK_ID)).type.toBe<
+      Effect.Effect<Ledger.UnprovenTransaction, ContractRuntimeError.ContractRuntimeError>
+    >();
+    expect(Ledger.setIntentDustActions).type.toBeCallableWith(
+      {} as Ledger.UnprovenIntent,
+      {} as LedgerV9DustActions<LedgerV9SignatureEnabled, LedgerV9PreProof>
+    );
+  });
+
+  it('rejects another era\'s intent at the call site', () => {
+    // The era half of the hazard, which the compiler *can* see: upstream gives each marker a
+    // private `type_`. Dual instantiation of one era is the half it cannot, hence the run-time
+    // read-back in `internal/ledger/composition.ts`.
+    expect(Ledger.transactionFromParts).type.not.toBeCallableWith(
+      NETWORK_ID,
+      undefined,
+      undefined,
+      {} as LedgerV8UnprovenIntent
+    );
+  });
+
+  it('cannot reject compact-runtime\'s cost model, which is why that guard is a run-time one', () => {
+    // Asserted CALLABLE deliberately, and it is the whole argument of #66: both packages declare an
+    // identical `CostModel`, and `EraBranded` is an *optional* brand, so an unbranded value
+    // satisfies it. Do not "fix" this to `not.toBeCallableWith` by making the brand required — that
+    // rejects the ledger's own cost model too, and still misses `tx.prove(…)` called directly.
+    expect(Ledger.proveTransaction).type.toBeCallableWith(
+      {} as Ledger.UnprovenTransaction,
+      {} as Ledger.ProvingProvider,
+      {} as RuntimeCostModel
     );
   });
 });
