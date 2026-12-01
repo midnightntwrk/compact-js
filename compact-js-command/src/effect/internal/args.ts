@@ -14,8 +14,8 @@
  */
 
 import { Args } from '@effect/cli';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { Schema } from 'effect';
 
 export const contractArgs = Args.text({ name: 'arg' }).pipe(

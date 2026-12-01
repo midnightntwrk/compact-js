@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
 import { type RuntimeLine } from '../era.js';
 

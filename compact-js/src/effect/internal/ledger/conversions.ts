@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { type SigningKey as PlatformSigningKey } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SigningKey as PlatformSigningKey } from '@midnightntwrk/platform-js/effect/SigningKey';
 import { type Effect, Either } from 'effect';
 
 import * as ContractConfigurationError from '../../ContractConfigurationError.js';

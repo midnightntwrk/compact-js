@@ -53,7 +53,7 @@
  * identical to 0.19 apart from the onchain-runtime-v3 → v4 import swap, which is why the core
  * contract below is satisfiable at all.
  */
-import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 import {
   type AlignedValue,
   type CircuitContext,

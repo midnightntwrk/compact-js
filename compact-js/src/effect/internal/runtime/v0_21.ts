@@ -41,7 +41,7 @@ import {
   sampleSigningKey,
   type SigningKey
 } from '@midnight-ntwrk/compact-runtime';
-import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
 import { type RuntimeLine } from '../era.js';
 import {
