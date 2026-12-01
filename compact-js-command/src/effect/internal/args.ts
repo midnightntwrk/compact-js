@@ -27,7 +27,9 @@ export const contractAddress = Args.text({ name: 'contract_address' }).pipe(
   Args.withDescription('A contract address, hex-encoded.'),
   Args.withSchema(
     Schema.String.pipe(Schema.fromBrand(ContractAddress.ContractAddress)).annotations({ title: 'contract_address' })
-  )
+  ),
+  // compact-runtime 0.22 reports every address lower-cased, and the commands compare against those.
+  Args.map((address) => ContractAddress.ContractAddress(address.toLowerCase()))
 );
 
 export const signingKey = Args.text({ name: 'signing_key' }).pipe(
