@@ -14,7 +14,6 @@
  */
 
 import type { CostModel as RuntimeCostModel } from '@midnight-ntwrk/compact-runtime';
-import type { SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 import { type CompactRuntime, type ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
 import type * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import type * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
@@ -52,6 +51,7 @@ import type {
   UnprovenTransaction as LedgerV9UnprovenTransaction,
   UnshieldedOffer as LedgerV9UnshieldedOffer
 } from '@midnightntwrk/ledger-v9';
+import type { SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 import type { Effect } from 'effect';
 import { describe, expect, it } from 'tstyche';
 

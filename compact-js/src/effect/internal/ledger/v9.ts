@@ -21,15 +21,15 @@
  * are exempt by design, since some must compare ledger module identity.
  */
 import {
-  type SignatureKind,
-  type SigningKey as PlatformSigningKey
-} from '@midnightntwrk/platform-js/effect/SigningKey';
-import {
   ContractOperationVersion,
   ContractOperationVersionedVerifierKey,
   CostModel as LedgerCostModel,
   type SigningKey as LedgerSigningKey
 } from '@midnightntwrk/ledger-v9';
+import {
+  type SignatureKind,
+  type SigningKey as PlatformSigningKey
+} from '@midnightntwrk/platform-js/effect/SigningKey';
 
 import { type Era, type EraBranded } from '../era.js';
 

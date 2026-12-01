@@ -22,11 +22,11 @@ import { FileSystem } from '@effect/platform';
 import { NodeContext } from '@effect/platform-node';
 import { describe, it } from '@effect/vitest';
 import { type ContractState as RuntimeContractState } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { CompiledContract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
 import { circuitCommand } from '@midnightntwrk/compact-js-command/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import { ContractDeploy, ContractState as LedgerContractState } from '@midnightntwrk/ledger-v9';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { ConfigProvider, Effect, Layer } from 'effect';
 import { afterAll, beforeAll } from 'vitest';
 

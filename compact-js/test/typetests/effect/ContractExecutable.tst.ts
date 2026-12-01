@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { CompiledContract, Contract, ContractExecutable, ZKConfiguration } from '@midnightntwrk/compact-js/effect';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { Context, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'tstyche';
 

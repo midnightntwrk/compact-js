@@ -18,11 +18,11 @@ import { resolve } from 'node:path';
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import { ContractState } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, Contract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import { ContractDeploy, ContractState as LedgerContractState } from '@midnightntwrk/ledger-v9';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { ConfigProvider, Effect, Layer, TestClock } from 'effect';
 
 import { CounterContract } from '../contract';

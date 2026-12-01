@@ -33,10 +33,6 @@
  *   which is why each binding owns its `CONTRACT_OPERATION_VERSION`.
  */
 import {
-  type SignatureKind,
-  type SigningKey as PlatformSigningKey
-} from '@midnightntwrk/platform-js/effect/SigningKey';
-import {
   ContractMaintenanceAuthority as LedgerContractMaintenanceAuthority,
   ContractOperationVersion,
   ContractOperationVersionedVerifierKey,
@@ -44,6 +40,10 @@ import {
   type SignatureVerifyingKey,
   type SigningKey as LedgerSigningKey
 } from '@midnightntwrk/ledger-v8';
+import {
+  type SignatureKind,
+  type SigningKey as PlatformSigningKey
+} from '@midnightntwrk/platform-js/effect/SigningKey';
 
 import { type Era, type EraBranded } from '../era.js';
 

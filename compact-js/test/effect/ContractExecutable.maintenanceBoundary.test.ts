@@ -18,8 +18,6 @@ import { resolve } from 'node:path';
 import { NodeContext } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
 import { ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import {
   CompiledContract,
   Contract,
@@ -33,6 +31,8 @@ import {
   ContractState as LedgerContractState,
   MaintenanceUpdate
 } from '@midnightntwrk/ledger-v9';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from 'effect';
 import { vi } from 'vitest';
 

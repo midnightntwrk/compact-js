@@ -14,8 +14,8 @@
  */
 
 import { FileSystem, Path } from '@effect/platform';
-import * as Hex from '@midnightntwrk/platform-js/effect/Hex'
 import { CompiledContract, type Contract, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
+import * as Hex from '@midnightntwrk/platform-js/effect/Hex'
 import { Effect, Either, identity, Layer } from 'effect';
 import pkg from 'json5';
 import TS from 'typescript';
