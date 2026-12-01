@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it } from '@effect/vitest';
-import { ContractAddress } from '@midnight-ntwrk/platform-js';
+import { ContractAddress } from '@midnightntwrk/platform-js';
 import * as ContractEventStore from '@midnightntwrk/compact-js/effect/ContractEventStore';
 import * as ContractLog from '@midnightntwrk/compact-js/effect/ContractLog';
 import * as MalformedHexPrefixError from '@midnightntwrk/compact-js/effect/MalformedHexPrefixError';

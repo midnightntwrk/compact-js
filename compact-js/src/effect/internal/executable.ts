@@ -34,10 +34,10 @@
  * own. The instantiations live in `effect/ContractExecutable.ts` (the bound era) and
  * `internal/era/v{8,9}Executable.ts` (the era-pinned entries).
  */
-import * as CoinPublicKey from '@midnight-ntwrk/platform-js/effect/CoinPublicKey';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import * as CoinPublicKey from '@midnightntwrk/platform-js/effect/CoinPublicKey';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { Clock, Effect, Either, type Layer, Option } from 'effect';
 import { dual, identity } from 'effect/Function';
 import { type Pipeable, pipeArguments } from 'effect/Pipeable';

@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
 /**
  * The ledger majors this codebase has an era binding for. Extend the union as bindings are added

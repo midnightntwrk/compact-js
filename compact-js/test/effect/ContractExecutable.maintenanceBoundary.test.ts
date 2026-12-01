@@ -18,8 +18,8 @@ import { resolve } from 'node:path';
 import { NodeContext } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
 import { ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import {
   CompiledContract,
   Contract,

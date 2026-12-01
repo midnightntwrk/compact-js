@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { ConfigProvider } from 'effect';
 
 /** @internal */

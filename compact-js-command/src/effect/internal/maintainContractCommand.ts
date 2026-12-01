@@ -15,7 +15,7 @@
 
 import { type Command } from '@effect/cli';
 import { FileSystem } from '@effect/platform';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { Effect, Option } from 'effect';
 

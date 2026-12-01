@@ -20,8 +20,8 @@ import { resolve } from 'node:path';
 import { NodeContext } from '@effect/platform-node';
 import { describe, expect,it } from '@effect/vitest';
 import { ContractState, decodeRawTokenType, encodeRawTokenType, rawTokenType } from '@midnight-ntwrk/compact-runtime';
-import { CoinPublicKey, ContractAddress, DomainSeparator } from '@midnight-ntwrk/platform-js';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
+import { CoinPublicKey, ContractAddress, DomainSeparator } from '@midnightntwrk/platform-js';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import {
   CompiledContract,
   Contract,

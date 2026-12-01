@@ -18,7 +18,7 @@ import { resolve } from 'node:path';
 import { Command } from '@effect/cli';
 import { FileSystem } from '@effect/platform';
 import { describe, it } from '@effect/vitest';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { deployCommand, maintainCommand } from '@midnightntwrk/compact-js-command/effect';
 import {
   ContractState as LedgerContractState,

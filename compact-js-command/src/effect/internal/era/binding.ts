@@ -39,7 +39,7 @@
  * import. Privacy comes from `package.json` `exports` blocking `./effect/internal/*` instead. See
  * `compact-js`'s `internal/boundary.ts` for why this note does not spell the tag out.
  */
-import type * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import type * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import type { CompiledContract, Contract, ContractExecutable, Ledger } from '@midnightntwrk/compact-js/effect';
 import { type ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { type Effect, type Option } from 'effect';

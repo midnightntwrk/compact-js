@@ -185,7 +185,7 @@ Compact.js commands operate on contracts compiled by `compactc`. The workflow re
 ## Internal Dependencies
 
 - Core Effect packages: `@effect/platform`, `@effect/platform-node`, `@effect/cli`
-- Midnight libraries: `@midnight-ntwrk/compact-runtime`, `@midnightntwrk/ledger-v9` (reached only through the `Ledger` facade), `@midnight-ntwrk/platform-js`
+- Midnight libraries: `@midnight-ntwrk/compact-runtime`, `@midnightntwrk/ledger-v9` (reached only through the `Ledger` facade), `@midnightntwrk/platform-js`
 - Dev: Vitest, TypeScript, ESLint, TypeScript-ESLint
 
 ## Era Seams (Ledger + Compact Runtime)

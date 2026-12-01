@@ -25,8 +25,8 @@ import {
   sampleContractAddress,
   StateValue
 } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from 'effect';

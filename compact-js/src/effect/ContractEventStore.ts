@@ -39,7 +39,7 @@
  *
  * @packageDocumentation
  */
-import type * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+import type * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { Context, Effect, Layer, PubSub, Ref, Stream } from 'effect';
 
 import * as ContractLog from './ContractLog.js';

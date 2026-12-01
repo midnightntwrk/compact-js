@@ -14,8 +14,8 @@
  */
 
 import { NodeContext } from '@effect/platform-node';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, ContractExecutable } from '@midnightntwrk/compact-js/v8/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';

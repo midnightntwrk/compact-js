@@ -17,7 +17,7 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { describe, expect,it } from '@effect/vitest';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import {
   CompiledContract,
   ContractExecutable,

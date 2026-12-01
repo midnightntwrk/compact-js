@@ -23,7 +23,7 @@
 import {
   type SignatureKind,
   type SigningKey as PlatformSigningKey
-} from '@midnight-ntwrk/platform-js/effect/SigningKey';
+} from '@midnightntwrk/platform-js/effect/SigningKey';
 import {
   ContractOperationVersion,
   ContractOperationVersionedVerifierKey,
