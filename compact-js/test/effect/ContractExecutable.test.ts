@@ -379,15 +379,13 @@ describe('ContractExecutable', () => {
       })
     );
 
-    it.effect('removeContractOperation should cover both versions ledger 9 can hold', () =>
-      Effect.gen(function* () {
-        // Pins the fixtures the test above reads as ground truth: without this, both could drift to
-        // the same version and the loop would still pass having checked one case twice.
-        expect(heldVersionOf(asContractState(deployment.initialState))).toBe('v4');
-        expect(heldVersionOf(holdingOlderVerifierKey(asContractState(deployment.initialState)))).toBe('v3');
-        expect(Ledger.contractOperationVersions().map((version) => version.version)).toEqual(['v3', 'v4']);
-      })
-    );
+    it('removeContractOperation should cover both versions ledger 9 can hold', () => {
+      // Pins the fixtures the test above reads as ground truth: without this, both could drift to
+      // the same version and the loop would still pass having checked one case twice.
+      expect(heldVersionOf(asContractState(deployment.initialState))).toBe('v4');
+      expect(heldVersionOf(holdingOlderVerifierKey(asContractState(deployment.initialState)))).toBe('v3');
+      expect(Ledger.contractOperationVersions().map((version) => version.version)).toEqual(['v3', 'v4']);
+    });
 
     it.effect('removeContractOperation should fail when the state holds no key for the circuit', () =>
       Effect.gen(function* () {
