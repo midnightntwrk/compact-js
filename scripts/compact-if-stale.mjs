@@ -34,6 +34,23 @@ if (script === undefined) {
 
 const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts ?? {};
 
+/**
+ * The repository's compactc pin. CI exports it from this file and `.envrc` loads it through
+ * direnv, but a plain shell has neither: without a version to compare, every `managed/` tree looks
+ * fresh and a compactc bump is skipped silently, surfacing much later as the compiled contract's
+ * `Version mismatch: compiled code expects <x>, runtime is <y>`.
+ */
+const pinnedVersion = () => {
+  try {
+    const env = readFileSync(join(import.meta.dirname, '..', '.github', 'env', 'global.env'), 'utf8');
+    return /^COMPACTC_VERSION=(.+)$/m.exec(env)?.[1].trim();
+  } catch {
+    return undefined;
+  }
+};
+
+const compactcVersion = process.env.COMPACTC_VERSION ?? pinnedVersion();
+
 // `run-compactc` ignores `COMPACTC_VERSION` when `COMPACT_HOME` names a compiler, so that
 // compiler's own version is the one to compare with.
 const compactHomeVersion =
@@ -82,7 +99,7 @@ const staleness = ({ output, version }) => {
   return version === undefined || builtBy === version ? undefined : `${output} was built by ${builtBy}, not ${version}`;
 };
 
-const steps = compileSteps(script, { COMPACTC_VERSION: process.env.COMPACTC_VERSION });
+const steps = compileSteps(script, { COMPACTC_VERSION: compactcVersion });
 
 if (steps.length === 0) {
   console.error(`compact-if-stale: \`${script}\` compiles no contracts from ${process.cwd()}`);
@@ -96,5 +113,14 @@ if (reason === undefined) {
 }
 
 console.log(`compact-if-stale: ${reason}, so running \`yarn ${script}\``);
+// The pin is passed down as well as compared against: `fetch-compactc` and `run-compactc` read it
+// from the environment, and with it unset the latter silently picks whichever compiler was fetched
+// last — which is how the tree went stale in the first place. A step's own `COMPACTC_VERSION=`
+// still wins, so the era-8 scripts keep their pin.
 // No `shell: true`, for the reason `run-all.mjs` gives.
-process.exit(spawnSync('yarn', ['run', script], { stdio: 'inherit' }).status ?? 1);
+process.exit(
+  spawnSync('yarn', ['run', script], {
+    stdio: 'inherit',
+    env: compactcVersion === undefined ? process.env : { ...process.env, COMPACTC_VERSION: compactcVersion }
+  }).status ?? 1
+);
