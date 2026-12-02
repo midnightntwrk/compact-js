@@ -453,6 +453,42 @@ describe('Circuit Command', () => {
   );
 
   it.effect(
+    'treats an upper-case contract address as the root call',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const COUNTER_ADDRESS = '0a2d0e34db258f640dc2ec410fb0e4eea9cd6f9661ba6a86f0c35a708e1b811a';
+        yield* fs.writeFileString(COUNTER_OUTPUT_PS_FILEPATH, JSON.stringify({ count: 100 }));
+
+        const cli = Command.run(circuitCommand, { name: 'circuit', version: '0.0.0' });
+
+        yield* cli([
+          'node', 'circuit.ts',
+          '-c', COUNTER_CONFIG_FILEPATH,
+          '--input', COUNTER_STATE_FILEPATH,
+          '--input-ps', COUNTER_OUTPUT_PS_FILEPATH,
+          '--output', COUNTER_OUTPUT_FILEPATH,
+          '--output-ps', COUNTER_OUTPUT_PS_FILEPATH,
+          '--output-zswap', COUNTER_OUTPUT_ZSWAP_FILEPATH,
+          '--output-result', COUNTER_RESULT_FILEPATH,
+          COUNTER_ADDRESS.toUpperCase(), 'increment'
+        ]);
+
+        // The runtime reports the root call under the lower-case spelling; matched exactly, it
+        // was mistaken for a callee and the command failed asking for --contract-states-dir.
+        expect(yield* MockConsole.getLines({ stripAnsi: true })).toEqual([]);
+        expect(JSON.parse(yield* fs.readFileString(COUNTER_OUTPUT_PS_FILEPATH))).toMatchObject({ count: 101 });
+      }).pipe(
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_PS_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_ZSWAP_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_RESULT_FILEPATH)),
+        Effect.provide(testLayer)
+      ),
+    30_000
+  );
+
+  it.effect(
     'should report success with valid ledger parameters',
     () =>
       Effect.gen(function* () {
