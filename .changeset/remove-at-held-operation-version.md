@@ -21,6 +21,12 @@ the question `ContractOperation.verifierKey` cannot. This keeps 5.0.0's fix for
 midnightntwrk/compact-js#68: a pre-0.36 contract is removed at `v3`, not at the era's insert
 version, so its circuit is no longer left callable.
 
+It also corrects the record on #68. That defect was described as a silent no-op in which the removal
+"cleared an empty slot" and the caller paid for a transaction that did nothing. Applying such an
+update to a ledger shows otherwise: naming an absent version has always been rejected, so the
+transaction failed rather than succeeding emptily. The circuit stayed callable either way, but the
+failure was never silent.
+
 What #68 reported beyond that is unchanged and still open. `ContractOperation.verifierKey` exposes
 only the latest version's key and the ledger offers no way to enumerate the rest, so a contract
 holding keys at several versions — deployed on one proof system and upgraded on another — needs one

@@ -135,12 +135,15 @@ const CONTRACT_OPERATION_VERSION = 'v3';
 // One entry, since `'v3'` is the whole of this era's version space. See the v9 twin.
 const CONTRACT_OPERATION_VERSIONS = ['v3'] as const;
 
-// See the v9 twin.
+// See the v9 twin, including why only a tag mismatch is swallowed.
+const TAG_MISMATCH = /expected header tag/;
+
 const holdsKeyAt = (version: (typeof CONTRACT_OPERATION_VERSIONS)[number], verifierKey: Uint8Array): boolean => {
   try {
     return new ContractOperationVersionedVerifierKey(version, verifierKey).version === version;
-  } catch {
-    return false;
+  } catch (err: unknown) {
+    if (TAG_MISMATCH.test(String(err))) return false;
+    throw err;
   }
 };
 
@@ -179,7 +182,7 @@ if (!era.supportsCmaSignatureKind(era.defaultCmaSignatureKind)) {
   );
 }
 
-// Mirrors v9 again: inserts must land in a slot a removal sweeps.
+// Mirrors v9 again: the insert version must be one `contractOperationVersionOf` searches.
 if (!CONTRACT_OPERATION_VERSIONS.includes(CONTRACT_OPERATION_VERSION)) {
   throw new Error(
     `ledger ${era.ledger} era binding: the era's operation version '${CONTRACT_OPERATION_VERSION}' is not among the versions it can hold`

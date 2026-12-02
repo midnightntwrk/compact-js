@@ -30,10 +30,16 @@ import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import {
   ContractDeploy,
   ContractState as LedgerContractState,
+  Intent,
+  LedgerState,
   type ReplaceAuthority,
+  Transaction,
+  TransactionContext,
+  type UnprovenIntent,
   type VerifierKeyInsert,
   type VerifierKeyRemove,
-  verifySignature
+  verifySignature,
+  WellFormedStrictness
 } from '@midnightntwrk/ledger-v9';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
@@ -69,6 +75,39 @@ const heldVersionOf = (contractState: ContractState): string | undefined => {
     ([tag]) => Buffer.from(verifierKey.subarray(0, tag.length)).toString('latin1') === tag
   )?.[1];
 };
+
+// Applying a maintenance update to a real ledger, with only proving and funding switched off.
+// Signatures stay verified, so the CMA path is exercised rather than waived.
+const NETWORK_ID = 'undeployed';
+const BLOCK_TIME = new Date('2026-01-01T00:00:00Z');
+const INTENT_TTL = new Date(BLOCK_TIME.getTime() + 60 * 60 * 1000);
+const BLOCK_SECONDS = BigInt(Math.floor(BLOCK_TIME.getTime() / 1000));
+
+const BLOCK_CONTEXT = {
+  secondsSinceEpoch: BLOCK_SECONDS,
+  secondsSinceEpochErr: 0,
+  parentBlockHash: '00'.repeat(32),
+  lastBlockTime: BLOCK_SECONDS
+};
+
+const unprovenStrictness = () => {
+  const strictness = new WellFormedStrictness();
+  strictness.enforceBalancing = false;
+  strictness.verifyNativeProofs = false;
+  strictness.verifyContractProofs = false;
+  strictness.enforceLimits = false;
+  return strictness;
+};
+
+const applyIntent = (ledgerState: LedgerState, intent: UnprovenIntent) =>
+  ledgerState.apply(
+    Transaction.fromParts(NETWORK_ID, undefined, undefined, intent).wellFormed(
+      ledgerState,
+      unprovenStrictness(),
+      BLOCK_TIME
+    ),
+    new TransactionContext(ledgerState, BLOCK_CONTEXT)
+  );
 
 // A contract compiled before 0.36, as this era's ledger sees it — the real shape of an older
 // deployment rather than a stand-in: the `managed-v8` fixtures are the ZKIR v2 line.
@@ -357,12 +396,8 @@ describe('ContractExecutable', () => {
 
     it.effect('removeContractOperation should name only the version the contract holds the key at', () =>
       Effect.gen(function* () {
-        // The rule the chain enforces, asserted here because nothing in this repo can apply a
-        // maintenance update to a ledger: a version the contract does not hold fails the *whole*
-        // update while still producing a well-formed one, which is why the shape assertions above
-        // passed throughout 5.0.0. Both fixtures sank differently — the 0.36 deployment holds `v4`
-        // and died on the sweep's `v3` (#111); a pre-0.36 contract holds `v3` alone and was a
-        // silent no-op before the sweep (#68).
+        // The version chosen, over both slots this era can hold a key at. The ledger test below
+        // proves why only that one may be named; this pins which one the code picks.
         for (const contractState of [
           asContractState(deployment.initialState),
           holdingOlderVerifierKey(asContractState(deployment.initialState))
@@ -375,6 +410,38 @@ describe('ContractExecutable', () => {
           const removals = result.public.maintenanceUpdate.updates as VerifierKeyRemove[];
           expect(removals).toHaveLength(1);
           expect(removals[0].version.version).toBe(heldVersionOf(contractState));
+        }
+      })
+    );
+
+    it.effect('removeContractOperation should clear the key when applied to a ledger', () =>
+      Effect.gen(function* () {
+        // The rule itself, rather than a restatement of it. #111 shipped green because every
+        // assertion checked update *shape*, and the sweep's updates were perfectly well-formed —
+        // only applying one shows that naming an absent version fails the whole thing. Both slots
+        // are covered: a 0.36+ contract holds `v4`, a pre-0.36 one holds `v3`.
+        for (const contractState of [
+          asContractState(deployment.initialState),
+          holdingOlderVerifierKey(asContractState(deployment.initialState))
+        ]) {
+          const deploy = new ContractDeploy(asLedgerContractState(contractState));
+          const [deployed] = applyIntent(LedgerState.blank(NETWORK_ID), Intent.new(INTENT_TTL).addDeploy(deploy));
+          expect(deployed.index(deploy.address)?.operation('increment')).toBeDefined();
+
+          const result = yield* contract.removeContractOperation(
+            Contract.ProvableCircuitId<CounterContract>('increment'),
+            { address: ContractAddress.ContractAddress(deploy.address), contractState }
+          );
+          const [removed, applied] = applyIntent(
+            deployed,
+            Intent.new(INTENT_TTL).addMaintenanceUpdate(result.public.maintenanceUpdate)
+          );
+
+          // `error` names the rejected version, so a regression reads as the ledger's own
+          // complaint ("the verifier key for increment version V3 was not present") rather than
+          // as an opaque status.
+          expect([applied.type, applied.error ?? '']).toEqual(['success', '']);
+          expect(removed.index(deploy.address)?.operation('increment')).toBeUndefined();
         }
       })
     );

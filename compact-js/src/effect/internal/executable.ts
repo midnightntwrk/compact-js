@@ -577,8 +577,10 @@ export const makeExecutable = <
   // `verifierKey` exposes only the *latest* version's key, clearing a contract that holds several
   // takes one removal per version, each off freshly read state (#68).
   //
-  // The state read is guarded apart from the enclosing `createUpdateFn` try so that a
-  // second-instantiation fault does not report as the insert path's rejected verifier key.
+  // Every step that crosses the ledger or runtime boundary carries its own guard and message.
+  // Under the enclosing `createUpdateFn` try they would all read as 'Failed to build the contract
+  // maintenance update' — the *insert* path's rejected-verifier-key message — sending a consumer
+  // whose real fault is a corrupt key or a duplicated ledger dependency off to audit their keys.
   const removalUpdates = (
     { address, contractState }: ContractContext<L, R>,
     provableCircuitId: string
@@ -600,16 +602,41 @@ export const makeExecutable = <
           )
         )
       ),
+      // The era's own version list is resolved alongside, so the diagnosis below cannot itself
+      // throw and lose the very failure it describes.
       Either.flatMap((verifierKey) =>
-        Either.fromNullable(ledger.contractOperationVersionOf(verifierKey as never), () => {
-          const eraVersions = ledger.contractOperationVersions().map((version) => version.version);
-          return ContractConfigurationError.make(
-            `The key held for circuit '${provableCircuitId}' on the contract at '${address}' is at no operation version ledger ${ledger.era.ledger} can hold (${eraVersions.join(', ')}).`,
-            contractState
-          );
+        Either.try({
+          try: () => ({
+            version: ledger.contractOperationVersionOf(verifierKey as never),
+            eraVersions: ledger.contractOperationVersions().map(({ version }) => version)
+          }),
+          catch: (err: unknown) =>
+            ContractConfigurationError.make(
+              `Failed to resolve the operation version of the key held for circuit '${provableCircuitId}' on the contract at '${address}'`,
+              contractState,
+              err
+            )
         })
       ),
-      Either.map((version) => [new ledger.VerifierKeyRemove(provableCircuitId as never, version as never)])
+      Either.flatMap(({ version, eraVersions }) =>
+        Either.fromNullable(version, () =>
+          ContractConfigurationError.make(
+            `The key held for circuit '${provableCircuitId}' on the contract at '${address}' is at no operation version ledger ${ledger.era.ledger} can hold (${eraVersions.join(', ')}).`,
+            contractState
+          )
+        )
+      ),
+      Either.flatMap((version) =>
+        Either.try({
+          try: () => [new ledger.VerifierKeyRemove(provableCircuitId as never, version as never)],
+          catch: (err: unknown) =>
+            ContractConfigurationError.make(
+              `Failed to build the verifier key removal for circuit '${provableCircuitId}' on the contract at '${address}'`,
+              contractState,
+              err
+            )
+        })
+      )
     );
 
   class ContractExecutableImpl<C extends Contract.Contract<PS>, PS, E, Rq> implements ContractExecutable<

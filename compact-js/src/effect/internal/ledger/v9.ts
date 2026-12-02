@@ -121,12 +121,18 @@ const CONTRACT_OPERATION_VERSION = 'v4';
  */
 const CONTRACT_OPERATION_VERSIONS = ['v3', 'v4'] as const;
 
-// Wrapping rejects unless the version matches the key's own header tag, making this a total test.
+// A tag mismatch is the only rejection that means "not held at this version". The wrapper also
+// rejects a key with the right tag and a corrupt body (`failed to fill whole buffer`) and a version
+// this ledger build does not know (`unknown contract operation version`) — both library-level
+// faults that must not be reported as a contract holding its key elsewhere, so they propagate.
+const TAG_MISMATCH = /expected header tag/;
+
 const holdsKeyAt = (version: (typeof CONTRACT_OPERATION_VERSIONS)[number], verifierKey: Uint8Array): boolean => {
   try {
     return new ContractOperationVersionedVerifierKey(version, verifierKey).version === version;
-  } catch {
-    return false;
+  } catch (err: unknown) {
+    if (TAG_MISMATCH.test(String(err))) return false;
+    throw err;
   }
 };
 
@@ -158,7 +164,8 @@ if (!era.supportsCmaSignatureKind(era.defaultCmaSignatureKind)) {
   );
 }
 
-// For the same reason: inserts must land in a slot a removal sweeps.
+// For the same reason: the insert version must be one `contractOperationVersionOf` searches, or a
+// key this era had just inserted could not be found again to remove it.
 if (!CONTRACT_OPERATION_VERSIONS.includes(CONTRACT_OPERATION_VERSION)) {
   throw new Error(
     `ledger ${era.ledger} era binding: the era's operation version '${CONTRACT_OPERATION_VERSION}' is not among the versions it can hold`

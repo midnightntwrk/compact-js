@@ -81,8 +81,9 @@ describe('Maintain Circuit Command', () => {
 
         // With no `--vk-path` this is a removal. The committed state holds `increment` at `v3` (a
         // `verifier-key[v6]` key) while this era inserts at `v4`, so the CLI path runs through both
-        // defects: removing at the era's own version clears an empty slot and leaves the circuit
-        // callable (#68), adding `v4` to cover that sinks the whole update on chain (#111).
+        // defects: naming the era's own `v4` names a version the contract does not hold, which the
+        // ledger rejects, leaving the circuit callable (#68); sweeping `v3` alongside it still
+        // names the absent `v4`, which fails the whole update (#111). One removal, at `v3`.
         const intent = Intent.deserialize<SignatureEnabled, PreProof, PreBinding>(
           'signature', 'pre-proof', 'pre-binding', yield* fs.readFile(COUNTER_OUTPUT_FILEPATH)
         );
