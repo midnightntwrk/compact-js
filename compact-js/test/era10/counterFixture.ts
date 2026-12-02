@@ -16,7 +16,7 @@
 /**
  * The era 10 counter fixture: its type, and the dynamic import that loads it.
  *
- * `yarn compact-v10` generates this contract with compactc 0.37.0-rc.0 and the `managed-v10`
+ * `yarn compact-v10` generates this contract with compactc 0.37.0 and the `managed-v10`
  * tree is gitignored, so a clean checkout has no artifact and no `.d.ts` — hence a run-time
  * `import()` and a hand-written type. Do not make it static: `test-typecheck` must pass before
  * `yarn compact-v10` runs.

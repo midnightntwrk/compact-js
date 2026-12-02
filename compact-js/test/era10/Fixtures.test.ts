@@ -18,7 +18,7 @@
  *
  * @remarks
  * `LedgerTenExecutable.test.ts` skips when the fixture is absent (safe, cheap). This test does
- * NOT skip — it fails — so a CI leg that cannot locate compactc 0.37.0-rc.0 fails here rather
+ * NOT skip — it fails — so a CI leg that cannot locate compactc 0.37.0 fails here rather
  * than reporting nothing. That is the same contract `test/era8/Fixtures.test.ts` holds for era 8.
  */
 import { existsSync } from 'node:fs';

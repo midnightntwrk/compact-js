@@ -34,7 +34,7 @@ import { testLayer } from '../effect/testLayer.js';
  * @remarks
  * `test/effect/EraSelection.test.ts` proves the handlers use the era they are given by driving them
  * with a stub; this drives the real thing. A ledger 10 configuration, a contract compiled by
- * compactc 0.37.0-rc.0, and `--ledger-era 10` on the same command that runs ledger 9 by default —
+ * compactc 0.37.0, and `--ledger-era 10` on the same command that runs ledger 9 by default —
  * the CLI produces a ledger 10 intent and a ledger 10 contract state, in a process where the
  * ledger 9 command set is loaded and untouched.
  *
