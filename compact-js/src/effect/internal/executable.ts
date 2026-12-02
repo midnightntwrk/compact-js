@@ -88,7 +88,8 @@ export interface ExecutableLedger {
   readonly ReplaceAuthority: new (authority: never) => unknown;
   readonly VerifierKeyInsert: new (circuitId: never, key: never) => unknown;
   readonly VerifierKeyRemove: new (circuitId: never, version: never) => unknown;
-  readonly contractOperationVersions: () => readonly unknown[];
+  readonly contractOperationVersionOf: (verifierKey: never) => { readonly version: string } | undefined;
+  readonly contractOperationVersions: () => readonly { readonly version: string }[];
   readonly fromPlatformSigningKey: (
     signingKey: SigningKey.SigningKey,
     contractState?: any
@@ -490,8 +491,9 @@ const authorityCounterOf = (contractState: unknown): bigint =>
   (contractState as { maintenanceAuthority: { counter: bigint } }).maintenanceAuthority.counter;
 
 // Narrowed here for the same reason as the counter above; every line spells this identically.
-const hasOperation = (contractState: unknown, circuitId: string): boolean =>
-  (contractState as { operation(id: string): unknown }).operation(circuitId) !== undefined;
+const operationVerifierKey = (contractState: unknown, circuitId: string): Uint8Array | undefined =>
+  (contractState as { operation(id: string): { verifierKey: Uint8Array } | undefined }).operation(circuitId)
+    ?.verifierKey;
 
 /**
  * Builds the contract-execution API for one era pair.
@@ -568,21 +570,21 @@ export const makeExecutable = <
           );
     });
 
-  // One removal per version the era can hold a key at, not one at the era's insert version. The
-  // ledger keys verifier keys by version and exposes only the *latest* through
-  // `ContractOperation.verifierKey`, with no way to enumerate the rest — so a circuit deployed on
-  // one proof system and upgraded on another keeps an older key nothing can read back, and removing
-  // a single version leaves it callable (midnightntwrk/compact-js#68). Removing a version the
-  // contract does not hold is accepted, which is what made that defect silent.
+  // One removal, at the version the contract holds the key at — not one per version the era can
+  // hold. Every `SingleUpdate` in a `MaintenanceUpdate` shares one fallible segment and the ledger
+  // rejects removing a version the contract does not hold, so a sweep failed the whole update on
+  // chain for any contract holding a single key, which is nearly all of them (#111). Since
+  // `verifierKey` exposes only the *latest* version's key, clearing a contract that holds several
+  // takes one removal per version, each off freshly read state (#68).
   //
-  // The `operation()` read is guarded apart from the enclosing `createUpdateFn` try so that a
+  // The state read is guarded apart from the enclosing `createUpdateFn` try so that a
   // second-instantiation fault does not report as the insert path's rejected verifier key.
   const removalUpdates = (
     { address, contractState }: ContractContext<L, R>,
     provableCircuitId: string
   ): Either.Either<unknown[], ContractConfigurationError.ContractConfigurationError> =>
     Either.try({
-      try: () => hasOperation(contractState, provableCircuitId),
+      try: () => operationVerifierKey(contractState, provableCircuitId),
       catch: (err: unknown) =>
         ContractConfigurationError.make(
           `Failed to read the operation for circuit '${provableCircuitId}' from the contract state for '${address}'`,
@@ -590,20 +592,24 @@ export const makeExecutable = <
           err
         )
     }).pipe(
-      Either.flatMap((present) =>
-        present
-          ? Either.right(
-              ledger
-                .contractOperationVersions()
-                .map((version) => new ledger.VerifierKeyRemove(provableCircuitId as never, version as never))
-            )
-          : Either.left(
-              ContractConfigurationError.make(
-                `Contract state for '${address}' has no operation for circuit '${provableCircuitId}' to remove.`,
-                contractState
-              )
-            )
-      )
+      Either.flatMap((verifierKey) =>
+        Either.fromNullable(verifierKey, () =>
+          ContractConfigurationError.make(
+            `Contract state for '${address}' has no operation for circuit '${provableCircuitId}' to remove.`,
+            contractState
+          )
+        )
+      ),
+      Either.flatMap((verifierKey) =>
+        Either.fromNullable(ledger.contractOperationVersionOf(verifierKey as never), () => {
+          const eraVersions = ledger.contractOperationVersions().map((version) => version.version);
+          return ContractConfigurationError.make(
+            `The key held for circuit '${provableCircuitId}' on the contract at '${address}' is at no operation version ledger ${ledger.era.ledger} can hold (${eraVersions.join(', ')}).`,
+            contractState
+          );
+        })
+      ),
+      Either.map((version) => [new ledger.VerifierKeyRemove(provableCircuitId as never, version as never)])
     );
 
   class ContractExecutableImpl<C extends Contract.Contract<PS>, PS, E, Rq> implements ContractExecutable<

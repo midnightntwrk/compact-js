@@ -135,6 +135,15 @@ const CONTRACT_OPERATION_VERSION = 'v3';
 // One entry, since `'v3'` is the whole of this era's version space. See the v9 twin.
 const CONTRACT_OPERATION_VERSIONS = ['v3'] as const;
 
+// See the v9 twin.
+const holdsKeyAt = (version: (typeof CONTRACT_OPERATION_VERSIONS)[number], verifierKey: Uint8Array): boolean => {
+  try {
+    return new ContractOperationVersionedVerifierKey(version, verifierKey).version === version;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Ledger 8 CMA keys are BIP-340 only — the era has no tagged-key concept, so there is exactly one
  * scheme to allow. Kept in the same shape as v9's allowlist so era-neutral code reads one API.
@@ -202,6 +211,17 @@ export const makeVersionedVerifierKey = (verifierKey: Uint8Array): ContractOpera
  */
 export const contractOperationVersions = (): readonly ContractOperationVersion[] =>
   CONTRACT_OPERATION_VERSIONS.map((version) => new ContractOperationVersion(version));
+
+/**
+ * The {@link ContractOperationVersion} a key read off a `ContractOperation` is held at, or
+ * `undefined` if this era's one version does not accept it. See the v9 twin.
+ *
+ * @category constructors
+ */
+export const contractOperationVersionOf = (verifierKey: Uint8Array): ContractOperationVersion | undefined => {
+  const version = CONTRACT_OPERATION_VERSIONS.find((candidate) => holdsKeyAt(candidate, verifierKey));
+  return version === undefined ? undefined : new ContractOperationVersion(version);
+};
 
 /**
  * Adapts a platform-js signing key to ledger 8's `SigningKey`.

@@ -13,6 +13,9 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { CostModel as RuntimeV0_21CostModel } from '@midnight-ntwrk/compact-runtime';
 import * as rootEntry from '@midnightntwrk/compact-js';
 import * as effectEntry from '@midnightntwrk/compact-js/effect';
@@ -44,6 +47,13 @@ const CONTRACT_EVENT_EXPORTS = [
 const NETWORK_ID = 'undeployed';
 const TRANSACTION_TTL = new Date('2030-01-01T00:00:00Z');
 
+// Real compiled keys: 0.36 emits ZKIR v3 (`verifier-key[v7]`), `managed-v8` is the ZKIR v2 line.
+const verifierKeyAt = (assets: string) =>
+  new Uint8Array(readFileSync(resolve(import.meta.dirname, `../contract/${assets}/counter/keys/increment.verifier`)));
+
+const V7_VERIFIER_KEY = verifierKeyAt('managed');
+const V6_VERIFIER_KEY = verifierKeyAt('managed-v8');
+
 // Structural in the era, so one helper reads both entries' facades.
 const versionsOf = (ledger: { contractOperationVersions: () => readonly { readonly version: string }[] }) =>
   ledger.contractOperationVersions().map((v) => v.version);
@@ -69,10 +79,21 @@ describe('Ledger era seam', () => {
   });
 
   it('enumerates every operation version it can hold a key at, not just the one it inserts at', () => {
-    // A removal sweeps these. Ledger 9 holds both, and `ContractOperation.verifierKey` exposes
-    // only the latest — so a sweep is the only way to decommission a circuit outright (#68).
     expect(versionsOf(Ledger)).toEqual(['v3', 'v4']);
     expect(versionsOf(Ledger)).toContain(Ledger.makeContractOperationVersion().version);
+  });
+
+  it('resolves a held key to the version holding it, over every version the era enumerates', () => {
+    // What a removal names, and both directions matter: naming a version the contract does *not*
+    // hold fails the whole maintenance update on chain (#111), naming only the era's insert
+    // version leaves a pre-0.36 contract's circuit callable (#68).
+    expect(Ledger.contractOperationVersionOf(V7_VERIFIER_KEY)?.version).toBe('v4');
+    expect(Ledger.contractOperationVersionOf(V6_VERIFIER_KEY)?.version).toBe('v3');
+    expect(versionsOf(Ledger)).toContain(Ledger.contractOperationVersionOf(V6_VERIFIER_KEY)?.version);
+  });
+
+  it('resolves no version for bytes that are not one of its verifier keys', () => {
+    expect(Ledger.contractOperationVersionOf(new Uint8Array([0, 1, 2]))).toBeUndefined();
   });
 });
 
@@ -146,8 +167,10 @@ describe('the ledger 8 entry', () => {
   });
 
   it('holds a key at one operation version only', () => {
-    // v8 predates the second proof system, so its sweep is a single version.
+    // `'v3'` is v8's whole version space, so a ZKIR v3 key resolves to no version rather than it.
     expect(versionsOf(v8EffectEntry.Ledger)).toEqual(['v3']);
+    expect(v8EffectEntry.Ledger.contractOperationVersionOf(V6_VERIFIER_KEY)?.version).toBe('v3');
+    expect(v8EffectEntry.Ledger.contractOperationVersionOf(V7_VERIFIER_KEY)).toBeUndefined();
   });
 
   it('exposes every era-free module, so era-agnostic code compiles against either entry', () => {

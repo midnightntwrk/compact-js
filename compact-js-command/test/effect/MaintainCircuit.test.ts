@@ -79,18 +79,18 @@ describe('Maintain Circuit Command', () => {
 
         expect(lines.length).toBe(0);
 
-        // With no `--vk-path` this is a removal. The committed state holds `increment` at version
-        // `v3` (a `verifier-key[v6]` key) while this era inserts at `v4`, so a removal covering
-        // only the era's own version would clear an empty slot and leave the circuit callable —
-        // which is why every version the era can hold is swept (#68).
+        // With no `--vk-path` this is a removal. The committed state holds `increment` at `v3` (a
+        // `verifier-key[v6]` key) while this era inserts at `v4`, so the CLI path runs through both
+        // defects: removing at the era's own version clears an empty slot and leaves the circuit
+        // callable (#68), adding `v4` to cover that sinks the whole update on chain (#111).
         const intent = Intent.deserialize<SignatureEnabled, PreProof, PreBinding>(
           'signature', 'pre-proof', 'pre-binding', yield* fs.readFile(COUNTER_OUTPUT_FILEPATH)
         );
         const updates = intent.actions.filter((action) => action instanceof MaintenanceUpdate);
         expect(updates).toHaveLength(1);
         const removals = updates[0].updates.filter((update) => update instanceof VerifierKeyRemove);
-        expect(removals.map((removal) => removal.operation)).toEqual(['increment', 'increment']);
-        expect(removals.map((removal) => removal.version.version)).toEqual(['v3', 'v4']);
+        expect(removals.map((removal) => removal.operation)).toEqual(['increment']);
+        expect(removals.map((removal) => removal.version.version)).toEqual(['v3']);
       }).pipe(
         Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
         Effect.provide(testLayer)

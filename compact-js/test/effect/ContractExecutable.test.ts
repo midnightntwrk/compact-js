@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach,describe, expect, it } from '@effect/vitest';
-import { ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
+import { ContractOperation, ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -54,6 +55,31 @@ const asLedgerContractState = (contractState: ContractState): LedgerContractStat
 
 const asContractState = (contractState: LedgerContractState): ContractState =>
   ContractState.deserialize(contractState.serialize());
+
+// The ground truth a removal has to match, read independently of the code under test: the ledger
+// files a key in the slot its own header tag names and rejects every other pairing.
+const VERSION_BY_KEY_TAG: Record<string, string> = {
+  'midnight:verifier-key[v6]:': 'v3',
+  'midnight:verifier-key[v7]:': 'v4'
+};
+
+const heldVersionOf = (contractState: ContractState): string | undefined => {
+  const verifierKey = contractState.operation('increment')!.verifierKey;
+  return Object.entries(VERSION_BY_KEY_TAG).find(
+    ([tag]) => Buffer.from(verifierKey.subarray(0, tag.length)).toString('latin1') === tag
+  )?.[1];
+};
+
+// A contract compiled before 0.36, as this era's ledger sees it — the real shape of an older
+// deployment rather than a stand-in: the `managed-v8` fixtures are the ZKIR v2 line.
+const holdingOlderVerifierKey = (contractState: ContractState): ContractState => {
+  const operation = new ContractOperation();
+  operation.verifierKey = new Uint8Array(
+    readFileSync(resolve(import.meta.dirname, '../contract/managed-v8/counter/keys/increment.verifier'))
+  );
+  contractState.setOperation('increment', operation);
+  return contractState;
+};
 
 const testLayer = (configMap: Map<string, string>) =>
   Layer.mergeAll(ZKFileConfiguration.layer(COUNTER_ASSETS_PATH), Configuration.layer).pipe(
@@ -324,30 +350,42 @@ describe('ContractExecutable', () => {
         expect(result.public.maintenanceUpdate).toBeDefined();
         expect(result.public.maintenanceUpdate.counter).toEqual(deployment.initialState.maintenanceAuthority.counter);
         const removals = result.public.maintenanceUpdate.updates as VerifierKeyRemove[];
-        expect(removals.map((removal) => removal.operation)).toEqual(['increment', 'increment']);
+        expect(removals.map((removal) => removal.operation)).toEqual(['increment']);
         expect(result.private.signingKey).toEqual(SigningKey.make(VALID_SIGNING_KEY));
       })
     );
 
-    it.effect('removeContractOperation should remove every version the era can hold a key at', () =>
+    it.effect('removeContractOperation should name only the version the contract holds the key at', () =>
       Effect.gen(function* () {
-        // #68, and the upgrade case beyond it. The ledger keys verifier keys by version and exposes
-        // only the latest, so a contract deployed pre-0.36 and upgraded since holds a key at `v3`
-        // that nothing can read back. Targeting one version leaves the circuit callable.
-        const result = yield* contract.removeContractOperation(
-          Contract.ProvableCircuitId<CounterContract>('increment'),
-          {
-            address: ContractAddress.ContractAddress(deployment.address),
-            contractState: asContractState(deployment.initialState),
-          }
-        );
+        // The rule the chain enforces, asserted here because nothing in this repo can apply a
+        // maintenance update to a ledger: a version the contract does not hold fails the *whole*
+        // update while still producing a well-formed one, which is why the shape assertions above
+        // passed throughout 5.0.0. Both fixtures sank differently — the 0.36 deployment holds `v4`
+        // and died on the sweep's `v3` (#111); a pre-0.36 contract holds `v3` alone and was a
+        // silent no-op before the sweep (#68).
+        for (const contractState of [
+          asContractState(deployment.initialState),
+          holdingOlderVerifierKey(asContractState(deployment.initialState))
+        ]) {
+          const result = yield* contract.removeContractOperation(
+            Contract.ProvableCircuitId<CounterContract>('increment'),
+            { address: ContractAddress.ContractAddress(deployment.address), contractState }
+          );
 
-        const removals = result.public.maintenanceUpdate.updates as VerifierKeyRemove[];
-        expect(removals.map((removal) => removal.version.version)).toEqual(
-          Ledger.contractOperationVersions().map((version) => version.version)
-        );
-        // Covering the insert version alone is what the defect did; the sweep must be wider.
-        expect(removals.length).toBeGreaterThan(1);
+          const removals = result.public.maintenanceUpdate.updates as VerifierKeyRemove[];
+          expect(removals).toHaveLength(1);
+          expect(removals[0].version.version).toBe(heldVersionOf(contractState));
+        }
+      })
+    );
+
+    it.effect('removeContractOperation should cover both versions ledger 9 can hold', () =>
+      Effect.gen(function* () {
+        // Pins the fixtures the test above reads as ground truth: without this, both could drift to
+        // the same version and the loop would still pass having checked one case twice.
+        expect(heldVersionOf(asContractState(deployment.initialState))).toBe('v4');
+        expect(heldVersionOf(holdingOlderVerifierKey(asContractState(deployment.initialState)))).toBe('v3');
+        expect(Ledger.contractOperationVersions().map((version) => version.version)).toEqual(['v3', 'v4']);
       })
     );
 
