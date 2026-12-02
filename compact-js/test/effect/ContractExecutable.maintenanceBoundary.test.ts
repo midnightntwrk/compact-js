@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
-import { ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
+import { type ContractOperation, ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -48,6 +49,10 @@ vi.mock('@midnight-ntwrk/compact-runtime', async (importActual) => {
 });
 
 const COUNTER_ASSETS_PATH = resolve(import.meta.dirname, '../contract/managed/counter');
+const V8_INCREMENT_VERIFIER_KEY_PATH = resolve(
+  import.meta.dirname,
+  '../contract/managed-v8/counter/keys/increment.verifier'
+);
 const VALID_COIN_PUBLIC_KEY = 'd2dc8d175c0ef7d1f7e5b7f32bd9da5fcd4c60fa1b651f1d312986269c2d3c79';
 const VALID_SIGNING_KEY = sampleSigningKey('schnorr').value;
 
@@ -223,11 +228,11 @@ describe('ContractExecutable maintenance boundary', () => {
     'fails in the error channel when the runtime rejects reading an operation during a removal',
     () =>
       Effect.gen(function* () {
-        // A removal reads the state to confirm the circuit is there, so it crosses the runtime
-        // boundary inside the same callback that builds the updates. Under that callback's own
-        // guard this would read as 'Failed to build the contract maintenance update' — the insert
-        // path's verifier-key rejection — sending a consumer whose real fault is a duplicated
-        // dependency off to audit their keys.
+        // A removal reads the circuit's key off the state to find the version holding it, crossing
+        // the runtime boundary inside the same callback that builds the updates. Under that
+        // callback's own guard this would read as 'Failed to build the contract maintenance update'
+        // — the insert path's verifier-key rejection — sending a consumer whose real fault is a
+        // duplicated dependency off to audit their keys.
         vi.spyOn(ContractState.prototype, 'operation').mockImplementationOnce(() => {
           throw new Error('expected instance of ContractState');
         });
@@ -237,6 +242,53 @@ describe('ContractExecutable maintenance boundary', () => {
           .pipe(Effect.exit);
 
         expectConfigurationFailure(exit, "Failed to read the operation for circuit 'increment'");
+      }),
+    30_000
+  );
+
+  it.effect(
+    'fails in the error channel when the key a removal finds sits at no version the era can hold',
+    () =>
+      Effect.gen(function* () {
+        // Unreachable through a real state — no WASM line files a key whose tag it does not know —
+        // so this guards a *future* era holding a version its binding does not enumerate: without
+        // it, `contractOperationVersionOf`'s `undefined` reaches `VerifierKeyRemove` as a defect.
+        vi.spyOn(ContractState.prototype, 'operation').mockImplementationOnce(
+          () => ({ verifierKey: new Uint8Array([1, 2, 3]) }) as unknown as ContractOperation
+        );
+
+        const exit = yield* contract
+          .removeContractOperation(Contract.ProvableCircuitId<CounterContract>('increment'), contractContext())
+          .pipe(Effect.exit);
+
+        expectConfigurationFailure(exit, 'is at no operation version ledger 9 can hold (v3, v4)');
+      }),
+    30_000
+  );
+
+  it.effect(
+    'fails in the error channel, naming the removal, when a held key is tagged right but corrupt',
+    () =>
+      Effect.gen(function* () {
+        // The version search decides "not held here" from a *tag mismatch* alone. This key's tag is
+        // intact and its body is truncated, so the ledger rejects it with `failed to fill whole
+        // buffer` — a different fault, which must not read as "the contract holds its key at some
+        // other version". The same applies to `unknown contract operation version`, which means the
+        // binding's version list has drifted from the installed ledger: a library bug, reported as
+        // one rather than as the user's contract.
+        const truncated = new Uint8Array(readFileSync(V8_INCREMENT_VERIFIER_KEY_PATH)).subarray(0, 100);
+        vi.spyOn(ContractState.prototype, 'operation').mockImplementationOnce(
+          () => ({ verifierKey: truncated }) as unknown as ContractOperation
+        );
+
+        const exit = yield* contract
+          .removeContractOperation(Contract.ProvableCircuitId<CounterContract>('increment'), contractContext())
+          .pipe(Effect.exit);
+
+        expectConfigurationFailure(
+          exit,
+          "Failed to resolve the operation version of the key held for circuit 'increment'"
+        );
       }),
     30_000
   );

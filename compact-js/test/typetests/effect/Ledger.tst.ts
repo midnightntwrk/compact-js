@@ -166,8 +166,12 @@ describe('Ledger facade type surface', () => {
     expect(Ledger.makeVersionedVerifierKey).type.toBe<
       (verifierKey: Uint8Array) => Ledger.ContractOperationVersionedVerifierKey
     >();
-    // The set a removal sweeps, built per call so importing an era entry compiles no WASM.
+    // The versions the era can hold, built per call so importing an era entry compiles no WASM.
     expect(Ledger.contractOperationVersions).type.toBe<() => readonly Ledger.ContractOperationVersion[]>();
+    // Optional in the *return*: era-neutral code must handle a key this era cannot place.
+    expect(Ledger.contractOperationVersionOf).type.toBe<
+      (verifierKey: Uint8Array) => Ledger.ContractOperationVersion | undefined
+    >();
   });
 });
 

@@ -121,6 +121,21 @@ const CONTRACT_OPERATION_VERSION = 'v4';
  */
 const CONTRACT_OPERATION_VERSIONS = ['v3', 'v4'] as const;
 
+// A tag mismatch is the only rejection that means "not held at this version". The wrapper also
+// rejects a key with the right tag and a corrupt body (`failed to fill whole buffer`) and a version
+// this ledger build does not know (`unknown contract operation version`) — both library-level
+// faults that must not be reported as a contract holding its key elsewhere, so they propagate.
+const TAG_MISMATCH = /expected header tag/;
+
+const holdsKeyAt = (version: (typeof CONTRACT_OPERATION_VERSIONS)[number], verifierKey: Uint8Array): boolean => {
+  try {
+    return new ContractOperationVersionedVerifierKey(version, verifierKey).version === version;
+  } catch (err: unknown) {
+    if (TAG_MISMATCH.test(String(err))) return false;
+    throw err;
+  }
+};
+
 /**
  * The signature schemes verified end-to-end against the ledger 9 CMA path (`signData` and
  * `signatureVerifyingKey`). Add a scheme here only once it has been verified end-to-end; an
@@ -149,7 +164,8 @@ if (!era.supportsCmaSignatureKind(era.defaultCmaSignatureKind)) {
   );
 }
 
-// For the same reason: inserts must land in a slot a removal sweeps.
+// For the same reason: the insert version must be one `contractOperationVersionOf` searches, or a
+// key this era had just inserted could not be found again to remove it.
 if (!CONTRACT_OPERATION_VERSIONS.includes(CONTRACT_OPERATION_VERSION)) {
   throw new Error(
     `ledger ${era.ledger} era binding: the era's operation version '${CONTRACT_OPERATION_VERSION}' is not among the versions it can hold`
@@ -175,15 +191,27 @@ export const makeVersionedVerifierKey = (verifierKey: Uint8Array): ContractOpera
   new ContractOperationVersionedVerifierKey(CONTRACT_OPERATION_VERSION, verifierKey);
 
 /**
- * Every {@link ContractOperationVersion} this era can hold a key at, ascending — what a removal
- * sweeps, since `ContractOperation.verifierKey` exposes only the latest and the rest cannot be read
- * back (midnightntwrk/compact-js#68). Built per call: these are WASM objects, and importing an era
- * entry must not compile WASM.
+ * Every {@link ContractOperationVersion} this era can hold a key at, ascending. Built per call:
+ * these are WASM objects, and importing an era entry must not compile WASM.
  *
  * @category constructors
  */
 export const contractOperationVersions = (): readonly ContractOperationVersion[] =>
   CONTRACT_OPERATION_VERSIONS.map((version) => new ContractOperationVersion(version));
+
+/**
+ * The {@link ContractOperationVersion} a key read off a `ContractOperation` is held at, or
+ * `undefined` if no version this era holds accepts it — what a removal must name, since naming
+ * every version the era can hold fails the whole maintenance update on chain
+ * (midnightntwrk/compact-js#111). Resolved by wrapping because `verifierKey` exposes the latest
+ * key but not its version, and only the ledger enforces the tag-to-version mapping.
+ *
+ * @category constructors
+ */
+export const contractOperationVersionOf = (verifierKey: Uint8Array): ContractOperationVersion | undefined => {
+  const version = CONTRACT_OPERATION_VERSIONS.find((candidate) => holdsKeyAt(candidate, verifierKey));
+  return version === undefined ? undefined : new ContractOperationVersion(version);
+};
 
 /**
  * Adapts a platform-js signing key to ledger 9's `SigningKey`.
