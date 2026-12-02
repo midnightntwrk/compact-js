@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { CostModel as RuntimeV0_21CostModel } from '@midnight-ntwrk/compact-runtime';
+import { CostModel as RuntimeV0_22CostModel } from '@midnight-ntwrk/compact-runtime';
 import * as rootEntry from '@midnightntwrk/compact-js';
 import * as effectEntry from '@midnightntwrk/compact-js/effect';
 import { Ledger } from '@midnightntwrk/compact-js/effect';
@@ -135,7 +135,7 @@ describe('era-pinned entries', () => {
     // identity asserted below shows the two still agree on the era today.
     expect((v9EffectEntry as typeof effectEntry).Ledger).not.toBe(effectEntry.Ledger);
     expect((v9EffectEntry as typeof effectEntry).Ledger.era.ledger).toBe(9);
-    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.21');
+    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.22');
   });
 
   it('`/v9/effect` resolves the ledger 9 package', () => {
@@ -268,7 +268,7 @@ describe('transaction composition on the Ledger facade', () => {
     // The positive identity above is the real guard; these rule out the specific confusion the
     // runtime seam invites, where both declarations are identical and neither is branded.
     expect(v9EffectEntry.Ledger.CostModel.initialCostModel()).toBeDefined();
-    expect(v9EffectEntry.Ledger.CostModel).not.toBe(RuntimeV0_21CostModel);
+    expect(v9EffectEntry.Ledger.CostModel).not.toBe(RuntimeV0_22CostModel);
     expect(v8EffectEntry.Ledger.CostModel).not.toBe(RuntimeV0_16CostModel);
   });
 });
