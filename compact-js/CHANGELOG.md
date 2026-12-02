@@ -1,5 +1,94 @@
 # @midnightntwrk/compact-js
 
+## 6.0.0
+
+### Major Changes
+
+- [#103](https://github.com/midnightntwrk/compact-js/pull/103) [`a10b233`](https://github.com/midnightntwrk/compact-js/commit/a10b23372b464cba0e27cc78d7148c2fe271d99b) Thanks [@whankinsiv](https://github.com/whankinsiv)! - **BREAKING CHANGE:** ledger 9 moves to compact-runtime 0.22 (compactc 0.37). The ledger 9 era now
+  pairs with runtime line `0.22`, still over onchain-runtime-v4, so `Ledger.era.runtime` and
+  `CompactRuntime.line` on the unsuffixed and `/v9` entries read `'0.22'`. The ledger 8 entry (`/v8`,
+  runtime 0.16) is unchanged.
+
+  To upgrade a ledger 9 project:
+
+  - **Recompile with compactc 0.37.** Artifacts built by compactc 0.36 or earlier expect an older
+    runtime line and fail runtime 0.22's version check on import.
+  - **Move your own runtime pins to 0.22.** A compiled contract imports
+    `@midnight-ntwrk/compact-runtime` from where its own file lives and accepts no other minor, so a
+    recompiled contract fails on import wherever that still resolves to 0.21. Update any direct
+    dependency on the runtime, and any scoped alias or nested `node_modules` that gives ledger 9
+    artifacts their runtime ("Running both eras in one process" in the README).
+  - **Compare verifier keys after recompiling.** compactc 0.37 can emit a different circuit for
+    unchanged source, and with it a different verifier key; a circuit that calls `mintShieldedToken`
+    is one example. A deployed contract still holds the key it was deployed with, so a cross-contract
+    call to it fails with `ImplementationMismatch`. For each circuit whose key changed, replace the
+    on-chain key with a maintenance update, or redeploy the contract.
+
+  Runtime 0.22 lower-cases contract addresses and rejects an invalid one when the circuit context is
+  built: `CompactRuntime.createCircuitContext` throws a `CompactError`, which
+  `ContractExecutable.circuit` reports as a `ContractRuntimeError`. The addresses in
+  `CallResult.calls` and in emitted events, and the keys of `CallResult.gasCosts`, are lower-case
+  whatever spelling the caller supplied, so lower-case an address before comparing it with one the
+  runtime reported or looking it up in `gasCosts`. The CLI lower-cases its `contract_address`
+  argument, and accepts an upper-case contract address as before.
+
+### Minor Changes
+
+- [#112](https://github.com/midnightntwrk/compact-js/pull/112) [`89064f0`](https://github.com/midnightntwrk/compact-js/commit/89064f01e427edca0fea43e9a75bc80047ff4868) Thanks [@VanessaPC](https://github.com/VanessaPC)! - `ContractExecutable.removeContractOperation` now emits a single `VerifierKeyRemove`, at the
+  operation version the contract actually holds the circuit's key at, instead of one per version the
+  era can hold a key at.
+
+  5.0.0 swept every version on the premise that the ledger accepts removing a version a contract does
+  not hold. It does not. Every `SingleUpdate` in a `MaintenanceUpdate` shares one fallible segment,
+  so the removal of the absent version failed the whole update: on ledger 9 the maintenance
+  transaction was recorded as `FailFallible` and the key stayed. That hit any contract holding one
+  key — a contract compiled with compactc 0.36 holds `v4` only and sank on the `v3` removal, one
+  compiled earlier holds `v3` only and sank on the `v4` removal — which is to say nearly all of them.
+  Ledger 8 was never affected: it has one version, so its sweep was already a single removal.
+
+  `ContractOperation` carries no version, so the version is recovered from the held key itself.
+  Ledger 9 files a key in the slot its header tag names and rejects every other pairing (`v3` holds
+  ZKIR v2 / `verifier-key[v6]`, `v4` holds ZKIR v3 / `verifier-key[v7]`), so wrapping the key answers
+  the question `ContractOperation.verifierKey` cannot. This keeps 5.0.0's fix for
+  midnightntwrk/compact-js#68: a pre-0.36 contract is removed at `v3`, not at the era's insert
+  version, so its circuit is no longer left callable.
+
+  It also corrects the record on [#68](https://github.com/midnightntwrk/compact-js/issues/68). That defect was described as a silent no-op in which the removal
+  "cleared an empty slot" and the caller paid for a transaction that did nothing. Applying such an
+  update to a ledger shows otherwise: naming an absent version has always been rejected, so the
+  transaction failed rather than succeeding emptily. The circuit stayed callable either way, but the
+  failure was never silent.
+
+  What [#68](https://github.com/midnightntwrk/compact-js/issues/68) reported beyond that is unchanged and still open. `ContractOperation.verifierKey` exposes
+  only the latest version's key and the ledger offers no way to enumerate the rest, so a contract
+  holding keys at several versions — deployed on one proof system and upgraded on another — needs one
+  removal per version, each built from freshly read state. A single call clears the latest.
+
+  `Ledger.contractOperationVersionOf(verifierKey)` is new on every era entry and is what the removal
+  reads; it returns `undefined` for a key at no version the era can hold, which
+  `removeContractOperation` reports as a `ContractConfigurationError` rather than a defect.
+  `Ledger.contractOperationVersions()` is unchanged, but no longer describes what a removal sweeps.
+
+  See midnightntwrk/compact-js#111.
+
+### Patch Changes
+
+- [#107](https://github.com/midnightntwrk/compact-js/pull/107) [`bbbe206`](https://github.com/midnightntwrk/compact-js/commit/bbbe20662c33eb0341898914c61c9d86b1cc097a) Thanks [@VanessaPC](https://github.com/VanessaPC)! - `@midnightntwrk/ledger-v8` is now asked for as `^8.1.3` rather than pinned to exactly `8.1.3`,
+  matching the range `@midnightntwrk/wallet-sdk` and `@midnightntwrk/wallet-sdk-prover-client`
+  already declare.
+
+  A consumer's install carries none of this repo's `resolutions`, so it resolves each declared range
+  on its own. Two ranges for one native package become two copies the moment a release satisfies
+  only one of them, and each copy's WASM classes reject the other's objects — the failure surfaces as
+  `expected instance of StateValue` rather than as an install warning. Today nothing is split, because
+  ledger-v8's newest release is `8.1.3` and a caret will not resolve to the `8.2.0-rc.1` prerelease;
+  the split would have appeared on the day `8.1.4` or `8.2.0` shipped.
+
+  Nothing about the version a current install receives changes, and an era still keys on the ledger
+  major, so the widened range stays inside era 8.
+
+  See midnightntwrk/compact-js#42.
+
 ## 5.0.0
 
 ### Major Changes
