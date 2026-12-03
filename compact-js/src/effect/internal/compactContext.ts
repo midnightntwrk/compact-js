@@ -27,7 +27,13 @@ import * as ContractRuntimeError from '../ContractRuntimeError.js';
 // build with `skipLibCheck`. Privacy comes from `package.json` `exports` blocking
 // `./effect/internal/*`; `verify-exports` fails the build if the marker comes back. See
 // `internal/boundary.ts` for why this note does not spell the tag out.
-export const TypeId = Symbol();
+
+// Registry-global and version-suffixed, not a bare `Symbol()`. A bare symbol is per-copy, so a
+// contract built by a second installed copy carried the registry-global *public* brand while its
+// context read back `undefined` — branded for everyone, readable only by its producer (#28). The
+// suffix keeps the global key honest: bump it whenever `Context` changes shape, so a copy holding
+// the older shape fails to match rather than matching a shape this one no longer reads.
+export const TypeId = Symbol.for('compact-js/CompiledContract/context/v1');
 export type TypeId = typeof TypeId;
 
 export interface Context<C extends Contract.Any>
@@ -35,10 +41,28 @@ export interface Context<C extends Contract.Any>
     readonly ctor: Types.Ctor<C>;
   }
 
+const findContractContext = <C extends Contract<PS>, PS>(
+  compiledContract: CompiledContract<C, PS>
+): Required<Context<C>> | undefined => compiledContract[TypeId] as Required<Context<C>> | undefined;
+
+const unreadableContextError = (tag: string): ContractRuntimeError.ContractRuntimeError =>
+  ContractRuntimeError.make(
+    `Compiled contract '${tag}' carries no context this copy of '@midnightntwrk/compact-js' can ` +
+      'read, so its constructor, witnesses and compiled assets path are unavailable. It was built ' +
+      'by another copy of the package — either a second one installed alongside this one, or one ' +
+      'whose context predates this version. Deduplicate the dependency so a single copy is installed.'
+  );
+
 export const getContractContext: <C extends Contract<PS>, PS>(
   compiledContract: CompiledContract<C, PS>
-) => Types.Simplify<Required<Context<C>>> = <C extends Contract<PS>, PS>(compiledContract: CompiledContract<C, PS>) =>
-  compiledContract[TypeId] as Required<Context<C>>;
+) => Types.Simplify<Required<Context<C>>> = <C extends Contract<PS>, PS>(
+  compiledContract: CompiledContract<C, PS>
+) => {
+  const context = findContractContext(compiledContract);
+
+  if (context === undefined) throw unreadableContextError(compiledContract.tag);
+  return context;
+};
 
 /**
  * Instantiates the compactc-generated contract class from a {@link CompiledContract}.
@@ -53,25 +77,32 @@ export const getContractContext: <C extends Contract<PS>, PS>(
  * output at all. The `Effect.mapError` that sat at the call site looked like the guard and could
  * never fire, because it was mapping a `never`.
  *
- * The message names the contract and points at the witnesses, since those are the one part of a
- * `CompiledContract` the caller supplies.
+ * That message points at the witnesses, since those are the one part of a `CompiledContract` the
+ * caller supplies — so only the construction itself sits inside the `try`. Reading the context used
+ * to sit there too, which meant an unreadable context (#28) dereferenced `undefined`, and the
+ * `ctor` guard below it could never be reached to say so.
  */
 export const createContract: <C extends Contract<PS>, PS>(
   compiledContract: CompiledContract<C, PS>
 ) => Effect.Effect<C, ContractRuntimeError.ContractRuntimeError> = <C extends Contract<PS>, PS>(
   compiledContract: CompiledContract<C, PS>
 ) =>
-  Effect.try({
-    try: () => {
-      const context = getContractContext(compiledContract);
+  Effect.suspend(() => {
+    const context = findContractContext(compiledContract);
 
-      if (!context.ctor) throw new Error('the compiled contract carries no constructor');
-      return new context.ctor(context.witnesses);
-    },
-    catch: (err) =>
-      ContractRuntimeError.make(
-        `Failed to construct contract '${compiledContract.tag}'; check the witnesses supplied by ` +
-          'the contract configuration',
-        err
-      )
+    if (context === undefined) return Effect.fail(unreadableContextError(compiledContract.tag));
+    if (!context.ctor) {
+      return Effect.fail(
+        ContractRuntimeError.make(`Compiled contract '${compiledContract.tag}' carries no constructor`)
+      );
+    }
+    return Effect.try({
+      try: () => new context.ctor(context.witnesses),
+      catch: (err) =>
+        ContractRuntimeError.make(
+          `Failed to construct contract '${compiledContract.tag}'; check the witnesses supplied by ` +
+            'the contract configuration',
+          err
+        )
+    });
   });
