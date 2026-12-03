@@ -679,6 +679,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@effect/platform-node-shared@npm:^4.1.7":
+  version: 4.1.7
+  resolution: "@effect/platform-node-shared@npm:4.1.7"
+  dependencies:
+    "@types/ws": "npm:^8.18.2"
+    ws: "npm:^8.23.0"
+  peerDependencies:
+    effect: ^4.1.7
+  checksum: 10/fb1a175978f7dca80b9133b76c783e0ec8b03fb4371f42a3e5204ddbada56387e0d8276b566a7b0112e1bf3167e3fe745d426592e5ccff26f21cf896e7162fb2
+  languageName: node
+  linkType: hard
+
 "@effect/platform-node@npm:^0.108.1":
   version: 0.108.1
   resolution: "@effect/platform-node@npm:0.108.1"
@@ -1156,7 +1168,7 @@ __metadata:
     "@effect/experimental": "npm:^0.61.1"
     "@effect/platform": "npm:^0.97.0"
     "@effect/platform-node": "npm:^0.108.1"
-    "@effect/platform-node-shared": "npm:^0.61.1"
+    "@effect/platform-node-shared": "npm:^4.1.7"
     "@effect/printer": "npm:^0.51.0"
     "@effect/printer-ansi": "npm:^0.51.0"
     "@effect/rpc": "npm:^0.76.2"
@@ -1211,7 +1223,7 @@ __metadata:
     "@effect/experimental": "npm:^0.61.1"
     "@effect/platform": "npm:^0.97.0"
     "@effect/platform-node": "npm:^0.108.1"
-    "@effect/platform-node-shared": "npm:^0.61.1"
+    "@effect/platform-node-shared": "npm:^4.1.7"
     "@effect/rpc": "npm:^0.76.2"
     "@effect/sql": "npm:^0.52.1"
     "@effect/vitest": "npm:^0.30.0"
@@ -1919,6 +1931,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/node@npm:*":
+  version: 26.6.11
+  resolution: "@types/node@npm:26.6.11"
+  dependencies:
+    undici-types: "npm:~8.9.0"
+  checksum: 10/684887f6f6d1fec32605d9707a11614ededc482b270708d7da0aad6ef2a8641d3aad52c060178450373f88d770743cd43f0d43f9d977da6813b020639e800f58
+  languageName: node
+  linkType: hard
+
 "@types/node@npm:^12.7.1":
   version: 12.20.55
   resolution: "@types/node@npm:12.20.55"
@@ -1939,6 +1960,15 @@ __metadata:
   version: 1.13.0
   resolution: "@types/object-inspect@npm:1.13.0"
   checksum: 10/8caf52c815947540b5246e0b5b2d455a2183791fe9427537eab8a40b465392400cee6ce50beaeb35465e167e9cb405ccfde90eb5317ee2c9df85af7508f0a320
+  languageName: node
+  linkType: hard
+
+"@types/ws@npm:^8.18.2":
+  version: 8.18.2
+  resolution: "@types/ws@npm:8.18.2"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10/7d87483731222387ba7d49a752b7eca6c29baeb3439d9c0a2ebe57b06bad0ce868cd850f4794c81aa93a90b2a35d7673c9b0362e7b940aace446144c17a894c2
   languageName: node
   linkType: hard
 
@@ -6155,7 +6185,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:^8.18.2":
+"ws@npm:^8.18.2, ws@npm:^8.23.0":
   version: 8.23.1
   resolution: "ws@npm:8.23.1"
   peerDependencies:
