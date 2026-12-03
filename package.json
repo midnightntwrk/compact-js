@@ -63,7 +63,7 @@
     "@midnightntwrk/compact-js-node": "workspace:*",
     "@tsconfig/node22": "^22.0.6",
     "@types/node": "^26.6.2",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^4.1.12",
     "eslint": "^10.8.1",
     "eslint-config-prettier": "^10.1.8",
