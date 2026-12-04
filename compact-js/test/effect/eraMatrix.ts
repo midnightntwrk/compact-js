@@ -1,0 +1,94 @@
+/*
+ * This file is part of midnight-sdk.
+ * Copyright (C) 2025 Midnight Foundation
+ * SPDX-License-Identifier: Apache-2.0
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { Ledger } from '@midnightntwrk/compact-js/effect';
+
+/**
+ * The era table the entry-cost suites measure against — `EraIsolation.test.ts` (what a *bundler*
+ * would follow) and `EraLaziness.test.ts` (what a *process* actually pays), so adding an era is a
+ * row rather than a pair of hand-written cases in each.
+ *
+ * @remarks
+ * The two read different projections and neither is a superset: the import graph names the
+ * *compact-runtime* package, while the WASM is compiled by that runtime's *onchain-runtime*
+ * dependency, which is never a specifier.
+ */
+export interface Era {
+  readonly ledger: number;
+  /** Relative to `build/esm`. */
+  readonly entry: string;
+  readonly ledgerPackage: string;
+  /** Era 8's is an npm alias of the 0.16 line. */
+  readonly runtimePackage: string;
+  /** A dependency of {@link runtimePackage}, never a specifier, and what compiles the WASM. */
+  readonly onchainRuntimePackage: string;
+}
+
+export const ERAS: readonly Era[] = [
+  {
+    ledger: 8,
+    entry: 'v8/effect.js',
+    ledgerPackage: '@midnightntwrk/ledger-v8',
+    runtimePackage: 'compact-runtime-ledger8',
+    onchainRuntimePackage: '@midnight-ntwrk/onchain-runtime-v3'
+  },
+  {
+    ledger: 9,
+    entry: 'v9/effect.js',
+    ledgerPackage: '@midnightntwrk/ledger-v9',
+    runtimePackage: '@midnight-ntwrk/compact-runtime',
+    onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v4'
+  }
+];
+
+export const UNSUFFIXED_ENTRY = 'effect/index.js';
+
+/**
+ * The era the build binds, read from the facade rather than written down — as
+ * `internal/era/eras.ts` reads `DEFAULT_LEDGER_ERA`. A literal here is a second thing to edit when
+ * `current.ts` is repointed, and the test that hardcoded it went on *passing* once wrong.
+ */
+export const BOUND_ERA: Era = (() => {
+  const bound = ERAS.find((era) => era.ledger === Ledger.era.ledger);
+  if (bound === undefined) {
+    throw new Error(`The bound era is ledger ${Ledger.era.ledger}, which this table does not list.`);
+  }
+  return bound;
+})();
+
+export const otherThan = (era: Era): readonly Era[] => ERAS.filter((candidate) => candidate.ledger !== era.ledger);
+
+export const ERA_PAIRS: readonly { readonly subject: Era; readonly other: Era }[] = ERAS.flatMap((subject) =>
+  otherThan(subject).map((other) => ({ subject, other }))
+);
+
+/**
+ * Both scope spellings of a package name. The eras are not published consistently — era 8's
+ * onchain runtime sits under `@midnight-ntwrk`, era 9's under `@midnightntwrk` — and a detection
+ * group carrying one spelling reads the other era's load as *no* load, which is a pass. Generated
+ * so a new era's spelling cannot be the thing someone forgets.
+ */
+export const scopeSpellings = (packageName: string): readonly string[] => {
+  const scopes = ['@midnightntwrk/', '@midnight-ntwrk/'] as const;
+  const scope = scopes.find((candidate) => packageName.startsWith(candidate));
+  if (scope === undefined) return [packageName];
+
+  const bare = packageName.slice(scope.length);
+  return scopes.map((candidate) => `${candidate}${bare}`);
+};
+
+/** Every spelling of every era's `pick`, for use as a detection group. */
+export const everyEraPackage = (pick: (era: Era) => string): readonly string[] =>
+  ERAS.flatMap((era) => scopeSpellings(pick(era)));

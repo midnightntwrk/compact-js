@@ -18,6 +18,8 @@ import { dirname, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { BOUND_ERA, type Era, ERA_PAIRS, ERAS, otherThan, UNSUFFIXED_ENTRY } from './eraMatrix.js';
+
 /**
  * Era isolation of the built entries — #388's "a test proves the unused era is not instantiated,
  * so a bundler cannot quietly pull both WASM blobs in".
@@ -39,8 +41,7 @@ import { describe, expect, it } from 'vitest';
  */
 const ESM_BUILD = resolve(import.meta.dirname, '../../build/esm');
 
-const LEDGER_NINE_PACKAGES = ['@midnightntwrk/ledger-v9', '@midnight-ntwrk/compact-runtime'];
-const LEDGER_EIGHT_PACKAGES = ['@midnightntwrk/ledger-v8', 'compact-runtime-ledger8'];
+const specifiersOf = (era: Era): readonly string[] => [era.ledgerPackage, era.runtimePackage];
 
 /** Collects every package specifier reachable from `entry` through relative imports. */
 const reachablePackages = (entry: string): ReadonlySet<string> => {
@@ -71,42 +72,39 @@ const reachablePackages = (entry: string): ReadonlySet<string> => {
 const describeWithBuild = existsSync(ESM_BUILD) ? describe : describe.skip;
 
 describeWithBuild('era isolation of built entries', () => {
-  it('keeps the ledger 8 era out of the ledger 9 entry', () => {
-    const reached = reachablePackages(resolve(ESM_BUILD, 'v9/effect.js'));
+  // Every ordered pair, so the direction that bit during development is covered by construction:
+  // the era 8 entry reaches the shared conversions factory, which sits beside modules binding
+  // ledger 9. Sharing *code* between eras must not mean sharing *dependencies*.
+  it.each(ERA_PAIRS)('keeps ledger $other.ledger out of the ledger $subject.ledger entry', ({ subject, other }) => {
+    const reached = reachablePackages(resolve(ESM_BUILD, subject.entry));
 
-    for (const era8Package of LEDGER_EIGHT_PACKAGES) {
-      expect([...reached]).not.toContain(era8Package);
+    for (const specifier of specifiersOf(other)) {
+      expect([...reached]).not.toContain(specifier);
     }
   });
 
-  it('keeps the ledger 9 era out of the ledger 8 entry', () => {
-    const reached = reachablePackages(resolve(ESM_BUILD, 'v8/effect.js'));
-
-    // The direction that actually bit during development: the era-8 entry reaches the shared
-    // conversions factory, which sits beside modules that bind ledger 9. Sharing *code* between
-    // eras must not mean sharing *dependencies*.
-    for (const era9Package of LEDGER_NINE_PACKAGES) {
-      expect([...reached]).not.toContain(era9Package);
-    }
-  });
-
-  it('has each era entry reach its own era packages', () => {
+  it.each(ERAS)('has the ledger $ledger entry reach its own era packages', (era) => {
     // The negative checks above would pass trivially if the walker found nothing at all.
-    const fromV9 = reachablePackages(resolve(ESM_BUILD, 'v9/effect.js'));
-    const fromV8 = reachablePackages(resolve(ESM_BUILD, 'v8/effect.js'));
+    const reached = reachablePackages(resolve(ESM_BUILD, era.entry));
 
-    expect([...fromV9]).toContain('@midnightntwrk/ledger-v9');
-    expect([...fromV8]).toContain('@midnightntwrk/ledger-v8');
-    expect([...fromV8]).toContain('compact-runtime-ledger8');
+    for (const specifier of specifiersOf(era)) {
+      expect([...reached]).toContain(specifier);
+    }
   });
 
-  it('keeps the unsuffixed entry on a single era', () => {
-    // The unsuffixed entry targets the build's bound era. Reaching both would mean a consumer who
-    // never asked for ledger 8 still pays for its WASM.
-    const reached = reachablePackages(resolve(ESM_BUILD, 'effect/index.js'));
+  it('keeps the unsuffixed entry on the bound era alone', () => {
+    // Reaching a second era would mean a consumer who never named one pays for its WASM. Asserted
+    // against the era the build *binds* rather than against a listed era, so repointing
+    // `current.ts` moves what this demands instead of leaving it true of nothing.
+    const reached = reachablePackages(resolve(ESM_BUILD, UNSUFFIXED_ENTRY));
 
-    for (const era8Package of LEDGER_EIGHT_PACKAGES) {
-      expect([...reached]).not.toContain(era8Package);
+    for (const specifier of specifiersOf(BOUND_ERA)) {
+      expect([...reached]).toContain(specifier);
+    }
+    for (const other of otherThan(BOUND_ERA)) {
+      for (const specifier of specifiersOf(other)) {
+        expect([...reached]).not.toContain(specifier);
+      }
     }
   });
 });

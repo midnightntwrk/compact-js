@@ -20,6 +20,8 @@ import { pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { BOUND_ERA, type Era, ERAS, everyEraPackage, UNSUFFIXED_ENTRY } from './eraMatrix.js';
+
 /**
  * **Era laziness at run time** — #388's "importing `/v9` loads exactly one ledger WASM".
  *
@@ -58,32 +60,14 @@ import { describe, expect, it } from 'vitest';
 const ESM_BUILD = resolve(import.meta.dirname, '../../build/esm');
 const PACKAGE_ROOT = resolve(import.meta.dirname, '../..');
 
-const ENTRY = {
-  v9: resolve(ESM_BUILD, 'v9/effect.js'),
-  v8: resolve(ESM_BUILD, 'v8/effect.js'),
-  unsuffixed: resolve(ESM_BUILD, 'effect/index.js')
-} as const;
+const entryOf = (era: Era): string => resolve(ESM_BUILD, era.entry);
 
-/**
- * The era packages, by half. A ledger era pairs one of each.
- *
- * Both scope spellings are listed for the same reason `eslint.config.mjs` lists both on the ledger
- * seam: the two lines are not published consistently. Era 9's onchain runtime is installed under
- * the unhyphenated `@midnightntwrk`, era 8's under the hyphenated `@midnight-ntwrk`, and a list
- * carrying only one spelling would silently read the other era's load as *no* load — a pass.
- */
-const LEDGER_PACKAGES = [
-  '@midnightntwrk/ledger-v8',
-  '@midnightntwrk/ledger-v9',
-  '@midnight-ntwrk/ledger-v8',
-  '@midnight-ntwrk/ledger-v9'
-];
-const ONCHAIN_RUNTIME_PACKAGES = [
-  '@midnightntwrk/onchain-runtime-v3',
-  '@midnightntwrk/onchain-runtime-v4',
-  '@midnight-ntwrk/onchain-runtime-v3',
-  '@midnight-ntwrk/onchain-runtime-v4'
-];
+// Spanning every era, so a load belonging to the *wrong* era is counted rather than filtered away.
+const LEDGER_PACKAGES = everyEraPackage((era) => era.ledgerPackage);
+const ONCHAIN_RUNTIME_PACKAGES = everyEraPackage((era) => era.onchainRuntimePackage);
+
+/** An era's ledger and its paired onchain runtime. */
+const WASM_PER_ERA = 2;
 
 const MARKER = '__WASM_INSTANTIATIONS__';
 
@@ -164,55 +148,44 @@ const packagesIn = (instantiations: readonly Instantiation[], group: readonly st
 const describeWithBuild = existsSync(ESM_BUILD) ? describe : describe.skip;
 
 describeWithBuild('era laziness at run time', () => {
-  it('loads exactly one ledger WASM when only the ledger 9 entry is imported', () => {
-    const instantiations = wasmInstantiations(ENTRY.v9);
+  // Era 8's is the direction that costs more to get wrong: its entry reaches the shared conversions
+  // factory, which sits beside modules that bind ledger 9.
+  it.each(ERAS)('loads exactly one ledger WASM when only the ledger $ledger entry is imported', (era) => {
+    const instantiations = wasmInstantiations(entryOf(era));
 
-    // #388's criterion, literally: one, and it is era 9's.
-    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual(['@midnightntwrk/ledger-v9']);
+    // #388's criterion, literally: one, and it is this era's.
+    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual([era.ledgerPackage]);
     // The runtime half is era-paired with the ledger, and carries its own WASM. An entry that was
     // lazy in the ledger but eager in the runtime would still make a consumer pay for both eras.
-    expect(packagesIn(instantiations, ONCHAIN_RUNTIME_PACKAGES)).toEqual(['@midnightntwrk/onchain-runtime-v4']);
+    expect(packagesIn(instantiations, ONCHAIN_RUNTIME_PACKAGES)).toEqual([era.onchainRuntimePackage]);
     // Nothing else compiled at all — which is what makes the two assertions above a complete
     // account of the entry rather than a filtered view of it.
-    expect(instantiations).toHaveLength(2);
-  }, 120_000);
-
-  it('loads exactly one ledger WASM when only the ledger 8 entry is imported', () => {
-    const instantiations = wasmInstantiations(ENTRY.v8);
-
-    // The direction that costs more to get wrong: the era 8 entry reaches the shared conversions
-    // factory, which sits beside modules that bind ledger 9.
-    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual(['@midnightntwrk/ledger-v8']);
-    expect(packagesIn(instantiations, ONCHAIN_RUNTIME_PACKAGES)).toEqual(['@midnight-ntwrk/onchain-runtime-v3']);
-    expect(instantiations).toHaveLength(2);
+    expect(instantiations).toHaveLength(WASM_PER_ERA);
   }, 120_000);
 
   it('loads exactly one ledger WASM for the unsuffixed entry', () => {
-    const instantiations = wasmInstantiations(ENTRY.unsuffixed);
+    const instantiations = wasmInstantiations(resolve(ESM_BUILD, UNSUFFIXED_ENTRY));
 
-    // The unsuffixed entry follows the build's bound era. A consumer who never named an era should
-    // still pay for exactly one.
-    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual(['@midnightntwrk/ledger-v9']);
-    expect(instantiations).toHaveLength(2);
+    // A consumer who never named an era should pay for exactly one — the era the build binds,
+    // read from the facade so that repointing `current.ts` moves this expectation with it.
+    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual([BOUND_ERA.ledgerPackage]);
+    expect(packagesIn(instantiations, ONCHAIN_RUNTIME_PACKAGES)).toEqual([BOUND_ERA.onchainRuntimePackage]);
+    expect(instantiations).toHaveLength(WASM_PER_ERA);
   }, 120_000);
 
-  it('loads both ledger WASMs, distinctly, when both entries are imported', () => {
-    const instantiations = wasmInstantiations(ENTRY.v9, ENTRY.v8);
+  it('loads every era WASM, distinctly, when every entry is imported together', () => {
+    const instantiations = wasmInstantiations(...ERAS.map(entryOf));
 
-    // Two eras in one process: each era's module is compiled once, and the two are different
-    // modules rather than one shared instance — #388's co-installability guarantee, measured at
-    // the point the payload is actually paid for.
-    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual([
-      '@midnightntwrk/ledger-v9',
-      '@midnightntwrk/ledger-v8'
-    ]);
+    // Every era in one process: each module compiled once, and distinct rather than one shared
+    // instance — #388's co-installability guarantee, at the point the payload is paid for.
+    expect(packagesIn(instantiations, LEDGER_PACKAGES)).toEqual(ERAS.map((era) => era.ledgerPackage));
     const byteLengths = instantiations
       .filter((instantiation) => LEDGER_PACKAGES.includes(instantiation.package))
       .map((instantiation) => instantiation.byteLength);
-    expect(new Set(byteLengths).size).toBe(2);
+    expect(new Set(byteLengths).size).toBe(ERAS.length);
 
-    // And the control on the three cases above: a probe that missed instantiations would report
-    // *fewer* here, not more, so the single-entry counts of one cannot be passing vacuously.
-    expect(instantiations).toHaveLength(4);
-  }, 180_000);
+    // And the control on the cases above: a probe that missed instantiations would report *fewer*
+    // here, not more, so the single-entry counts of one cannot be passing vacuously.
+    expect(instantiations).toHaveLength(WASM_PER_ERA * ERAS.length);
+  }, 240_000);
 });
