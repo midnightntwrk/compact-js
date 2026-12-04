@@ -1,5 +1,13 @@
 # @midnightntwrk/compact-js-command
 
+## 6.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`cb1a324`](https://github.com/midnightntwrk/compact-js/commit/cb1a324d73aa0841014aeee8b67736d356646352)]:
+  - @midnightntwrk/compact-js@6.1.1
+  - @midnightntwrk/compact-js-node@6.1.1
+
 ## 6.1.0
 
 ### Minor Changes
