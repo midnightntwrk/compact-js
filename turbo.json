@@ -38,6 +38,7 @@
         "tstyche.json",
         "vitest.config.ts",
         "vitest.era8.config.ts",
+        "vitest.era10.config.ts",
         "tsconfig*.json",
         "package.json",
         "../scripts/run-all.mjs",

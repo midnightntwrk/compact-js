@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -50,6 +50,25 @@ describe('era 10 fixtures', () => {
 const describeWhenShipped = IS_SHIPPED ? describe : describe.skip;
 
 describeWhenShipped('era 10 compiled contracts', () => {
+  it('builds its fixtures with the compactc this era declares', () => {
+    // Shipping duplicates the version: once in `era10.ts` and once per `compact-v10*` script, the
+    // way `compact-v8` repeats 0.31.1. Nothing else reconciles them, so a fixture built by one
+    // compactc and described as another would otherwise pass review.
+    const scripts = (
+      JSON.parse(readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf8')) as {
+        scripts: Record<string, string>;
+      }
+    ).scripts;
+    const compactScripts = Object.entries(scripts).filter(([name]) => name.startsWith('compact-v10'));
+
+    expect(compactScripts.length).toBeGreaterThan(0);
+    for (const [name, script] of compactScripts) {
+      expect(script, `\`${name}\` must pin COMPACTC_VERSION=${COMPACTC_VERSION}, as era10.ts declares`).toContain(
+        `COMPACTC_VERSION=${COMPACTC_VERSION}`
+      );
+    }
+  });
+
   it.each(ERA10_FIXTURES)('has a compiled %s contract', (name) => {
     expect(
       existsSync(compiledArtifact(name)),

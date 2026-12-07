@@ -297,11 +297,20 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
    points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
 
    Era 10's half of this is already scaffolded and **dormant**, so shipping it is editing rather
-   than building: set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`, replace the
-   placeholder `compact-v10` script in `compact-js/package.json` with the real
-   `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`, prepend `yarn build-compact-v10` to
-   `test-ledger-era-10`, run it and commit `managed-v10/`, then give `vitest.era10.config.ts` the
-   runtime alias — only if era 10 pairs with a line other than the bound one, which #60 decides.
+   than building:
+
+   1. Set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`.
+   2. Replace the placeholder `compact-v10` script in `compact-js/package.json` with the real
+      `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`. The version is repeated per
+      script, as era 8's is; `Fixtures.test.ts` checks they agree with step 1 rather than trusting
+      review to catch a mismatch.
+   3. Add `build-compact-v10` (`node ../scripts/compact-if-stale.mjs compact-v10`) and chain it
+      into `compact-js`'s `build`, beside `build-compact-v8`. The fixtures are **not** committed —
+      `managed-v*/` is gitignored — so `build` is what produces them, in CI and locally alike.
+      Prepend `yarn build-compact-v10` to `test-ledger-era-10` too, as era 8's script does.
+   4. Give `vitest.era10.config.ts` the runtime alias — only if era 10 pairs with a line other than
+      the bound one, which #60 decides.
+
    `test/era10/Fixtures.test.ts` carries a coherence check that always runs, so the era cannot be
    half-enabled: fixtures without a pinned version, or a pinned version without fixtures, both fail.
 9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four
@@ -324,6 +333,7 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
 ## Notes for Contributors
 
 - Test files live under `test/`, outside the build task's `src/**` inputs, so they don't invalidate build caching
-- Generated files in `managed/` directories are checked in as build outputs
+- Generated files in `managed/` and `managed-v*/` directories are gitignored, not checked in; the
+  `build-compact*` scripts regenerate them, which is why `build` runs before the era test legs
 - Coverage excludes `test/**` (test files and helpers are not counted toward coverage)
 - New packages must follow the same structure and export pattern
