@@ -1166,7 +1166,7 @@ __metadata:
     "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
     "@midnightntwrk/compact-js": "workspace:^"
     "@midnightntwrk/compact-js-node": "workspace:^"
-    "@midnightntwrk/ledger-v9": "npm:^1.0.2"
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@midnightntwrk/platform-js": "npm:4.0.0"
     "@midnightntwrk/wallet-sdk-address-format": "npm:3.1.2"
     effect: "npm:^3.22.1"
@@ -1189,7 +1189,7 @@ __metadata:
     "@effect/sql": "npm:^0.52.1"
     "@effect/workflow": "npm:^0.19.0"
     "@midnight-ntwrk/compact-runtime": "npm:0.22.0"
-    "@midnightntwrk/ledger-v9": "npm:^1.0.2"
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
   peerDependencies:
@@ -1274,7 +1274,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/ledger-v9@npm:^1.0.2":
+"@midnightntwrk/ledger-v9@npm:1.0.2, @midnightntwrk/ledger-v9@npm:^1.0.2":
   version: 1.0.2
   resolution: "@midnightntwrk/ledger-v9@npm:1.0.2"
   checksum: 10/a9ffa82dacd2dcf1bb127dca87db3fa7845a3852c61a008014f2fbda033ac84e3f951b2f1b05020f512f06653e784803b93f6599672a6e624b39fd4ebfe12782
