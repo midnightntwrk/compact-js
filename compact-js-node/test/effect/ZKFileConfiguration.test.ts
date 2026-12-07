@@ -90,7 +90,8 @@ describe('ZKFileConfiguration', () => {
     ['a proven circuit has no verifier key file', () => writeAssets(MANIFEST, { withVerifier: false }), 'proven'],
     ['contract-info.json is missing', () => writeAssets(undefined), 'proven'],
     ['contract-info.json is not JSON', () => writeAssets('{not json'), 'proven'],
-    ['contract-info.json has no circuits', () => writeAssets('{}'), 'proven']
+    ['contract-info.json has no circuits', () => writeAssets('{}'), 'proven'],
+    ['a circuit entry in contract-info.json is malformed', () => writeAssets('{"circuits":[null]}'), 'proven']
   ])('fails with a typed read error when %s', async (_, assets, circuit) => {
     expectReadError(await readVerifierKeys(assets(), [circuit]), circuit);
   });
