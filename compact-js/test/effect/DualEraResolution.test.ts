@@ -15,9 +15,11 @@
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
+
+import { BOUND_ERA, type Era, ERAS, GENERATED_RUNTIME_SPECIFIER, SCOPED_ERAS } from './eraMatrix.js';
 
 /**
  * **Two ledger eras executing in one process** — the #388 requirement, and the recipe a consumer
@@ -43,53 +45,54 @@ import { afterAll, describe, expect, it } from 'vitest';
  * `node_modules` does it; a bundler alias scoped to a directory does the same job (that is exactly
  * how `vitest.era8.config.ts` runs the era 8 suite).
  *
- * This test runs in the **default** project, whose `@midnight-ntwrk/compact-runtime` is 0.22, and
- * adds a ledger 8 scope beside it. So it demonstrates the real-world arrangement rather than a
- * single-era approximation: one process, one era 9 contract and one era 8 contract, both executing.
+ * This test runs in the **default** project, which resolves the *bound* era's line, and adds a
+ * scope beside it for every other era. So it demonstrates the real-world arrangement rather than a
+ * single-era approximation: one process, one contract per era, all of them executing.
  *
  * Two details that are easy to get wrong, and are the reason this is a test rather than a doc note:
  *
- * - The era 8 artifact must be **copied** into the scope, not symlinked. Node resolves a module to
+ * - A scoped artifact must be **copied** into the scope, not symlinked. Node resolves a module to
  *   its real path before resolving *its* imports, so a symlinked artifact would resolve its runtime
- *   from the original location — back to 0.22 — and throw.
+ *   from the original location — back to the bound line — and throw.
  * - The scope needs its own `package.json` with `"type": "module"`, or the emitted ESM artifact is
  *   parsed as CommonJS.
  */
-const ERA9_COUNTER = resolve(import.meta.dirname, '../contract/managed/counter');
-const ERA8_COUNTER = resolve(import.meta.dirname, '../contract/managed-v8/counter');
 const PACKAGE_ROOT = resolve(import.meta.dirname, '../..');
 const WORKSPACE_MODULES = resolve(PACKAGE_ROOT, '../node_modules');
 
-const FIXTURES_PRESENT =
-  existsSync(resolve(ERA9_COUNTER, 'contract/index.js')) && existsSync(resolve(ERA8_COUNTER, 'contract/index.js'));
+const counterOf = (era: Era): string => resolve(import.meta.dirname, '../contract', era.fixtureDir);
+
+const FIXTURES_PRESENT = ERAS.every((era) => existsSync(resolve(counterOf(era), 'contract/index.js')));
 
 /**
- * Builds a ledger 8 resolution scope: a directory whose `node_modules` maps the bare specifier
- * `@midnight-ntwrk/compact-runtime` onto the 0.16 line, with the era 8 artifact copied inside it.
+ * Builds a resolution scope for `era`: a directory whose `node_modules` maps the bare specifier
+ * every generated contract opens with onto *that* era's line, with the era's artifact copied
+ * inside it.
  *
  * This function *is* the recipe — a consumer does the same thing with a nested install, a bundler
  * alias, or a per-era workspace.
  */
-const makeLedgerEightScope = (): string => {
-  const scope = mkdtempSync(join(tmpdir(), 'compact-js-era8-scope-'));
+const makeScopeFor = (era: Era): string => {
+  const scope = mkdtempSync(join(tmpdir(), `compact-js-era${era.ledger}-scope-`));
   const scopedModules = join(scope, 'node_modules');
-  mkdirSync(join(scopedModules, '@midnight-ntwrk'), { recursive: true });
+  const link = (packageName: string) => {
+    mkdirSync(join(scopedModules, dirname(packageName)), { recursive: true });
+    symlinkSync(resolve(WORKSPACE_MODULES, packageName), join(scopedModules, packageName));
+  };
 
-  // The redirect that decides the era for everything under `scope`.
+  // The redirect that decides the era for everything under `scope`: the era's line, installed
+  // under its own name, answering to the name generated code asks for.
+  mkdirSync(join(scopedModules, dirname(GENERATED_RUNTIME_SPECIFIER)), { recursive: true });
   symlinkSync(
-    resolve(WORKSPACE_MODULES, 'compact-runtime-ledger8'),
-    join(scopedModules, '@midnight-ntwrk/compact-runtime')
+    resolve(WORKSPACE_MODULES, era.runtimePackage),
+    join(scopedModules, GENERATED_RUNTIME_SPECIFIER)
   );
-  // compact-runtime 0.16's own dependencies, resolved from this scope for the same reason.
-  symlinkSync(
-    resolve(WORKSPACE_MODULES, '@midnight-ntwrk/onchain-runtime-v3'),
-    join(scopedModules, '@midnight-ntwrk/onchain-runtime-v3')
-  );
-  symlinkSync(resolve(WORKSPACE_MODULES, 'object-inspect'), join(scopedModules, 'object-inspect'));
+  // The line's own dependencies, resolved from this scope for the same reason.
+  for (const dependency of [era.onchainRuntimePackage, ...era.additionalScopeDependencies]) link(dependency);
 
   writeFileSync(join(scope, 'package.json'), JSON.stringify({ type: 'module' }));
   // Copied, not symlinked — see the note in this module's docs.
-  cpSync(ERA8_COUNTER, join(scope, 'counter'), { recursive: true });
+  cpSync(counterOf(era), join(scope, 'counter'), { recursive: true });
 
   return scope;
 };
@@ -127,91 +130,131 @@ describeWithFixtures('two ledger eras in one process', () => {
     sampleContractAddress: () => string;
   };
 
-  it('resolves a different compact-runtime line per scope', async () => {
-    const scope = makeLedgerEightScope();
+  // One scope per era rather than per case; the module graph is keyed on the path either way.
+  const builtScopes = new Map<number, string>();
+  const scopeFor = (era: Era): string => {
+    const existing = builtScopes.get(era.ledger);
+    if (existing !== undefined) return existing;
+
+    const scope = makeScopeFor(era);
+    builtScopes.set(era.ledger, scope);
     scopes.push(scope);
+    return scope;
+  };
 
-    const era9Runtime = (await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule;
-    const era8Runtime = (await import(
-      join(scope, 'node_modules/@midnight-ntwrk/compact-runtime/dist/index.js')
-    )) as unknown as RuntimeModule;
+  const isBound = (era: Era): boolean => era.ledger === BOUND_ERA.ledger;
 
-    expect(era9Runtime.versionString.startsWith('0.22')).toBe(true);
-    expect(era8Runtime.versionString).toBe('0.16.0');
-    // Distinct module instances, not one shared copy — which is what makes the two eras independent.
-    expect(era8Runtime).not.toBe(era9Runtime);
+  const runtimeFor = async (era: Era): Promise<RuntimeModule> =>
+    isBound(era)
+      ? ((await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule)
+      : ((await import(
+          join(scopeFor(era), 'node_modules', GENERATED_RUNTIME_SPECIFIER, 'dist/index.js')
+        )) as unknown as RuntimeModule);
+
+  const counterFor = async (era: Era): Promise<CounterModule> =>
+    isBound(era)
+      ? ((await import(resolve(counterOf(era), 'contract/index.js'))) as CounterModule)
+      : ((await import(join(scopeFor(era), 'counter/contract/index.js'))) as CounterModule);
+
+  /**
+   * How an era's generated contract is called — not table data, since the convention is only
+   * knowable from the emitted artifact. Looked up rather than defaulted, so an era without a
+   * driver fails loudly instead of being skipped by a suite that still reports green.
+   */
+  type Driver = (runtime: RuntimeModule, counter: CounterModule) => Promise<{ result: unknown }>;
+
+  const coinPublicKey = '0'.repeat(64);
+
+  const DRIVERS: ReadonlyMap<number, Driver> = new Map<number, Driver>([
+    [
+      // Flat single-frame model: contract address first, no circuit id.
+      8,
+      async (runtime, counter) => {
+        const contract = new counter.Contract(witnesses);
+        const initial = await contract.initialState(runtime.createConstructorContext({ count: 0 }, coinPublicKey));
+        return contract.provableCircuits.increment!(
+          (runtime.createCircuitContext as (...args: unknown[]) => unknown)(
+            runtime.sampleContractAddress(),
+            runtime.emptyZswapLocalState(coinPublicKey),
+            initial.currentContractState,
+            initial.currentPrivateState
+          ) as never
+        );
+      }
+    ],
+    [
+      // Call-tree model: one options object.
+      9,
+      async (runtime, counter) => {
+        const contract = new counter.Contract(witnesses);
+        const initial = await contract.initialState({
+          initialPrivateState: { count: 0 },
+          initialZswapLocalState: runtime.emptyZswapLocalState(coinPublicKey)
+        });
+        return contract.provableCircuits.increment!(
+          (runtime.createCircuitContext as (options: unknown) => unknown)({
+            circuitId: 'increment',
+            contractAddress: runtime.sampleContractAddress(),
+            coinPublicKeyOrZswapState: runtime.emptyZswapLocalState(coinPublicKey),
+            contractState: initial.currentContractState,
+            privateState: initial.currentPrivateState
+          }) as never
+        );
+      }
+    ]
+  ]);
+
+  const driverFor = (era: Era): Driver => {
+    const driver = DRIVERS.get(era.ledger);
+    if (driver === undefined) {
+      throw new Error(`No contract driver for ledger ${era.ledger}; add one for its calling convention.`);
+    }
+    return driver;
+  };
+
+  it('has an era that needs a scope at all', () => {
+    // vitest registers *zero* cases for an empty `it.each` and still reports green, so without
+    // this the scoped cases below could vanish and the suite go on passing, having tested nothing.
+    expect(SCOPED_ERAS.length).toBeGreaterThan(0);
+    expect(ERAS.length).toBeGreaterThan(SCOPED_ERAS.length);
   });
 
-  it('loads both eras\' compiled contracts without a version mismatch', async () => {
-    const scope = makeLedgerEightScope();
-    scopes.push(scope);
+  it.each(SCOPED_ERAS)('resolves the ledger $ledger line inside its own scope', async (era) => {
+    const scoped = await runtimeFor(era);
+    const host = await runtimeFor(BOUND_ERA);
 
-    // In the default project this era 8 import throws `Version mismatch: compiled code expects
-    // 0.16.0, runtime is 0.22.0`. Inside the scope it resolves 0.16 and loads.
-    const era9 = (await import(resolve(ERA9_COUNTER, 'contract/index.js'))) as CounterModule;
-    const era8 = (await import(join(scope, 'counter/contract/index.js'))) as CounterModule;
+    expect(scoped.versionString.startsWith(era.runtimeLine)).toBe(true);
+    expect(host.versionString.startsWith(BOUND_ERA.runtimeLine)).toBe(true);
+    // Distinct module instances, not one shared copy — what makes the eras independent.
+    expect(scoped).not.toBe(host);
+  });
 
-    expect(era9.Contract).toBeTypeOf('function');
-    expect(era8.Contract).toBeTypeOf('function');
-    expect(era8.Contract).not.toBe(era9.Contract);
+  it("loads every era's compiled contract without a version mismatch", async () => {
+    // Outside its scope a non-bound artifact throws `Version mismatch: compiled code expects
+    // 0.16.0, runtime is 0.22.0`. Inside, it resolves its own line and loads.
+    const counters = await Promise.all(ERAS.map(counterFor));
+
+    for (const counter of counters) expect(counter.Contract).toBeTypeOf('function');
+    expect(new Set(counters.map((counter) => counter.Contract)).size).toBe(ERAS.length);
   });
 
   it('executes a circuit on each era, in the same process', async () => {
-    const scope = makeLedgerEightScope();
-    scopes.push(scope);
+    const results = [];
+    for (const era of ERAS) {
+      results.push(await driverFor(era)(await runtimeFor(era), await counterFor(era)));
+    }
 
-    const era9Runtime = (await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule;
-    const era8Runtime = (await import(
-      join(scope, 'node_modules/@midnight-ntwrk/compact-runtime/dist/index.js')
-    )) as unknown as RuntimeModule;
-    const era9 = (await import(resolve(ERA9_COUNTER, 'contract/index.js'))) as CounterModule;
-    const era8 = (await import(join(scope, 'counter/contract/index.js'))) as CounterModule;
-
-    const coinPublicKey = '0'.repeat(64);
-
-    // Era 9: call-tree model, one options object.
-    const era9Contract = new era9.Contract(witnesses);
-    const era9Initial = await era9Contract.initialState({
-      initialPrivateState: { count: 0 },
-      initialZswapLocalState: era9Runtime.emptyZswapLocalState(coinPublicKey)
-    });
-    const era9Result = await era9Contract.provableCircuits.increment!(
-      (era9Runtime.createCircuitContext as (options: unknown) => unknown)({
-        circuitId: 'increment',
-        contractAddress: era9Runtime.sampleContractAddress(),
-        coinPublicKeyOrZswapState: era9Runtime.emptyZswapLocalState(coinPublicKey),
-        contractState: era9Initial.currentContractState,
-        privateState: era9Initial.currentPrivateState
-      }) as never
-    );
-
-    // Era 8: flat single-frame model, contract address first and no circuit id.
-    const era8Contract = new era8.Contract(witnesses);
-    const era8Initial = await era8Contract.initialState(
-      era8Runtime.createConstructorContext({ count: 0 }, coinPublicKey)
-    );
-    const era8Result = await era8Contract.provableCircuits.increment!(
-      (era8Runtime.createCircuitContext as (...a: unknown[]) => unknown)(
-        era8Runtime.sampleContractAddress(),
-        era8Runtime.emptyZswapLocalState(coinPublicKey),
-        era8Initial.currentContractState,
-        era8Initial.currentPrivateState
-      ) as never
-    );
-
-    expect(era9Result.result).toEqual([]);
-    expect(era8Result.result).toEqual([]);
+    expect(results).toHaveLength(ERAS.length);
+    for (const result of results) expect(result.result).toEqual([]);
   });
 
-  it('keeps the host process on its own era', async () => {
-    // The scope redirects only what resolves *from inside it*. The application's own
+  it.each(SCOPED_ERAS)('keeps the host process on its own era beside the ledger $ledger scope', async (era) => {
+    // A scope redirects only what resolves *from inside it*. The application's own
     // `@midnight-ntwrk/compact-runtime` — and so the compact-js facades built on it — are
     // untouched, which is what makes this arrangement additive rather than a global switch.
-    const scope = makeLedgerEightScope();
-    scopes.push(scope);
-    await import(join(scope, 'counter/contract/index.js'));
+    await import(join(scopeFor(era), 'counter/contract/index.js'));
 
-    const hostRuntime = (await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule;
-    expect(hostRuntime.versionString.startsWith('0.22')).toBe(true);
+    const host = await runtimeFor(BOUND_ERA);
+    expect(host.versionString.startsWith(BOUND_ERA.runtimeLine)).toBe(true);
   });
 });
