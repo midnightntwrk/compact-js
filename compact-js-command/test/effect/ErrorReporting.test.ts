@@ -123,6 +123,8 @@ describe('reportContractExecutionError', () => {
     { kind: 'missing', error: missing, path: 'keys,coinPublic', hints: [MISSING_OR_INVALID_HINT] },
     { kind: 'invalid', error: invalid, path: 'keys,signing', hints: [MISSING_OR_INVALID_HINT] },
     { kind: 'unsupported', error: unsupported, path: 'network', hints: [UNSUPPORTED_HINT] },
+    // A key missing from every config source reaches the reporter as an `Or`.
+    { kind: 'missing from every source', error: ConfigError.Or(missing, missing), path: 'keys,coinPublic', hints: [MISSING_OR_INVALID_HINT] },
     {
       kind: 'missing and unsupported',
       error: ConfigError.And(missing, unsupported),
