@@ -1,0 +1,81 @@
+name: QA sign-off check
+
+# On a pull request that changes evidence under qa/tests/evidence/<version>/: fails while QA has
+# not signed off, when the sign-off line is in neither allowed form, and when the bundle sha256
+# the README names is not the digest of the bundle attached to the releases.
+# README files written by hand before CD made the evidence are listed, not checked.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'qa/tests/evidence/**'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  signoff:
+    name: QA sign-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # list the pull request's files
+    steps:
+      # The checking code comes from the base branch, never from the pull request: a pull
+      # request could otherwise change scripts/evidence/signoff.mjs to pass its own check. The
+      # pull request is read only as data, from a second checkout, and nothing in it is run.
+      - name: Check out the base branch (the code that checks)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Check out the pull request (data only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pull-request
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # A change to any file of a version's evidence checks that version's README.
+      - name: Check the evidence of every version this pull request changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changes=$(gh api "repos/${REPO}/pulls/${NUMBER}/files?per_page=100" --paginate \
+            --jq '.[] | select(.filename | startswith("qa/tests/evidence/")) | "\(.status) \(.filename)"')
+          status=0
+          while read -r change file; do
+            if [[ "$change" == removed && "$file" =~ ^qa/tests/evidence/[^/]+/README\.md$ ]]; then
+              echo "::error::${file} is deleted: evidence is a record and stays"
+              status=1
+            fi
+          done <<<"$changes"
+          mapfile -t versions < <(sed -nE 's#^[a-z]+ qa/tests/evidence/([^/]+)/.*#\1#p' <<<"$changes" | sort -u)
+          if [[ ${#versions[@]} -eq 0 ]]; then
+            echo "::notice::no evidence changed"
+            exit $status
+          fi
+          for version in "${versions[@]}"; do
+            readme="pull-request/qa/tests/evidence/${version}/README.md"
+            if [[ ! -f "$readme" ]]; then
+              echo "::error::qa/tests/evidence/${version}/ has no README.md"
+              status=1
+              continue
+            fi
+            node scripts/evidence/signoff.mjs check --readme "$readme" --repo "$REPO" || status=1
+          done
+          exit $status
