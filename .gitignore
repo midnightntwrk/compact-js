@@ -34,3 +34,7 @@ logs
 
 # vitest --ui output
 .vitest/
+
+# The evidence dry-run fixture: result files at their repository paths (through `reports/`) and a job log.
+!scripts/evidence/fixture/**/reports/
+!scripts/evidence/fixture/ci/*.log
