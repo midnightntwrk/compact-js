@@ -15,21 +15,17 @@
 
 import { FileSystem, Path } from '@effect/platform';
 import { CompiledContract, Contract, ZKConfiguration, ZKConfigurationReadError } from '@midnightntwrk/compact-js/effect';
-import { Effect, Layer, Option } from 'effect';
+import { Effect, Layer, Option, Schema } from 'effect';
 
 const KEYS_FOLDER = 'keys';
 const VERIFIER_EXT = '.verifier';
 const COMPILER_FOLDER = 'compiler';
 const CONTRACT_INFO_FILE = 'contract-info.json';
 
-interface Circuit {
-  readonly name: string;
-  readonly pure: boolean;
-  readonly proof: boolean;
-}
-interface ContractInfo {
-  readonly circuits: Circuit[];
-}
+const ContractInfo = Schema.Struct({
+  circuits: Schema.Array(Schema.Struct({ name: Schema.String, proof: Schema.Boolean }))
+});
+const decodeContractInfo = Schema.decodeUnknown(Schema.parseJson(ContractInfo));
 
 /**
  * Returns a function, that when invoked, will create a ZK asset reader over the file system.
@@ -43,21 +39,14 @@ interface ContractInfo {
 const makeFileSystemReader =
   <C extends Contract.Contract<PS>, PS>(path: Path.Path, fs: FileSystem.FileSystem, baseAssetFolderPath: string) =>
   (compiledContract: CompiledContract.CompiledContract<C, PS>) =>
-    // eslint-disable-next-line require-yield
     Effect.gen(function* () {
       const assetsPath = CompiledContract.getCompiledAssetsPath(compiledContract);
       const resolvedAssetsPath = path.resolve(baseAssetFolderPath, assetsPath);
 
-      let cachedContractInfo: ContractInfo | undefined;
-      const getContractInfo = Effect.gen(function* () {
-        if (cachedContractInfo !== undefined) {
-          return cachedContractInfo;
-        }
-        const contractInfoPath = path.join(resolvedAssetsPath, COMPILER_FOLDER, CONTRACT_INFO_FILE);
-        const contractInfoData = yield* fs.readFileString(contractInfoPath);
-        cachedContractInfo = JSON.parse(contractInfoData) as ContractInfo;
-        return cachedContractInfo;
-      });
+      // Cached as one effect, so concurrent `getVerifierKeys` lookups share a single read.
+      const getContractInfo = yield* fs
+        .readFileString(path.join(resolvedAssetsPath, COMPILER_FOLDER, CONTRACT_INFO_FILE))
+        .pipe(Effect.flatMap(decodeContractInfo), Effect.cached);
 
       const getVerifierKey = (provableCircuitId: Contract.ProvableCircuitId<C>) =>
         Effect.gen(function* () {
