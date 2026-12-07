@@ -295,6 +295,15 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
 8. Per-era fixtures: add a `compact-v10-*` script pinned to that era's compactc, extend
    `test/era8/Fixtures.test.ts`'s equivalent for the new era, and add a vitest project whose alias
    points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
+
+   Era 10's half of this is already scaffolded and **dormant**, so shipping it is editing rather
+   than building: set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`, replace the
+   placeholder `compact-v10` script in `compact-js/package.json` with the real
+   `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`, prepend `yarn build-compact-v10` to
+   `test-ledger-era-10`, run it and commit `managed-v10/`, then give `vitest.era10.config.ts` the
+   runtime alias — only if era 10 pairs with a line other than the bound one, which #60 decides.
+   `test/era10/Fixtures.test.ts` carries a coherence check that always runs, so the era cannot be
+   half-enabled: fixtures without a pinned version, or a pinned version without fixtures, both fail.
 9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four
    `makeHandler` factories applied to `/v10/effect`'s two facades, plus that era's
    `EraCapabilities`), list `10` in `internal/era/eras.ts`, and add the entry to `registry.ts` —
@@ -302,10 +311,11 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
    Extend `LedgerEraOption.test.ts` and `EraSelection.test.ts`. Nothing in the handlers changes:
    they take the era as an argument.
 10. Give the era a CI leg. Each shipped era runs as its own matrix leg of `ledger-era` in
-    `.github/workflows/ci-compact-js.yaml`, driven by a `test-ledger-era-<N>` script in each package
+    `.github/workflows/ci.yaml`, driven by a `test-ledger-era-<N>` script in each package
     that has one (and a matching `turbo.json` task). Add `10` to that matrix and the scripts it
     calls; the aggregate `yarn test` is just the era scripts in sequence, so it follows
-    automatically. A package with no surface for the era simply omits the script — turbo skips it,
+    automatically. Era 10's leg, task and script already exist: the matrix entry is present but
+    `exclude:`d, so switching the era on is deleting that `exclude:` rather than adding a leg. A package with no surface for the era simply omits the script — turbo skips it,
     which is how `compact-js-node` currently sits out era 8.
 11. Move `DEFAULT_LEDGER_ERA` (`internal/era/eras.ts`) only if step 7 moved the bound era — it is
     deliberately the era an unsuffixed `contract.config.ts` gets, so changing it changes the meaning
