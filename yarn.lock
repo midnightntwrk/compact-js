@@ -12,7 +12,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@arethetypeswrong/cli@npm:^0.18.5":
+"@arethetypeswrong/cli@npm:0.18.5":
   version: 0.18.5
   resolution: "@arethetypeswrong/cli@npm:0.18.5"
   dependencies:
@@ -163,7 +163,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@changesets/changelog-github@npm:^0.7.0":
+"@changesets/changelog-github@npm:0.7.0":
   version: 0.7.0
   resolution: "@changesets/changelog-github@npm:0.7.0"
   dependencies:
@@ -380,7 +380,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@commitlint/cli@npm:^21.2.2":
+"@commitlint/cli@npm:21.2.2":
   version: 21.2.2
   resolution: "@commitlint/cli@npm:21.2.2"
   dependencies:
@@ -398,7 +398,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@commitlint/config-conventional@npm:^21.2.2":
+"@commitlint/config-conventional@npm:21.2.2, @commitlint/config-conventional@npm:^21.2.2":
   version: 21.2.2
   resolution: "@commitlint/config-conventional@npm:21.2.2"
   dependencies:
@@ -600,7 +600,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/build-utils@npm:^0.8.9":
+"@effect/build-utils@npm:0.8.9":
   version: 0.8.9
   resolution: "@effect/build-utils@npm:0.8.9"
   dependencies:
@@ -628,7 +628,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/cluster@npm:^0.60.0":
+"@effect/cluster@npm:0.60.2, @effect/cluster@npm:^0.60.0":
   version: 0.60.2
   resolution: "@effect/cluster@npm:0.60.2"
   dependencies:
@@ -643,7 +643,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/experimental@npm:^0.61.1":
+"@effect/experimental@npm:0.61.1, @effect/experimental@npm:^0.61.1":
   version: 0.61.1
   resolution: "@effect/experimental@npm:0.61.1"
   dependencies:
@@ -662,7 +662,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/platform-node-shared@npm:^0.61.1":
+"@effect/platform-node-shared@npm:0.61.1, @effect/platform-node-shared@npm:^0.61.1":
   version: 0.61.1
   resolution: "@effect/platform-node-shared@npm:0.61.1"
   dependencies:
@@ -679,7 +679,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/platform-node@npm:^0.108.1":
+"@effect/platform-node@npm:0.108.1, @effect/platform-node@npm:^0.108.1":
   version: 0.108.1
   resolution: "@effect/platform-node@npm:0.108.1"
   dependencies:
@@ -745,7 +745,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/rpc@npm:^0.76.2":
+"@effect/rpc@npm:0.76.2, @effect/rpc@npm:^0.76.2":
   version: 0.76.2
   resolution: "@effect/rpc@npm:0.76.2"
   dependencies:
@@ -757,7 +757,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/sql@npm:^0.52.1":
+"@effect/sql@npm:0.52.1, @effect/sql@npm:^0.52.1":
   version: 0.52.1
   resolution: "@effect/sql@npm:0.52.1"
   dependencies:
@@ -779,7 +779,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/vitest@npm:^0.30.0":
+"@effect/vitest@npm:0.30.0":
   version: 0.30.0
   resolution: "@effect/vitest@npm:0.30.0"
   peerDependencies:
@@ -789,7 +789,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/workflow@npm:^0.19.0":
+"@effect/workflow@npm:0.19.0, @effect/workflow@npm:^0.19.0":
   version: 0.19.0
   resolution: "@effect/workflow@npm:0.19.0"
   peerDependencies:
@@ -876,7 +876,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/js@npm:^10.0.1":
+"@eslint/js@npm:10.0.1":
   version: 10.0.1
   resolution: "@eslint/js@npm:10.0.1"
   peerDependencies:
@@ -1201,45 +1201,45 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@midnightntwrk/compact-js-sources@workspace:."
   dependencies:
-    "@arethetypeswrong/cli": "npm:^0.18.5"
-    "@changesets/changelog-github": "npm:^0.7.0"
+    "@arethetypeswrong/cli": "npm:0.18.5"
+    "@changesets/changelog-github": "npm:0.7.0"
     "@changesets/cli": "npm:2.31.1"
-    "@commitlint/cli": "npm:^21.2.2"
-    "@commitlint/config-conventional": "npm:^21.2.2"
-    "@effect/build-utils": "npm:^0.8.9"
-    "@effect/cluster": "npm:^0.60.0"
-    "@effect/experimental": "npm:^0.61.1"
+    "@commitlint/cli": "npm:21.2.2"
+    "@commitlint/config-conventional": "npm:21.2.2"
+    "@effect/build-utils": "npm:0.8.9"
+    "@effect/cluster": "npm:0.60.2"
+    "@effect/experimental": "npm:0.61.1"
     "@effect/platform": "npm:^0.97.0"
-    "@effect/platform-node": "npm:^0.108.1"
-    "@effect/platform-node-shared": "npm:^0.61.1"
-    "@effect/rpc": "npm:^0.76.2"
-    "@effect/sql": "npm:^0.52.1"
-    "@effect/vitest": "npm:^0.30.0"
-    "@effect/workflow": "npm:^0.19.0"
-    "@eslint/js": "npm:^10.0.1"
+    "@effect/platform-node": "npm:0.108.1"
+    "@effect/platform-node-shared": "npm:0.61.1"
+    "@effect/rpc": "npm:0.76.2"
+    "@effect/sql": "npm:0.52.1"
+    "@effect/vitest": "npm:0.30.0"
+    "@effect/workflow": "npm:0.19.0"
+    "@eslint/js": "npm:10.0.1"
     "@midnight-ntwrk/midnight-js-compact": "npm:5.0.0-beta.3"
     "@midnightntwrk/compact-js-node": "workspace:*"
-    "@tsconfig/node22": "npm:^22.0.6"
-    "@types/node": "npm:^26.6.2"
-    "@vitest/coverage-v8": "npm:^4.1.12"
-    "@vitest/ui": "npm:^4.1.12"
+    "@tsconfig/node22": "npm:22.0.6"
+    "@types/node": "npm:26.6.2"
+    "@vitest/coverage-v8": "npm:4.1.12"
+    "@vitest/ui": "npm:4.1.12"
     effect: "npm:^3.22.1"
-    eslint: "npm:^10.8.1"
-    eslint-config-prettier: "npm:^10.1.8"
-    eslint-import-resolver-typescript: "npm:^4.4.5"
-    eslint-plugin-import-x: "npm:^4.17.1"
-    eslint-plugin-prettier: "npm:^5.5.6"
-    eslint-plugin-simple-import-sort: "npm:^14.0.0"
-    eslint-plugin-unused-imports: "npm:^4.4.1"
-    husky: "npm:^9.0.0"
-    prettier: "npm:^3.6.0"
-    publint: "npm:^0.3.25"
-    shx: "npm:^0.4.0"
-    tstyche: "npm:^7.2.5"
-    turbo: "npm:^2.10.10"
-    typescript: "npm:^6.0.3"
-    typescript-eslint: "npm:^8.70.0"
-    vitest: "npm:^4.1.12"
+    eslint: "npm:10.8.1"
+    eslint-config-prettier: "npm:10.1.8"
+    eslint-import-resolver-typescript: "npm:4.4.5"
+    eslint-plugin-import-x: "npm:4.17.1"
+    eslint-plugin-prettier: "npm:5.5.6"
+    eslint-plugin-simple-import-sort: "npm:14.0.0"
+    eslint-plugin-unused-imports: "npm:4.4.1"
+    husky: "npm:9.1.7"
+    prettier: "npm:3.10.1"
+    publint: "npm:0.3.25"
+    shx: "npm:0.4.0"
+    tstyche: "npm:7.2.5"
+    turbo: "npm:2.10.10"
+    typescript: "npm:6.0.3"
+    typescript-eslint: "npm:8.70.1"
+    vitest: "npm:4.1.12"
   languageName: unknown
   linkType: soft
 
@@ -1823,7 +1823,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tsconfig/node22@npm:^22.0.6":
+"@tsconfig/node22@npm:22.0.6":
   version: 22.0.6
   resolution: "@tsconfig/node22@npm:22.0.6"
   checksum: 10/a74c1bf95086b80e8436da7e3e710bebab4c35ab7cf99348ae68c8fab6032387516e9e9b80a868908c570c5af937e0a75821fc994e14a0495e04c5fab04d3c63
@@ -1919,19 +1919,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^12.7.1":
-  version: 12.20.55
-  resolution: "@types/node@npm:12.20.55"
-  checksum: 10/1f916a06fff02faadb09a16ed6e31820ce170798b202ef0b14fc244bfbd721938c54a3a99836e185e4414ca461fe96c5bb5c67c3d248f153555b7e6347f061dd
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:^26.6.2":
+"@types/node@npm:26.6.2":
   version: 26.6.2
   resolution: "@types/node@npm:26.6.2"
   dependencies:
     undici-types: "npm:~8.9.0"
   checksum: 10/757d598381b690e4429b9fab3adcf48f88ac7ed17488b47724cf3df9d6d38bcac17ab61c10cabecc5dbda5717f3f819208549ba3cef4cd941300440282a2a1a8
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:^12.7.1":
+  version: 12.20.55
+  resolution: "@types/node@npm:12.20.55"
+  checksum: 10/1f916a06fff02faadb09a16ed6e31820ce170798b202ef0b14fc244bfbd721938c54a3a99836e185e4414ca461fe96c5bb5c67c3d248f153555b7e6347f061dd
   languageName: node
   linkType: hard
 
@@ -2219,7 +2219,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/coverage-v8@npm:^4.1.12":
+"@vitest/coverage-v8@npm:4.1.12":
   version: 4.1.12
   resolution: "@vitest/coverage-v8@npm:4.1.12"
   dependencies:
@@ -2314,7 +2314,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/ui@npm:^4.1.12":
+"@vitest/ui@npm:4.1.12":
   version: 4.1.12
   resolution: "@vitest/ui@npm:4.1.12"
   dependencies:
@@ -3022,7 +3022,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-config-prettier@npm:^10.1.8":
+"eslint-config-prettier@npm:10.1.8":
   version: 10.1.8
   resolution: "eslint-config-prettier@npm:10.1.8"
   peerDependencies:
@@ -3048,7 +3048,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-import-resolver-typescript@npm:^4.4.5":
+"eslint-import-resolver-typescript@npm:4.4.5":
   version: 4.4.5
   resolution: "eslint-import-resolver-typescript@npm:4.4.5"
   dependencies:
@@ -3072,7 +3072,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-import-x@npm:^4.17.1":
+"eslint-plugin-import-x@npm:4.17.1":
   version: 4.17.1
   resolution: "eslint-plugin-import-x@npm:4.17.1"
   dependencies:
@@ -3098,7 +3098,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-prettier@npm:^5.5.6":
+"eslint-plugin-prettier@npm:5.5.6":
   version: 5.5.6
   resolution: "eslint-plugin-prettier@npm:5.5.6"
   dependencies:
@@ -3118,7 +3118,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-simple-import-sort@npm:^14.0.0":
+"eslint-plugin-simple-import-sort@npm:14.0.0":
   version: 14.0.0
   resolution: "eslint-plugin-simple-import-sort@npm:14.0.0"
   peerDependencies:
@@ -3127,7 +3127,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-unused-imports@npm:^4.4.1":
+"eslint-plugin-unused-imports@npm:4.4.1":
   version: 4.4.1
   resolution: "eslint-plugin-unused-imports@npm:4.4.1"
   peerDependencies:
@@ -3166,7 +3166,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:^10.8.1":
+"eslint@npm:10.8.1":
   version: 10.8.1
   resolution: "eslint@npm:10.8.1"
   dependencies:
@@ -3677,7 +3677,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"husky@npm:^9.0.0":
+"husky@npm:9.1.7":
   version: 9.1.7
   resolution: "husky@npm:9.1.7"
   bin:
@@ -4921,21 +4921,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"prettier@npm:3.10.1":
+  version: 3.10.1
+  resolution: "prettier@npm:3.10.1"
+  bin:
+    prettier: bin/prettier.cjs
+  checksum: 10/ab4fc7bbee5823eb99200f89172e1dc360a8225facc19db336f30aa4e089bd8576f141ca8e129ce6ce850f1d7beb4d6e8b7630c2522b3b2fdc62330114f828b2
+  languageName: node
+  linkType: hard
+
 "prettier@npm:^2.7.1":
   version: 2.8.8
   resolution: "prettier@npm:2.8.8"
   bin:
     prettier: bin-prettier.js
   checksum: 10/00cdb6ab0281f98306cd1847425c24cbaaa48a5ff03633945ab4c701901b8e96ad558eb0777364ffc312f437af9b5a07d0f45346266e8245beaf6247b9c62b24
-  languageName: node
-  linkType: hard
-
-"prettier@npm:^3.6.0":
-  version: 3.10.1
-  resolution: "prettier@npm:3.10.1"
-  bin:
-    prettier: bin/prettier.cjs
-  checksum: 10/ab4fc7bbee5823eb99200f89172e1dc360a8225facc19db336f30aa4e089bd8576f141ca8e129ce6ce850f1d7beb4d6e8b7630c2522b3b2fdc62330114f828b2
   languageName: node
   linkType: hard
 
@@ -4956,7 +4956,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"publint@npm:^0.3.25":
+"publint@npm:0.3.25":
   version: 0.3.25
   resolution: "publint@npm:0.3.25"
   dependencies:
@@ -5278,7 +5278,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"shx@npm:^0.4.0":
+"shx@npm:0.4.0":
   version: 0.4.0
   resolution: "shx@npm:0.4.0"
   dependencies:
@@ -5680,7 +5680,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tstyche@npm:^7.2.5":
+"tstyche@npm:7.2.5":
   version: 7.2.5
   resolution: "tstyche@npm:7.2.5"
   peerDependencies:
@@ -5694,7 +5694,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"turbo@npm:^2.10.10":
+"turbo@npm:2.10.10":
   version: 2.10.10
   resolution: "turbo@npm:2.10.10"
   dependencies:
@@ -5732,7 +5732,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript-eslint@npm:^8.70.0":
+"typescript-eslint@npm:8.70.1":
   version: 8.70.1
   resolution: "typescript-eslint@npm:8.70.1"
   dependencies:
@@ -5757,7 +5757,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:>=5.0.0 <7.0.0, typescript@npm:^6.0.3":
+"typescript@npm:6.0.3, typescript@npm:>=5.0.0 <7.0.0":
   version: 6.0.3
   resolution: "typescript@npm:6.0.3"
   bin:
@@ -5777,7 +5777,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@patch:typescript@npm%3A>=5.0.0 <7.0.0#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A^6.0.3#optional!builtin<compat/typescript>":
+"typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A>=5.0.0 <7.0.0#optional!builtin<compat/typescript>":
   version: 6.0.3
   resolution: "typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>::version=6.0.3&hash=5786d5"
   bin:
@@ -5989,7 +5989,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vitest@npm:^4.1.12":
+"vitest@npm:4.1.12":
   version: 4.1.12
   resolution: "vitest@npm:4.1.12"
   dependencies:
