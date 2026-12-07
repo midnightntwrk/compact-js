@@ -1,0 +1,8 @@
+{
+  "name": "@midnightntwrk/compact-js-command",
+  "version": "9.9.9",
+  "dependencies": {
+    "@midnightntwrk/compact-js": "workspace:^",
+    "@midnightntwrk/compact-js-node": "workspace:^"
+  }
+}

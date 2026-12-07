@@ -28,6 +28,7 @@ jobs:
       contents: read
     outputs:
       needsPublish: ${{ steps.registry.outputs.needs-publish }}
+      version: ${{ steps.registry.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
@@ -60,6 +61,7 @@ jobs:
           done
 
           version=$(jq -er '.version' compact-js/package.json)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
           needed=false
 
           # Any one of the three missing means the release is incomplete. Queried over
@@ -140,6 +142,9 @@ jobs:
       # The publish job ships these exact builds; the zip additionally feeds the QA test
       # evidence (see qa/tests/evidence/).
       create-package-artifacts: true
+      # This run publishes: its test results are the evidence, so they must not be replayed
+      # from a cache.
+      force-tests: true
     secrets:
       MIDNIGHTCI_PACKAGES_WRITE: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
@@ -358,6 +363,52 @@ jobs:
             exit 1
           fi
 
+  # QA test evidence for a stable release: collects the test results, the test job's log and the
+  # tarballs of this run, checks them against npm, attaches the bundle to the three per-package
+  # Releases and opens the evidence pull request for QA's sign-off. It runs after Publish and
+  # outside its environment, with no id-token and no npm token, so it can never publish; a
+  # failure here turns the run red but changes nothing Publish did. Re-run it on its own with
+  # "Re-run failed jobs": the assets are replaced and the pull request is updated.
+  evidence:
+    name: Test evidence
+    needs: [assess, ci, publish]
+    # Stable versions only: an rc (version with a `-` part) gets no evidence. Canaries never get
+    # here, because assess and publish only run on push.
+    if: needs.assess.outputs.needsPublish == 'true' && !contains(needs.assess.outputs.version, '-')
+    runs-on: ubuntu-latest
+    # The npm wait alone may take 30 minutes.
+    timeout-minutes: 60
+    concurrency:
+      group: cd-evidence-${{ needs.assess.outputs.version }}
+      cancel-in-progress: false
+    permissions:
+      contents: write # attach the bundle to the Releases
+      actions: read # this run's artifacts and test job log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Collect, check and publish the test evidence
+        uses: ./.github/actions/test-evidence
+        with:
+          run-id: ${{ github.run_id }}
+          version: ${{ needs.assess.outputs.version }}
+          mode: full
+          publish: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # Pushes the evidence branch and opens the pull request, as the version job does, so
+          # the pull request's checks run.
+          pr-token: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
+          # The evidence scripts' commit: an old-run page pins its reproduce command to it.
+          tool-commit: ${{ github.sha }}
+          built-by: the Test evidence job of [CD run ${{ github.run_id }}, attempt ${{ github.run_attempt }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }})
+
   # The three jobs below publish a canary: a throwaway build of the dispatched branch at
   # version 0.0.0-<tag>-<sha>, under its own dist-tag, with no changelog, no git tag and
   # no Release. The 0.0.0 base is what makes it unreachable — no stable range resolves to
@@ -400,6 +451,7 @@ jobs:
     with:
       create-package-artifacts: true
       snapshot-tag: ${{ inputs.dist-tag }}
+      force-tests: true
     secrets:
       MIDNIGHTCI_PACKAGES_WRITE: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 

@@ -30,6 +30,11 @@ on:
         description: Version the workspace as a throwaway snapshot under this name before building, instead of at the version the manifests carry.
         required: false
         default: ''
+      force-tests:
+        type: boolean
+        description: Run the tests with turbo --force, so a cached result is never replayed. Set by cd.yaml for runs that publish.
+        required: false
+        default: false
 
 jobs:
   ci:
@@ -84,9 +89,10 @@ jobs:
             turbo-v2-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
             turbo-v2-${{ runner.os }}-
 
+      # The steps below call scripts/evidence/run-tests.sh, which reproduce.sh calls too, so the
+      # reproduce guide cannot drift from what CI runs.
       - name: Install dependencies
-        run: |
-          yarn install
+        run: bash scripts/evidence/run-tests.sh install
 
       # A canary ships the branch as it stands, so the manifests have to carry its
       # version before the build copies them into each `dist/`. `{commit}` rather than
@@ -110,27 +116,64 @@ jobs:
           echo "::notice::building ${version}"
 
       - name: Run build
-        run: yarn build --cache-dir ./turbo
+        run: bash scripts/evidence/run-tests.sh build
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
       - name: Run linter
-        run: yarn lint
+        run: bash scripts/evidence/run-tests.sh lint
 
+      # The output is also kept in test-output.log, which the pre-publish check reads.
       - name: Run tests
         run: |
-          yarn test --concurrency 1 --cache-dir ./turbo
+          set -o pipefail
+          force=()
+          if [[ "$FORCE_TESTS" == true ]]; then force=(--force); fi
+          bash scripts/evidence/run-tests.sh test "${force[@]}" 2>&1 | tee test-output.log
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
+          FORCE_TESTS: ${{ inputs.force-tests }}
 
       # `scripts/` is not a workspace, so turbo does not reach it.
       - name: Run release-script tests
-        run: yarn test-scripts
+        run: |
+          set -o pipefail
+          bash scripts/evidence/run-tests.sh test-scripts 2>&1 | tee -a test-output.log
 
       # Lints the generated dist manifests, which are what gets published and what no
       # in-repo import resolves through.
       - name: Check packaging
-        run: yarn package && yarn check-packaging
+        run: bash scripts/evidence/run-tests.sh package
+
+      # The result file of every test group, at its repository path: the QA test evidence
+      # (scripts/evidence/collect.mjs) reads this artifact.
+      - name: Collect test results
+        run: bash scripts/evidence/run-tests.sh results test-results
+
+      - name: Upload test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
+        with:
+          name: Test results compact-js
+          path: test-results/
+          # A missing file is judged by the checks below, not here.
+          if-no-files-found: warn
+
+      # Strict, in every run that does not publish: each group in scripts/evidence/groups.mjs has
+      # a readable result file with tests and no failure, and there is no result file the list
+      # does not name. A broken reporter or an outdated list fails the pull request that caused
+      # it, not a later release. These runs may replay turbo's cache, so no cache rule.
+      - name: Check the test results
+        if: ${{ !inputs.force-tests }}
+        run: node scripts/evidence/check-results.mjs --mode pr --root .
+
+      # The gate before Publish, in a run that publishes: it blocks when a group did not run,
+      # when something failed, or when a test task was replayed from the turbo cache. A group
+      # whose result file is missing but whose run the test output shows only warns; the evidence
+      # then counts it from the log. Automatic, no human wait: a failure fails this job, so
+      # Publish, which needs it, does not run.
+      - name: Check the test results before publishing
+        if: ${{ inputs.force-tests }}
+        run: node scripts/evidence/check-results.mjs --mode release --root . --log test-output.log
 
       - name: Aggregate coverage reports
         run: |

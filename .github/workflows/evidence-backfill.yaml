@@ -1,0 +1,68 @@
+name: Test evidence (backfill)
+
+# Builds and publishes the QA test evidence of a stable release that is already on npm: the
+# releases made before CD produced evidence, or a release whose evidence must be made again.
+# The same action as the evidence job in cd.yaml, so the bot is the uploader either way. It
+# publishes nothing to npm and is deliberately not part of cd.yaml's workflow_dispatch, which
+# publishes canaries.
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: Id of the CD run that built, tested and published the release
+        type: string
+        required: true
+      version:
+        description: The stable version it published (e.g. 6.1.0)
+        type: string
+        required: true
+      mode:
+        description: full if that run uploaded "Test results compact-js", old-run if it did not
+        type: choice
+        options: [full, old-run]
+        default: full
+      replace-signed-evidence:
+        description: Replace evidence QA already signed on main (the new pull request says so, and QA signs again)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: evidence-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    name: Test evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # attach the bundle to the Releases
+      actions: read # the run's artifacts and test job log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # The release is already published, so npm must list it now (no long wait), and its
+      # provenance must name the given run — summarize.mjs refuses anything else.
+      - name: Collect, check and publish the test evidence
+        uses: ./.github/actions/test-evidence
+        with:
+          run-id: ${{ inputs.run-id }}
+          version: ${{ inputs.version }}
+          mode: ${{ inputs.mode }}
+          npm-wait-minutes: '1'
+          publish: 'true'
+          replace-signed: ${{ inputs.replace-signed-evidence }}
+          # Dispatched on a branch of this repository, so this commit is on GitHub.
+          tool-commit: ${{ github.sha }}
+          built-by: the evidence-backfill workflow, [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pr-token: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
