@@ -13,15 +13,16 @@
  * limitations under the License.
  */
 
-import { rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { Command } from '@effect/cli';
 import { afterAll, describe, expect, it } from '@effect/vitest';
 import { ModuleResolutionError } from '@midnight-ntwrk/compact-runtime';
 import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { deployCommand } from '@midnightntwrk/compact-js-command/effect';
-import { Effect } from 'effect';
+import { ConfigError, Effect } from 'effect';
 
 import * as InternalCommand from '../../src/effect/internal/command.js';
 import * as MockConsole from './MockConsole.js';
@@ -110,6 +111,59 @@ describe('reportContractExecutionError', () => {
       expect(lines.join('\n')).toContain('loading the resolved module rejected');
       expect(lines.join('\n')).toContain("'/modules/contract/index.js' does not export expectedVk");
     })
+  );
+
+  const MISSING_OR_INVALID_HINT = 'configuration may be missing, or is invalid';
+  const UNSUPPORTED_HINT = 'unsupported or incompatible configuration values';
+  const missing = ConfigError.MissingData(['keys', 'coinPublic'], 'missing');
+  const invalid = ConfigError.InvalidData(['keys', 'signing'], 'invalid');
+  const unsupported = ConfigError.Unsupported(['network'], 'unsupported');
+
+  [
+    { kind: 'missing', error: missing, path: 'keys,coinPublic', hints: [MISSING_OR_INVALID_HINT] },
+    { kind: 'invalid', error: invalid, path: 'keys,signing', hints: [MISSING_OR_INVALID_HINT] },
+    { kind: 'unsupported', error: unsupported, path: 'network', hints: [UNSUPPORTED_HINT] },
+    {
+      kind: 'missing and unsupported',
+      error: ConfigError.And(missing, unsupported),
+      path: 'network',
+      hints: [MISSING_OR_INVALID_HINT, UNSUPPORTED_HINT]
+    }
+  ].forEach(({ kind, error, path, hints }) =>
+    it.effect(`names the failing path and gives only the matching hint for ${kind} configuration`, () =>
+      Effect.gen(function* () {
+        const output = (yield* report(error)).join('\n');
+
+        expect(output).toContain('Invalid, missing, or unsupported configuration');
+        expect(output).toContain(`at path '${path}'`);
+        expect([MISSING_OR_INVALID_HINT, UNSUPPORTED_HINT].filter((hint) => output.includes(hint))).toStrictEqual(hints);
+      })
+    )
+  );
+});
+
+describe('a contract.config.ts that does not type-check', () => {
+  const configDir = mkdtempSync(join(tmpdir(), 'type-error-config-'));
+
+  afterAll(() => {
+    rmSync(configDir, { recursive: true, force: true });
+  });
+
+  it.effect(
+    'reports the TypeScript diagnostic rather than a bare load failure',
+    () =>
+      Effect.gen(function* () {
+        const configFilePath = join(configDir, 'contract.config.ts');
+        writeFileSync(configFilePath, "const count: number = 'not a number';\nexport default { count };\n");
+        const cli = Command.run(deployCommand, { name: 'deploy', version: '0.0.0' });
+
+        yield* cli(['node', 'deploy.ts', '-c', configFilePath]);
+
+        const output = (yield* MockConsole.getLines({ stripAnsi: true })).join('\n');
+        expect(output).toContain('Failed to compile TypeScript configuration');
+        expect(output).toContain("Type 'string' is not assignable to type 'number'.");
+      }).pipe(Effect.provide(testLayer)),
+    30_000
   );
 });
 
