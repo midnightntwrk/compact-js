@@ -29,7 +29,8 @@ export const FIXTURE_ROOT = resolve(import.meta.dirname, '../contract/managed-v1
 
 /**
  * The minimum evidence an era has to carry, matching era 8's set. The cross-contract fixtures join
- * this list once era 10's capability set is settled — ledger 10 is expected to keep ledger 9's
- * `crossContractCall`, but that is #60's to confirm rather than this list's to assume.
+ * this list once era 10's capability set is settled. Not #60's to confirm after all: cross-contract
+ * calling is nowhere in the ledger surface — it is `createCircuitContext`'s `crossContract` pair —
+ * so it is settled by the compact-runtime line and compactc this era pairs with, i.e. here.
  */
 export const ERA10_FIXTURES = ['counter', 'unshielded'];

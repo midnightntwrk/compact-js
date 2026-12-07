@@ -249,6 +249,15 @@ options that depend on it.
 
 To add a new era (e.g. ledger 10 paired with runtime 0.23):
 
+**Where era 10 is.** Steps 1, 2 and the ledger half of 4 are done, and step 8 is scaffolded and
+dormant (its own note below). Everything else waits on upstream: era 10 pairs with
+onchain-runtime-v5 — ledger 10 round-trips `ContractState` with it and rejects 0.22's
+`contract-state[v8]` header — and no compact-runtime over v5 is published, so `'0.23'` in
+`EraPairing` is a placeholder for a line that does not exist yet. Until it does there is no runtime
+binding to pass `makeConversions`, so steps 3, 5, 6, 9 and 10 cannot start. `internal/ledger/v10.ts`
+is finished and conformance-checked regardless, which is the point of step 4's "whether or not
+anything points at it yet".
+
 1. Extend the `LedgerMajor` and `RuntimeLine` unions in `internal/era.ts`.
 2. Create `internal/ledger/v10.ts` mirroring `v9.ts`: the curated re-export list, its own
    `CONTRACT_OPERATION_VERSION`, its own `CONTRACT_OPERATION_VERSIONS` (every version the era can
