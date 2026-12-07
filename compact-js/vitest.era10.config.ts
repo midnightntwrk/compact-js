@@ -35,6 +35,6 @@ export default defineConfig({
     include: ['test/era10/**/*.test.ts'],
     exclude: ['node_modules', 'dist'],
     coverage: { enabled: false },
-    reporters: ['default']
+    reporters: ['default', ['junit', { outputFile: 'reports/report/test-report-era10.xml' }]]
   }
 });

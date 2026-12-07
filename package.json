@@ -35,7 +35,7 @@
     "test-ledger-era-9": "turbo run test-ledger-era-9",
     "test-ledger-era-8": "turbo run test-ledger-era-8",
     "test-ledger-era-10": "turbo run test-ledger-era-10",
-    "test-scripts": "vitest run --project scripts --coverage.enabled=false --reporter=default",
+    "test-scripts": "vitest run --project scripts --coverage.enabled=false --reporter=default --reporter=junit --outputFile.junit=reports/scripts/test-report.xml",
     "check-packaging": "node scripts/check-packaging.mjs",
     "package": "turbo run package",
     "lint": "turbo run build-test-contracts --output-logs=errors-only && eslint",
