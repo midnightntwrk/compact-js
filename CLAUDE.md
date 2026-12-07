@@ -302,7 +302,7 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
    Extend `LedgerEraOption.test.ts` and `EraSelection.test.ts`. Nothing in the handlers changes:
    they take the era as an argument.
 10. Give the era a CI leg. Each shipped era runs as its own matrix leg of `ledger-era` in
-    `.github/workflows/ci-compact-js.yaml`, driven by a `test-ledger-era-<N>` script in each package
+    `.github/workflows/ci.yaml`, driven by a `test-ledger-era-<N>` script in each package
     that has one (and a matching `turbo.json` task). Add `10` to that matrix and the scripts it
     calls; the aggregate `yarn test` is just the era scripts in sequence, so it follows
     automatically. A package with no surface for the era simply omits the script — turbo skips it,

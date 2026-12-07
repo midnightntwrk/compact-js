@@ -123,6 +123,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
+      # Not `success()`: a failing run is the one whose report is needed.
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
+        with:
+          name: Test Reports compact-js
+          path: '*/reports/report/'
+          if-no-files-found: warn
+          overwrite: true
+
       # `scripts/` is not a workspace, so turbo does not reach it.
       - name: Run release-script tests
         run: yarn test-scripts
