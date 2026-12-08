@@ -48,7 +48,7 @@
     "build": "yarn build-esm && build-utils pack-v3 && yarn fix-exports && yarn verify-exports",
     "build-esm": "tsc -b tsconfig.build.json",
     "clean": "shx rm -rf ./build ./dist ./.tsbuildinfo ./reports ./coverage",
-    "test": "yarn test-ledger-era-9 && yarn test-ledger-era-8",
+    "test": "node ../scripts/run-all.mjs test-ledger-era-9 test-ledger-era-8",
     "test-ledger-era-9": "node ../scripts/run-all.mjs test-unit test-typecheck",
     "test-unit": "npx vitest run",
     "test-typecheck": "tsc -b tsconfig.test.json",

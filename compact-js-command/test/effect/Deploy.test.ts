@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { Command } from '@effect/cli';
@@ -77,6 +78,34 @@ describe('Deploy Command', () => {
     }).pipe(
       Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
       Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_OC_FILEPATH)),
+      Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_PS_FILEPATH)),
+      Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_ZSWAP_FILEPATH)),
+      Effect.provide(testLayer)
+    ),
+    30_000
+  );
+
+  it.effect('deploys with the --coin-public key in place of the configured one', () =>
+    Effect.gen(function* () {
+      // The fixture configures `d2dc…`; a key of 0xab bytes can only have come from the flag.
+      const flagKeyBytes = new Array<number>(32).fill(0xab);
+      const cli = Command.run(deployCommand, { name: 'deploy', version: '0.0.0' });
+
+      yield* cli([
+        'node', 'deploy.ts',
+        '-c', COUNTER_CONFIG_FILEPATH,
+        '--coin-public', Buffer.from(flagKeyBytes).toString('hex'),
+        '--output', COUNTER_OUTPUT_FILEPATH,
+        '--output-ps', COUNTER_OUTPUT_PS_FILEPATH,
+        '--output-zswap', COUNTER_OUTPUT_ZSWAP_FILEPATH
+      ]);
+
+      expect(yield* MockConsole.getLines({ stripAnsi: true })).toStrictEqual([]);
+      expect(JSON.parse(readFileSync(COUNTER_OUTPUT_ZSWAP_FILEPATH, 'utf8')).coinPublicKey).toStrictEqual({
+        bytes: flagKeyBytes
+      });
+    }).pipe(
+      Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
       Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_PS_FILEPATH)),
       Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_ZSWAP_FILEPATH)),
       Effect.provide(testLayer)
