@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/compact-js-command",
-  "version": "6.1.0",
+  "version": "6.1.1",
   "description": "Command line utilities for working with smart contracts compiled with the Compact language",
   "type": "module",
   "exports": {
