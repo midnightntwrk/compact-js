@@ -152,24 +152,39 @@ const gateMessageOf = (exit: Exit.Exit<unknown, ContractRuntimeError.ContractRun
   return cause instanceof Error ? cause.message : String(cause);
 };
 
+// Written out rather than read back from the registry, so this states what the eras *are*.
+const EXPECTED_ERA_PAIRS = [
+  { ledger: 8, runtime: '0.16' },
+  { ledger: 9, runtime: '0.22' }
+] as const;
+
+const COMMANDS = ['circuit', 'deploy', 'maintainCircuit', 'maintainContract'] as const;
+
+const DISTINCT_ERA_PAIRS = SELECTABLE_LEDGER_ERAS.flatMap((era) =>
+  SELECTABLE_LEDGER_ERAS.filter((other) => other > era).map((other) => ({ era, other }))
+);
+
 describe('era selection', () => {
   describe('the era registry', () => {
-    it('holds one command set per selectable era, each pinned to its own era pair', () => {
-      expect([...SELECTABLE_LEDGER_ERAS]).toEqual([8, 9]);
-
-      // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
-      // would report the bound era for both, which is the mislabelling the era work prevents.
-      expect(forLedgerEra(8).era).toMatchObject({ ledger: 8, runtime: '0.16' });
-      expect(forLedgerEra(9).era).toMatchObject({ ledger: 9, runtime: '0.22' });
+    it('holds one command set per selectable era, with a pair to compare', () => {
+      expect([...SELECTABLE_LEDGER_ERAS]).toEqual(EXPECTED_ERA_PAIRS.map((pair) => pair.ledger));
+      // An empty `it.each` registers zero cases and still reports green, so assert from outside.
+      expect(EXPECTED_ERA_PAIRS.length).toBeGreaterThan(0);
+      expect(DISTINCT_ERA_PAIRS.length).toBeGreaterThan(0);
     });
 
-    it('applies the handler factories once per era', () => {
-      // Distinct closures, so each command really is that era's application rather than one
-      // shared handler consulting an era at call time.
-      expect(forLedgerEra(8).circuit).not.toBe(forLedgerEra(9).circuit);
-      expect(forLedgerEra(8).deploy).not.toBe(forLedgerEra(9).deploy);
-      expect(forLedgerEra(8).maintainCircuit).not.toBe(forLedgerEra(9).maintainCircuit);
-      expect(forLedgerEra(8).maintainContract).not.toBe(forLedgerEra(9).maintainContract);
+    // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
+    // would report the bound era for every one, which is the mislabelling the era work prevents.
+    it.each(EXPECTED_ERA_PAIRS)('pins ledger $ledger to runtime $runtime', ({ ledger, runtime }) => {
+      expect(forLedgerEra(ledger).era).toMatchObject({ ledger, runtime });
+    });
+
+    // Distinct closures, so each command is that era's application rather than one shared handler
+    // consulting an era at call time — over every pair, so a third era cannot quietly share a set.
+    it.each(DISTINCT_ERA_PAIRS)('applies the handler factories separately for $era and $other', ({ era, other }) => {
+      for (const command of COMMANDS) {
+        expect(forLedgerEra(era)[command]).not.toBe(forLedgerEra(other)[command]);
+      }
     });
 
     it('defaults to the era this build binds', () => {
