@@ -167,6 +167,34 @@ describe('a contract.config.ts that does not type-check', () => {
       }).pipe(Effect.provide(testLayer)),
     30_000
   );
+
+  it.effect(
+    'reports every line of a diagnostic that TypeScript gives as a message chain',
+    () =>
+      Effect.gen(function* () {
+        const configFilePath = join(mkdtempSync(join(configDir, 'chained-')), 'contract.config.ts');
+        writeFileSync(configFilePath, 'const f: (x: number) => void = (x: string) => { void x; };\nexport default { f };\n');
+        const cli = Command.run(deployCommand, { name: 'deploy', version: '0.0.0' });
+
+        yield* cli(['node', 'deploy.ts', '-c', configFilePath]);
+
+        const lines = (yield* MockConsole.getLines({ stripAnsi: true })).join('\n').split('\n');
+        const columnOf = (text: string) => {
+          const line = lines.find((candidate) => candidate.endsWith(text));
+          expect(line, `a line ending '${text}'`).toBeDefined();
+          return line!.length - text.length;
+        };
+        const chain = [
+          "Type '(x: string) => void' is not assignable to type '(x: number) => void'.",
+          "Types of parameters 'x' and 'x' are incompatible.",
+          "Type 'number' is not assignable to type 'string'."
+        ].map(columnOf);
+        // Each message of the chain is nested under the one it explains.
+        expect(chain[1]).toBeGreaterThan(chain[0]);
+        expect(chain[2]).toBeGreaterThan(chain[1]);
+      }).pipe(Effect.provide(testLayer)),
+    30_000
+  );
 });
 
 /**
