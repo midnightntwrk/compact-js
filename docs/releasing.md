@@ -91,6 +91,123 @@ no regular release for is published to `latest` even in pre mode. Nothing downst
 repair that, because OIDC cannot move a dist-tag, so CD refuses to publish a prerelease
 under a name that has no stable version on npm rather than reporting it afterwards.
 
+## 4. QA test evidence (stable releases only)
+
+**Every CI run checks its own test results** (`scripts/evidence/check-results.mjs`), against the
+list of test groups in `scripts/evidence/groups.mjs`:
+
+- **A run that does not publish** (pull requests, pushes, the nightly run) is strict: every
+  listed group needs a readable result file with at least one test and no failure, and a result
+  file the list does not name fails too. If you add, rename or remove a test group (a new ledger
+  era, for example), update `EXPECTED_GROUPS` in the same pull request. These runs may replay
+  turbo's cache, so there is no cache rule here.
+- **A run that will publish** (stable, rc and canary) has a gate before Publish. It blocks when a
+  group did not run, when something failed, or when a test task replayed a cached turbo result.
+  When a group's result file is missing or unreadable but the test output shows the group ran,
+  with totals and no failure, it only warns: the evidence then counts that group from the log and
+  says so on the page. It is an automatic gate with no human wait; if it blocks, the CI job fails
+  and Publish, which needs it, does not run. There is no manual way to publish a stable release,
+  so the recovery is to fix forward: merge the fix to `main`, and the next push runs CD again,
+  which publishes because the version is still not on npm. A fix that changes a published
+  package needs a changeset, and CD publishes nothing while a changeset is pending, so then the
+  publish happens when the refreshed Version Packages pull request is merged.
+
+After Publish, CD's **Test evidence** job builds the QA test evidence of the release from the
+same run, with no manual step. A release candidate or a canary gets none.
+
+1. It collects, from the GitHub API and npm only: the result file of every test group (the
+   `Test results compact-js` artifact), the test job's log as the API returns it, the three
+   tarballs CI packed, the coverage report, each package's npm entry and provenance, and the
+   compactc release the build fetched.
+2. It checks them, and the job fails on any problem: a missing test group, a failed test,
+   result files that disagree with the log, a test task turbo replayed from its cache, a tarball
+   that is not what npm serves, npm provenance that names another run, a version npm still does
+   not list after 30 minutes, or anything that looks like a token.
+3. It packs `test-evidence-v<version>.tar.gz` and its summary page `test-evidence-v<version>.md`
+   and attaches both to the three `@midnightntwrk/<package>@<version>` Releases. Release assets do
+   not expire. Under its results table, the page's "Where the results are" block links the bundle
+   with two digests and says which file in the bundle holds each row: the sha256 of the
+   `.tar.gz` (to check a download) and its content sha256, the sha256 of the uncompressed archive.
+   The page also says who built the evidence; the bundle itself does not, and its archive depends
+   on nothing about the machine (fixed modes, owner, times and order), so the same run always gives
+   the same content sha256. The `.tar.gz` around it is byte-identical too when built with the same
+   Node.js build (CI pins it in `.nvmrc`); zlib does not promise that across versions.
+4. It opens a pull request from `qa/evidence-<version>` that adds
+   `qa/tests/evidence/<version>/README.md` — the same page, with the sign-off line
+   `**QA sign-off:** ⏳ Awaiting QA` — and asks `mn-qa` for a review.
+
+The job runs outside the `npm-publish-stable` environment, with no `id-token` and no npm token,
+so it can never publish. If it fails, the run is red but nothing Publish did is changed: fix the
+cause and use **Re-run failed jobs**. Do not use *Re-run all jobs* — `assess` then finds the
+version on npm and skips the evidence. A re-run gives the same bundle content (the same content
+sha256) and replaces the assets under the same names.
+
+### QA's step
+
+Read the README in the pull request: the status line at the top, the counts per package and
+ledger era, "Where the results are", the tarball and provenance checks, and "What is not tested".
+The bundle on the Release holds every file the page names. Then change the sign-off line to
+exactly one of:
+
+```markdown
+**QA sign-off:** ✅ Approved
+**QA sign-off:** ❌ Not approved — <reason>
+```
+
+and merge. A `❌` is merged as it is, because the record must exist — unless the evidence is
+reworked in the same pull request until it can be approved. `qa-signoff-check` fails while the
+line says `⏳ Awaiting QA`, when it is in neither form, and when the bundle sha256 the README
+names is not the digest of the asset on the Releases. Once merged, `link-evidence` adds one
+line to each of the three release notes, pointing at the package's section of the README at the
+merge commit. It changes nothing else in a release note, and refuses a README that still awaits
+QA. `qa-signoff-check` is advisory: it is not a required check, so a pull request that still
+says `⏳ Awaiting QA` can be merged by someone with write access; `link-evidence` then refuses
+to link it.
+
+Evidence that QA signed is never replaced by accident: if `main` already has a signed README for
+the version, a run with the same bundle content uploads nothing, and a run with different content
+stops.
+
+### Regenerating evidence
+
+For a stable release that is already on npm — one made before this flow existed, or one whose
+evidence must be made again — dispatch **Test evidence (backfill)**
+(`evidence-backfill.yaml`) with the id of the CD run that published it, the version, and the
+mode: `full` if that run uploaded `Test results compact-js`, `old-run` if it did not (the page
+then counts the groups from the log and says so). It refuses a version npm does not list, or
+whose provenance names another run. To replace evidence QA already signed, tick
+`replace-signed-evidence`; the new pull request says that it replaces signed evidence, and QA
+signs again.
+
+### Reproducing a release's results
+
+```bash
+scripts/evidence/reproduce.sh <version>
+```
+
+Needs Docker, git, curl and Node, and no token. GitHub limits calls without a token to 60 an
+hour from one IP address; a run that hits the limit stops and says so: wait up to an hour, or
+add `--github-token-env GITHUB_TOKEN` to pass that variable (by name, never its value) into the
+test container only. It checks the bundle against the Release's
+asset digest, clones the release commit, runs the same test sequence as CI
+(`scripts/evidence/run-tests.sh`, which `ci-base.yaml` calls step by step) with turbo `--force`
+in a container pinned by digest to the Node version in `.nvmrc`
+(`scripts/evidence/node-images.txt`), and prints PASS or FAIL for: the same tests and statuses
+(the same counts per group, for an old-run bundle, which has no test names), and tarballs
+byte-identical to npm. Some tests use random ledger sample values, so inputs differ between
+runs; durations, timestamps and coverage decimals are not compared. Each summary page ends with
+the same command as a block to paste, always at a pinned commit: clone, check out the release
+commit (or, for a release older than these scripts, the commit of the scripts that built the
+page; the script then checks out the release commit itself), run `reproduce.sh`.
+
+### The dry-run job
+
+**Test evidence (dry run)** runs on pull requests that change the evidence scripts, the action
+or the workflows that use them. It collects, checks and packs the evidence of the latest stable
+release and keeps it as a workflow artifact; it uploads nothing and opens no pull request. When
+that release's artifacts have expired, it runs on the checked-in fixture
+(`scripts/evidence/fixture/`, made-up data) and says so on the run page.
+
 ## How publishing is authenticated
 
 CD publishes to npmjs with **Trusted Publishing**: GitHub mints a short-lived OIDC token

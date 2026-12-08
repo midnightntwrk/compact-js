@@ -1,0 +1,80 @@
+name: Test evidence (dry run)
+
+# Proves a change to the evidence scripts, the action or the workflows that use them in real
+# GitHub CI before it is merged: collect, check and pack the evidence of the latest stable
+# release, and keep the result as a workflow artifact. Nothing is uploaded to a release and no
+# pull request is opened. When that release's artifacts have expired, it runs on the checked-in
+# fixture instead and says so, rather than failing only because of the expiry.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/evidence/**'
+      - '.github/actions/test-evidence/**'
+      - '.github/workflows/cd.yaml'
+      - '.github/workflows/ci-base.yaml'
+      - '.github/workflows/evidence-*.yaml'
+      - '.github/workflows/qa-signoff-check.yaml'
+      - '.github/workflows/link-evidence.yaml'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dry-run:
+    name: Test evidence dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # the release run's artifacts and test job log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # The latest stable release is npm's `latest`; its provenance names the run that made it.
+      - name: Pick the latest stable release, or the fixture
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(curl -fsSL https://registry.npmjs.org/@midnightntwrk%2fcompact-js | jq -er '."dist-tags".latest')
+          run_id=$(curl -fsSL "https://registry.npmjs.org/-/npm/v1/attestations/@midnightntwrk%2fcompact-js@${version}" \
+            | jq -er '.attestations[] | select(.predicateType | test("slsa.dev/provenance")) | .bundle.dsseEnvelope.payload' \
+            | base64 -d | jq -er '.predicate.runDetails.metadata.invocationId' \
+            | sed -nE 's#.*/actions/runs/([0-9]+)/attempts/[0-9]+$#\1#p')
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "::error::no run id in the provenance of ${version}"; exit 1; }
+          names=$(gh api "repos/${REPO}/actions/runs/${run_id}/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired | not) | .name]')
+          has() { jq -e --arg n "$1" 'index($n) != null' <<<"$names" >/dev/null; }
+          if has 'Packages compact-js' && has 'Coverage Report compact-js'; then
+            mode=old-run
+            if has 'Test results compact-js'; then mode=full; fi
+            echo "Dry run on compact-js ${version}, CD run ${run_id}, mode ${mode}." >> "$GITHUB_STEP_SUMMARY"
+            { echo "version=${version}"; echo "run-id=${run_id}"; echo "mode=${mode}"; echo "fixture="; } >> "$GITHUB_OUTPUT"
+          else
+            echo "The artifacts of compact-js ${version} (run ${run_id}) have expired: dry run on the checked-in fixture \`scripts/evidence/fixture\`, which is made-up data, not a release." >> "$GITHUB_STEP_SUMMARY"
+            { echo "version=$(jq -r .version scripts/evidence/fixture/manifest.json)"; echo "run-id="; echo "mode=full"; echo "fixture=scripts/evidence/fixture"; } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect, check and pack the test evidence (no upload)
+        uses: ./.github/actions/test-evidence
+        with:
+          run-id: ${{ steps.pick.outputs.run-id }}
+          version: ${{ steps.pick.outputs.version }}
+          mode: ${{ steps.pick.outputs.mode }}
+          fixture: ${{ steps.pick.outputs.fixture }}
+          npm-wait-minutes: '1'
+          publish: 'false'
+          github-token: ${{ github.token }}
+          built-by: the evidence dry-run workflow, [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

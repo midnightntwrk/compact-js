@@ -1,0 +1,50 @@
+﻿2026-12-03T09:25:00.0000000Z Current runner version: '2.338.2'
+2026-12-03T09:25:01.0000000Z ##[group]Runner Image Provisioner
+2026-12-03T09:25:02.0000000Z Version: 20261111.635
+2026-12-03T09:25:03.0000000Z ##[endgroup]
+2026-12-03T09:25:04.0000000Z ##[group]Runner Image
+2026-12-03T09:25:05.0000000Z Image: ubuntu-26.04
+2026-12-03T09:25:06.0000000Z Version: 20261122.9.1
+2026-12-03T09:25:07.0000000Z ##[endgroup]
+2026-12-03T09:25:08.0000000Z ##[group]Environment details
+2026-12-03T09:25:09.0000000Z node: v24.18.0
+2026-12-03T09:25:10.0000000Z npm: 11.16.0
+2026-12-03T09:25:11.0000000Z yarn: 4.10.3
+2026-12-03T09:25:12.0000000Z ##[endgroup]
+2026-12-03T09:25:13.0000000Z ##[group]Run yarn build --cache-dir ./turbo
+2026-12-03T09:25:14.0000000Z ##[group]@midnightntwrk/compact-js:build
+2026-12-03T09:25:15.0000000Z cache miss, executing 1
+2026-12-03T09:25:16.0000000Z Trying to fetch release from: https://api.github.com/repos/LFDT-Minokawa/compact/releases/tags/compactc-v0.37.0
+2026-12-03T09:25:17.0000000Z ##[endgroup]
+2026-12-03T09:25:18.0000000Z ##[group]Run yarn test --concurrency 1 --cache-dir ./turbo
+2026-12-03T09:25:19.0000000Z ##[group]@midnightntwrk/compact-js:test
+2026-12-03T09:25:20.0000000Z cache miss, executing 2
+2026-12-03T09:25:21.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:22.0000000Z  ✓ test/effect/A.test.ts (1 test) 1ms
+2026-12-03T09:25:23.0000000Z       Tests  2 passed (2)
+2026-12-03T09:25:24.0000000Z All files          |   85.76 |    72.39 |   84.03 |    86.3 |                   
+2026-12-03T09:25:25.0000000Z ···· TSTyche 7.2.5 at /w/compact-js
+2026-12-03T09:25:26.0000000Z Tests:      1 passed, 1 total
+2026-12-03T09:25:27.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:28.0000000Z  ✓ test/era8/B.test.ts (1 test) 1ms
+2026-12-03T09:25:29.0000000Z       Tests  1 passed (1)
+2026-12-03T09:25:30.0000000Z ##[endgroup]
+2026-12-03T09:25:31.0000000Z ##[group]@midnightntwrk/compact-js-node:test
+2026-12-03T09:25:32.0000000Z cache miss, executing 3
+2026-12-03T09:25:33.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:34.0000000Z  ✓ test/effect/C.test.ts (1 test) 1ms
+2026-12-03T09:25:35.0000000Z       Tests  1 passed (1)
+2026-12-03T09:25:36.0000000Z ##[endgroup]
+2026-12-03T09:25:37.0000000Z ##[group]@midnightntwrk/compact-js-command:test
+2026-12-03T09:25:38.0000000Z cache miss, executing 4
+2026-12-03T09:25:39.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:40.0000000Z  ✓ test/effect/D.test.ts (1 test) 1ms
+2026-12-03T09:25:41.0000000Z       Tests  2 passed (2)
+2026-12-03T09:25:42.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:43.0000000Z  ✓ test/era8/E.test.ts (1 test) 1ms
+2026-12-03T09:25:44.0000000Z       Tests  1 passed (1)
+2026-12-03T09:25:45.0000000Z ##[endgroup]
+2026-12-03T09:25:46.0000000Z ##[group]Run yarn test-scripts
+2026-12-03T09:25:47.0000000Z  RUN  v4.1.12 /w
+2026-12-03T09:25:48.0000000Z  ✓  scripts  test/releaseBody.test.ts (1 test) 6ms
+2026-12-03T09:25:49.0000000Z       Tests  1 passed (1)

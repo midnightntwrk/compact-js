@@ -50,7 +50,9 @@ export default defineConfig({
     include: ['test/era8/**/*.test.ts'],
     exclude: ['node_modules', 'dist'],
     coverage: { enabled: false },
-    reporters: ['default']
+    // A file of its own: the ledger 9 project writes `reports/report/test-report.xml` in the same
+    // `test` task, and one must never overwrite the other.
+    reporters: ['default', ['junit', { outputFile: 'reports/report/test-report-era8.xml' }]]
   },
   plugins: [
     {

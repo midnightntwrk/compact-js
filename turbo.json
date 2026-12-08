@@ -41,7 +41,8 @@
         "tsconfig*.json",
         "package.json",
         "../scripts/run-all.mjs",
-        "../scripts/compact-if-stale.mjs"
+        "../scripts/compact-if-stale.mjs",
+        "../scripts/tstyche-junit-reporter.mjs"
       ],
       "outputs": ["reports/**", "coverage/**", "logs/**"]
     },
@@ -57,7 +58,8 @@
         "tsconfig*.json",
         "package.json",
         "../scripts/run-all.mjs",
-        "../scripts/compact-if-stale.mjs"
+        "../scripts/compact-if-stale.mjs",
+        "../scripts/tstyche-junit-reporter.mjs"
       ],
       "outputs": ["reports/**", "coverage/**", "logs/**"]
     },

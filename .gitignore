@@ -31,3 +31,7 @@ logs
 # Release-note drafts from the `release-notes` plugin skill.
 .rn-drafts/
 .DS_Store
+
+# The evidence dry-run fixture: result files at their repository paths (through `reports/`) and a job log.
+!scripts/evidence/fixture/**/reports/
+!scripts/evidence/fixture/ci/*.log

@@ -1,4 +1,5 @@
 {
   "$schema": "https://tstyche.org/schemas/config.json",
-  "testFileMatch": ["test/typetests/**/*.tst.*"]
+  "testFileMatch": ["test/typetests/**/*.tst.*"],
+  "reporters": ["list", "summary", "../scripts/tstyche-junit-reporter.mjs"]
 }
