@@ -39,7 +39,7 @@
     "build-compact": "node ../scripts/compact-if-stale.mjs compact",
     "build-compact-v8": "node ../scripts/compact-if-stale.mjs compact-v8",
     "clean": "shx rm -rf ./build ./dist ./.tsbuildinfo ./reports ./coverage .tsbuildinfo",
-    "test": "yarn test-ledger-era-9 && yarn test-ledger-era-8",
+    "test": "node ../scripts/run-all.mjs test-ledger-era-9 test-ledger-era-8",
     "test-ledger-era-9": "yarn build-compact && yarn build-compact-v8 && node ../scripts/run-all.mjs test-unit test-types test-typecheck",
     "test-unit": "vitest run",
     "test-types": "tstyche",
