@@ -26,6 +26,10 @@
     "effect": "^3.22.1",
     "tslib": "^2.8.1"
   },
+  "devDependencies": {
+    "@midnight-ntwrk/midnight-js-compact": "5.0.0-beta.3",
+    "shx": "^0.4.0"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/midnightntwrk/compact-js.git"
@@ -34,8 +38,9 @@
   "author": "IOHK",
   "license": "Apache-2.0",
   "scripts": {
-    "build": "yarn build-compact && yarn build-compact-v8 && yarn build-esm && build-utils pack-v3 && yarn fix-exports && yarn verify-exports",
+    "build": "yarn build-esm && build-utils pack-v3 && yarn fix-exports && yarn verify-exports",
     "build-esm": "tsc -b tsconfig.build.json",
+    "build-test-contracts": "shx rm -rf ./test/contract/managed ./test/contract/managed-v8 && yarn build-compact && yarn build-compact-v8",
     "build-compact": "node ../scripts/compact-if-stale.mjs compact",
     "build-compact-v8": "node ../scripts/compact-if-stale.mjs compact-v8",
     "clean": "shx rm -rf ./build ./dist ./.tsbuildinfo ./reports ./coverage .tsbuildinfo",

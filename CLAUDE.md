@@ -137,7 +137,8 @@ expensive block on one declaration has to be paid for by restraint elsewhere.
 ### Monorepo Structure (Turbo)
 - `turbo.json` defines task dependencies and caching strategy
 - Build tasks cache outputs in `dist/`, `build/`, `src/**/managed/`
-- Test tasks depend on prior `^build` (packages must build before testing)
+- Test tasks depend on prior `^build` (packages must build before testing) and on `build-test-contracts`, which
+  compiles `compact-js`'s test contracts into `test/contract/managed*/` and caches them
 - Parallel execution within task boundaries
 
 ### Effect Library Usage
@@ -292,7 +293,8 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
    `internal/runtime/conformance.ts` asserts each events-capable line still satisfies that minimum —
    if the new line's `LogEvent` fails there, widen the minimum, do not re-point `ContractLog` at a
    binding.
-8. Per-era fixtures: add a `compact-v10-*` script pinned to that era's compactc, extend
+8. Per-era fixtures: add a `compact-v10-*` script pinned to that era's compactc (and its `build-compact-v10`
+   step and `managed-v10` folder to `build-test-contracts`), extend
    `test/era8/Fixtures.test.ts`'s equivalent for the new era, and add a vitest project whose alias
    points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
 9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four

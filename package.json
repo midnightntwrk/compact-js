@@ -35,7 +35,7 @@
     "test-scripts": "vitest run --project scripts --coverage.enabled=false --reporter=default",
     "check-packaging": "node scripts/check-packaging.mjs",
     "package": "turbo run package",
-    "lint": "eslint",
+    "lint": "turbo run build-test-contracts --output-logs=errors-only && eslint",
     "changeset": "changeset",
     "release:prepare": "changeset version && yarn install --mode=update-lockfile"
   },
@@ -59,7 +59,6 @@
     "@effect/vitest": "^0.30.0",
     "@effect/workflow": "^0.19.0",
     "@eslint/js": "^10.0.1",
-    "@midnight-ntwrk/midnight-js-compact": "5.0.0-beta.3",
     "@midnightntwrk/compact-js-node": "workspace:*",
     "@tsconfig/node22": "^22.0.6",
     "@types/node": "^26.6.2",

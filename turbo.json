@@ -11,12 +11,26 @@
         "src/**/*.compact",
         "package.json",
         "../scripts/fix-esm-only-exports.mjs",
-        "../scripts/verify-exports.mjs",
-        "../scripts/compact-if-stale.mjs"
+        "../scripts/verify-exports.mjs"
       ],
       // No build script writes `build/src` — it is `test-typecheck`'s project-reference emit, and
       // caching it restores a stale copy over tsc's own output on the next run.
       "outputs": ["dist/**", "build/**", "!build/src/**", "src/**/managed/**"]
+    },
+    // compact-js's test contracts, which compact-js-command's tests import as well. A task of its
+    // own so that a cache hit restores them, and a `.compact` source or the compactc pin changing
+    // recompiles them, without either invalidating the package build. The script clears them first:
+    // `compact-if-stale` cannot see a source edit, and its skip would be cached under the new key.
+    "build-test-contracts": {
+      "outputLogs": "new-only",
+      "env": ["COMPACTC_VERSION", "COMPACT_HOME"],
+      "inputs": [
+        "test/contract/*.compact",
+        "package.json",
+        "../scripts/compact-if-stale.mjs",
+        "../.github/env/global.env"
+      ],
+      "outputs": ["test/contract/managed/**", "test/contract/managed-v*/**"]
     },
     "clean": {
       "cache": false
@@ -30,7 +44,7 @@
     },
     "test": {
       "outputLogs": "new-only",
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build-test-contracts", "^build-test-contracts"],
       "inputs": [
         "src/**/*.ts",
         "test/**/*.ts",
@@ -47,7 +61,7 @@
     },
     "test-ledger-era-9": {
       "outputLogs": "new-only",
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build-test-contracts", "^build-test-contracts"],
       "inputs": [
         "src/**/*.ts",
         "test/**/*.ts",
@@ -63,7 +77,7 @@
     },
     "test-ledger-era-8": {
       "outputLogs": "new-only",
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build-test-contracts", "^build-test-contracts"],
       "inputs": [
         "src/**/*.ts",
         "test/**/*.ts",
