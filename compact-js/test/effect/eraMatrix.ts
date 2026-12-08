@@ -30,10 +30,16 @@ export interface Era {
   /** Relative to `build/esm`. */
   readonly entry: string;
   readonly ledgerPackage: string;
-  /** Era 8's is an npm alias of the 0.16 line. */
+  /** The name the era's compact-runtime line is installed under; era 8's is an npm alias. */
   readonly runtimePackage: string;
   /** A dependency of {@link runtimePackage}, never a specifier, and what compiles the WASM. */
   readonly onchainRuntimePackage: string;
+  /** The line {@link runtimePackage} reports as its `versionString`, as a prefix. */
+  readonly runtimeLine: string;
+  /** The era's compiled counter, relative to `test/contract`. */
+  readonly fixtureDir: string;
+  /** Anything else the line needs resolvable from a scope, beyond itself and its onchain runtime. */
+  readonly additionalScopeDependencies: readonly string[];
 }
 
 export const ERAS: readonly Era[] = [
@@ -42,18 +48,27 @@ export const ERAS: readonly Era[] = [
     entry: 'v8/effect.js',
     ledgerPackage: '@midnightntwrk/ledger-v8',
     runtimePackage: 'compact-runtime-ledger8',
-    onchainRuntimePackage: '@midnight-ntwrk/onchain-runtime-v3'
+    onchainRuntimePackage: '@midnight-ntwrk/onchain-runtime-v3',
+    runtimeLine: '0.16',
+    fixtureDir: 'managed-v8/counter',
+    additionalScopeDependencies: ['object-inspect']
   },
   {
     ledger: 9,
     entry: 'v9/effect.js',
     ledgerPackage: '@midnightntwrk/ledger-v9',
     runtimePackage: '@midnight-ntwrk/compact-runtime',
-    onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v4'
+    onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v4',
+    runtimeLine: '0.22',
+    fixtureDir: 'managed/counter',
+    additionalScopeDependencies: []
   }
 ];
 
 export const UNSUFFIXED_ENTRY = 'effect/index.js';
+
+/** What every compactc-generated contract opens with, on every era, and so what a scope redirects. */
+export const GENERATED_RUNTIME_SPECIFIER = '@midnight-ntwrk/compact-runtime';
 
 /**
  * The era the build binds, read from the facade rather than written down — as
@@ -69,6 +84,9 @@ export const BOUND_ERA: Era = (() => {
 })();
 
 export const otherThan = (era: Era): readonly Era[] => ERAS.filter((candidate) => candidate.ledger !== era.ledger);
+
+/** The eras a process must be *given* a scope to reach; the bound era is what it already resolves. */
+export const SCOPED_ERAS: readonly Era[] = otherThan(BOUND_ERA);
 
 export const ERA_PAIRS: readonly { readonly subject: Era; readonly other: Era }[] = ERAS.flatMap((subject) =>
   otherThan(subject).map((other) => ({ subject, other }))
