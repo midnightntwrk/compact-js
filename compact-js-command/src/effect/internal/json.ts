@@ -39,3 +39,19 @@ export const circuitOutputReplacer = (_key: string, value: unknown): unknown => 
  */
 export const stringifyCircuitOutput = (value: unknown, space?: number): string =>
   JSON.stringify(value, circuitOutputReplacer, space);
+
+/**
+ * Serializes a contract's private state for `--output-ps`.
+ *
+ * @remarks
+ * `JSON.stringify` is typed as returning `string` but returns `undefined` for a value JSON cannot
+ * hold, and `writeFileString` encodes that as a *zero-byte* file rather than the text `undefined`
+ * (`TextEncoder.encode`'s WebIDL argument defaults to `''`). Written unguarded, a contract whose
+ * private state is `undefined` gets an empty `--output-ps` that the next `--input-ps` rejects as
+ * malformed JSON. `null` is JSON's only encoding for "no private state", and is the one the read
+ * side already resolves through `createInitialPrivateState()`.
+ *
+ * @internal
+ */
+export const stringifyPrivateState = (privateState: unknown): string =>
+  JSON.stringify(privateState) ?? 'null';

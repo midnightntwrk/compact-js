@@ -1,4 +1,6 @@
 *.js
 *.bin
-# Per-test-file copies of contract.config.ts (see test/effect/configFixture.ts).
-contract.config.*.ts
+*.json
+# Per-test-file copies of a `*.config.ts` fixture (see test/effect/configFixture.ts). The copy
+# carries the owning test file's slug before the extension, so the sources never match.
+*.config.*.ts
