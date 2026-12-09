@@ -1030,13 +1030,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnight-ntwrk/ledger-v8@npm:^8.1.0":
-  version: 8.1.3
-  resolution: "@midnight-ntwrk/ledger-v8@npm:8.1.3"
-  checksum: 10/350237ecb521822cb5f1fb88dcff34ad8ae5692cca2b155d1357c7eb61b30d6028e7177cf24f1c0cc8156da1ffcb3ab15bca62668b0ce0793ae15ffa4d131a31
-  languageName: node
-  linkType: hard
-
 "@midnight-ntwrk/midnight-js-compact@npm:5.0.0-beta.3":
   version: 5.0.0-beta.3
   resolution: "@midnight-ntwrk/midnight-js-compact@npm:5.0.0-beta.3"
@@ -1120,7 +1113,7 @@ __metadata:
     "@midnightntwrk/compact-js-node": "workspace:^"
     "@midnightntwrk/ledger-v9": "npm:^1.0.2"
     "@midnightntwrk/platform-js": "npm:4.0.0"
-    "@midnightntwrk/wallet-sdk-address-format": "npm:3.1.2"
+    "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261208123423-38c7ac3"
     effect: "npm:^3.22.1"
     json5: "npm:^2.2.3"
     ts-node: "npm:^10.9.2"
@@ -1226,7 +1219,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/ledger-v9@npm:^1.0.2":
+"@midnightntwrk/ledger-v9@npm:1.0.2, @midnightntwrk/ledger-v9@npm:^1.0.2":
   version: 1.0.2
   resolution: "@midnightntwrk/ledger-v9@npm:1.0.2"
   checksum: 10/a9ffa82dacd2dcf1bb127dca87db3fa7845a3852c61a008014f2fbda033ac84e3f951b2f1b05020f512f06653e784803b93f6599672a6e624b39fd4ebfe12782
@@ -1251,25 +1244,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/wallet-sdk-address-format@npm:3.1.2":
-  version: 3.1.2
-  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:3.1.2"
+"@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261208123423-38c7ac3":
+  version: 4.0.2-canary.20261208123423-38c7ac3
+  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.2-canary.20261208123423-38c7ac3"
   dependencies:
-    "@midnight-ntwrk/ledger-v8": "npm:^8.1.0"
-    "@scure/base": "npm:^2.0.0"
-    "@subsquid/scale-codec": "npm:^4.0.1"
-  checksum: 10/2b091a9e13e90a187b5e1e68f389432786cb83d89ad5d439f02d1979adb417960f7da5dbf14d4659825983b8311888e4206461c3a2002d2ad8f614dac7b75b10
-  languageName: node
-  linkType: hard
-
-"@midnightntwrk/wallet-sdk-address-format@npm:4.0.0-beta.1":
-  version: 4.0.0-beta.1
-  resolution: "@midnightntwrk/wallet-sdk-address-format@npm:4.0.0-beta.1"
-  dependencies:
-    "@midnightntwrk/ledger-v9": "npm:1.0.0-rc.2"
-    "@scure/base": "npm:^2.0.0"
-    "@subsquid/scale-codec": "npm:^4.0.1"
-  checksum: 10/ff3e6355ca1e77341f2bb5a4c2fa711663371cf16659d70272dfb464e11576fd1dea657f33fd9da3cab25b31d3a9c13201348aae2f5d87d6bee9175861ed1680
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
+    "@scure/base": "npm:^2.4.0"
+  checksum: 10/67d9076b278951652c53b922db12740f7fd065e18f00a81d019f977da1c5c9ecfa3ced2fe9cc00899f2c15df16ab4697b937eea260ac190a30743dc9a6c3ba46
   languageName: node
   linkType: hard
 
@@ -1691,10 +1672,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scure/base@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@scure/base@npm:2.0.0"
-  checksum: 10/8fb86024f22e9c532d513b8df8a672252e58bd5695920ce646162287f0accd38e89cab58722a738b3d247b5dcf7760362ae2d82d502be7e62a555f5d98f8a110
+"@scure/base@npm:^2.4.0":
+  version: 2.4.0
+  resolution: "@scure/base@npm:2.4.0"
+  checksum: 10/acf3f04119fdba33365e387110edc01585616fe81e96b1b9685fc2e3970736c204613f94614d7b8f4a63d1d31b8b155405eed0ac7afb27d57cdaaf5ea76eb857
   languageName: node
   linkType: hard
 
@@ -1725,32 +1706,6 @@ __metadata:
   version: 1.1.0
   resolution: "@standard-schema/spec@npm:1.1.0"
   checksum: 10/a209615c9e8b2ea535d7db0a5f6aa0f962fd4ab73ee86a46c100fb78116964af1f55a27c1794d4801e534a196794223daa25ff5135021e03c7828aa3d95e1763
-  languageName: node
-  linkType: hard
-
-"@subsquid/scale-codec@npm:^4.0.1":
-  version: 4.0.1
-  resolution: "@subsquid/scale-codec@npm:4.0.1"
-  dependencies:
-    "@subsquid/util-internal-hex": "npm:^1.2.2"
-    "@subsquid/util-internal-json": "npm:^1.2.2"
-  checksum: 10/d0c81f43c6c93d6885baa0992dd170c94e8259b2eb500694b62b8ca25624c78bb7e4815b1120bbb7f3ed0e7eda02cd02233e1d8b5bac903322731ff3c9fb42bc
-  languageName: node
-  linkType: hard
-
-"@subsquid/util-internal-hex@npm:^1.2.2":
-  version: 1.2.2
-  resolution: "@subsquid/util-internal-hex@npm:1.2.2"
-  checksum: 10/4d8f23d1ddcf41829935b59d603666e13485feb59832abd822ee297f4e84e825bc26f153d686dd8380b1665ce2722297e8e609e1c198bb501b1ffd1c75cae38d
-  languageName: node
-  linkType: hard
-
-"@subsquid/util-internal-json@npm:^1.2.2":
-  version: 1.2.3
-  resolution: "@subsquid/util-internal-json@npm:1.2.3"
-  dependencies:
-    "@subsquid/util-internal-hex": "npm:^1.2.2"
-  checksum: 10/9a518c8fc56066778b0535ed243024e17f958d9020d99d5444657fd877d7da3adc1f34b3f0e621cb8365729bc9e10aeb63bb24b91e579eb413ef8cbbab66c81d
   languageName: node
   linkType: hard
 
