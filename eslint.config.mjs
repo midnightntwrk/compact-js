@@ -34,9 +34,10 @@ const LEDGER_SEAM_PATTERN = {
 const RUNTIME_SEAM_PATTERN = {
   // The compact-runtime line is era-paired with the ledger (0.22 with ledger 9, over
   // onchain-runtime-v4), so it needs the same seam: a second era entry has to resolve a different
-  // runtime line, which it cannot do while call sites name the package. Only the hyphenated scope
-  // is listed because, unlike the ledger packages above, no `@midnightntwrk/compact-runtime` is
-  // published — add the second spelling here if one ever is.
+  // runtime line, which it cannot do while call sites name the package. Both scope spellings, like
+  // the ledger seam above: `@midnightntwrk/compact-runtime` has been published since 2026-12-01,
+  // and while this listed only the hyphenated one it was a second, unguarded name for the same
+  // package.
   //
   // `compact-runtime-ledger8` is the npm alias the ledger 8 era's 0.16 line is installed under, so
   // one tree can hold both lines. It needs listing explicitly: the alias shares no prefix with the
@@ -45,6 +46,8 @@ const RUNTIME_SEAM_PATTERN = {
   group: [
     '@midnight-ntwrk/compact-runtime',
     '@midnight-ntwrk/compact-runtime/**',
+    '@midnightntwrk/compact-runtime',
+    '@midnightntwrk/compact-runtime/**',
     'compact-runtime-ledger8',
     'compact-runtime-ledger8/**'
   ],
@@ -64,10 +67,11 @@ const LEDGER_SEAM_DYNAMIC_IMPORT = {
 };
 
 const RUNTIME_SEAM_DYNAMIC_IMPORT = {
-  // Mirrors `RUNTIME_SEAM_PATTERN.group`, alias included — a selector that only knew the canonical
-  // name would leave `await import('compact-runtime-ledger8')` as an open second binding point.
+  // Mirrors `RUNTIME_SEAM_PATTERN.group`, both spellings and the alias — a selector that knew only
+  // the canonical name would leave `await import('compact-runtime-ledger8')` as an open second
+  // binding point, and the `-?` the same for the rescoped package.
   selector:
-    'ImportExpression[source.value=/^(@midnight-ntwrk\\u002Fcompact-runtime|compact-runtime-ledger8)/]',
+    'ImportExpression[source.value=/^(@midnight-?ntwrk\\u002Fcompact-runtime|compact-runtime-ledger8)/]',
   message: RUNTIME_SEAM_PATTERN.message
 };
 
