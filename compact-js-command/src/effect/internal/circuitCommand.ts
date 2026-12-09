@@ -26,7 +26,7 @@ import * as InternalArgs from './args.js';
 import * as InternalCommand from './command.js';
 import { decodeZswapLocalStateObject, encodeZswapLocalStateObject } from './encodedZswapLocalStateSchema.js'
 import type * as EraBinding from './era/binding.js';
-import { stringifyCircuitOutput } from './json.js';
+import { stringifyCircuitOutput, stringifyPrivateState } from './json.js';
 import * as InternalOptions from './options.js';
 
 /** @internal */
@@ -400,7 +400,7 @@ export const makeHandler: (
       outputFilePath,
       yield* serializeIntent(intent)
     );
-    yield* fs.writeFileString(outputPrivateStateFilePath, JSON.stringify(result.privateState));
+    yield* fs.writeFileString(outputPrivateStateFilePath, stringifyPrivateState(result.privateState));
     yield* fs.writeFileString(
       outputZswapLocalStateFilePath,
       JSON.stringify(
