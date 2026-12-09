@@ -84,6 +84,13 @@ describe('Ledger facade type surface', () => {
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
         }
+      | {
+          readonly ledger: 10;
+          readonly runtime: '0.23';
+          readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
+          readonly cmaSignatureKindsDescription: string;
+          readonly defaultCmaSignatureKind: SignatureKind;
+        }
     >();
   });
 
@@ -91,7 +98,7 @@ describe('Ledger facade type surface', () => {
     // `Era` is the union of per-major descriptors and `runtime` is an `EraPairing` lookup on the
     // major, so a binding cannot declare ledger 9 alongside another era's line. With two eras bound
     // the union is no longer a singleton, which is what makes the negative case below able to fail.
-    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.22'>();
+    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.22' | '0.23'>();
   });
 
   it('rejects a descriptor pairing a ledger major with another era\'s runtime line', () => {
