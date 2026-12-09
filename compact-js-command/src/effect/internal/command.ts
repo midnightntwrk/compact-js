@@ -242,7 +242,7 @@ export const reportContractConfigError: (err: ConfigError.ConfigError | ConfigCo
           cause: Doc.annotate(Doc.text(err.cause.message), Ansi.italicized).pipe(
             Doc.catWithLineBreak(Doc.hsep([
               Doc.text('..'),
-              Doc.align(Doc.vsep(err.cause.diagnostics.map((d) => Doc.text(d.messageText))))
+              Doc.align(Doc.vsep(err.cause.diagnostics.flatMap((d) => d.messageText.split('\n')).map(Doc.text)))
             ]))
           )
         });
