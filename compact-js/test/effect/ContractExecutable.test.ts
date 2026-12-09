@@ -13,8 +13,9 @@
  * limitations under the License.
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach,describe, expect, it } from '@effect/vitest';
@@ -51,6 +52,7 @@ import { CounterContract } from '../contract';
 const COUNTER_ASSETS_PATH = resolve(import.meta.dirname, '../contract/managed/counter');
 
 const VALID_COIN_PUBLIC_KEY = 'd2dc8d175c0ef7d1f7e5b7f32bd9da5fcd4c60fa1b651f1d312986269c2d3c79';
+const OTHER_COIN_PUBLIC_KEY = 'ab'.repeat(32);
 const INVALID_COIN_PUBLIC_KEY = 'INVALIDd9da5fcd4c601';
 // Ledger v9 signing keys are tagged objects; the configuration layer expects the bare hex string.
 const VALID_SIGNING_KEY = sampleSigningKey('schnorr').value;
@@ -119,6 +121,10 @@ const holdingOlderVerifierKey = (contractState: ContractState): ContractState =>
   contractState.setOperation('increment', operation);
   return contractState;
 };
+
+// The typed failure of `exit`; `undefined` for a success or a defect, which a caller's `expect` then rejects.
+const failureOf = (exit: Exit.Exit<unknown, unknown>): unknown =>
+  Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause)) : undefined;
 
 const testLayer = (configMap: Map<string, string>) =>
   Layer.mergeAll(ZKFileConfiguration.layer(COUNTER_ASSETS_PATH), Configuration.layer).pipe(
@@ -290,6 +296,41 @@ describe('ContractExecutable', () => {
         expect(error).toBeInstanceOf(ContractConfigurationError.ContractConfigurationError);
       })
     );
+
+    it.scoped('blames the ZK assets, not the contract state, when they hold no verifier key for a circuit', () =>
+      Effect.gen(function* () {
+        // A manifest that marks the circuit proof-free and no key file: the configuration then
+        // reports no key at all, rather than failing to read one.
+        const assets = yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            const dir = mkdtempSync(join(tmpdir(), 'counter-no-keys-'));
+            cpSync(COUNTER_ASSETS_PATH, dir, { recursive: true });
+            rmSync(join(dir, 'keys'), { recursive: true });
+            const manifestPath = join(dir, 'compiler/contract-info.json');
+            const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+            manifest.circuits = manifest.circuits.map((circuit: object) => ({ ...circuit, proof: false }));
+            writeFileSync(manifestPath, JSON.stringify(manifest));
+            return dir;
+          }),
+          (dir) => Effect.sync(() => rmSync(dir, { recursive: true, force: true }))
+        );
+        const contract = CompiledContract.make<CounterContract>('Counter', CounterContract).pipe(
+          CompiledContract.withWitnesses({
+            private_increment: ({ privateState }) => [{ count: privateState.count + 1 }, []]
+          }),
+          CompiledContract.withCompiledFileAssets(assets),
+          ContractExecutable.make,
+          ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', VALID_COIN_PUBLIC_KEY]])))
+        );
+
+        const failure = failureOf(yield* contract.initialize({ count: 0 }).pipe(Effect.exit));
+
+        expect(ContractConfigurationError.isConfigurationError(failure)).toBe(true);
+        expect((failure as ContractConfigurationError.ContractConfigurationError).message).toBe(
+          "Failed to find a verifier key for circuit 'increment'"
+        );
+      })
+    );
   });
 
   describe('circuits', () => {
@@ -331,9 +372,50 @@ describe('ContractExecutable', () => {
 
         expect(result.calls[result.calls.length - 1].public.contractState).toBeDefined();
         expect(result.privateState).toMatchObject({ count: 1 });
+        // `increment` calls one witness, so its single call carries one private transcript output.
+        expect(result.calls.map((call) => call.private.privateTranscriptOutputs.length)).toEqual([1]);
       })
     );
 
+    it.effect('reports a circuit the contract does not have as not found', () =>
+      Effect.gen(function* () {
+        const failure = failureOf(
+          yield* contract
+            .circuit(Contract.ProvableCircuitId<CounterContract>('nonexistent' as never), {
+              address: ContractAddress.ContractAddress(deployment.address),
+              contractState: asContractState(deployment.initialState),
+              privateState: { count: 0 }
+            })
+            .pipe(Effect.exit)
+        );
+
+        expect(ContractRuntimeError.isRuntimeError(failure)).toBe(true);
+        expect((failure as ContractRuntimeError.ContractRuntimeError).cause).toMatchObject({
+          message: 'Circuit Counter#nonexistent could not be found.'
+        });
+      })
+    );
+
+    it.effect('runs the circuit from the zswap local state it is given', () =>
+      Effect.gen(function* () {
+        const deployed = yield* contract.initialize({ count: 0 });
+        // Unlike a fresh state for the configured key: another key, and an index already advanced.
+        const given = { ...deployed.private.zswapLocalState, currentIndex: 5n };
+        // Configured with another coin key, so a fresh zswap state would carry that key instead.
+        const otherKeyContract = counterContract.pipe(
+          ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', OTHER_COIN_PUBLIC_KEY]])))
+        );
+
+        const result = yield* otherKeyContract.circuit(Contract.ProvableCircuitId<CounterContract>('increment'), {
+          address: ContractAddress.ContractAddress(deployment.address),
+          contractState: asContractState(deployment.initialState),
+          privateState: { count: 0 },
+          zswapLocalState: given
+        });
+
+        expect(result.zswapLocalState).toEqual(given);
+      })
+    );
   });
 
   describe('contract maintenance operations', () => {
@@ -464,11 +546,32 @@ describe('ContractExecutable', () => {
           })
           .pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit) && Cause.isDie(exit.cause)).toBe(false);
-        const failure = Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause)) : undefined;
+        const failure = failureOf(exit);
         expect(ContractConfigurationError.isConfigurationError(failure)).toBe(true);
         expect((failure as ContractConfigurationError.ContractConfigurationError).message).toMatch(
           /no operation for circuit 'increment'/
+        );
+      })
+    );
+
+    it.effect('fails rather than dies when no signing key is configured to authorize an update', () =>
+      Effect.gen(function* () {
+        const unsigned = counterContract.pipe(
+          ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', VALID_COIN_PUBLIC_KEY]])))
+        );
+
+        const failure = failureOf(
+          yield* unsigned
+            .removeContractOperation(Contract.ProvableCircuitId<CounterContract>('increment'), {
+              address: ContractAddress.ContractAddress(deployment.address),
+              contractState: asContractState(deployment.initialState)
+            })
+            .pipe(Effect.exit)
+        );
+
+        expect(ContractConfigurationError.isConfigurationError(failure)).toBe(true);
+        expect((failure as ContractConfigurationError.ContractConfigurationError).message).toBe(
+          'Signing key required to authorize contract maintenance update'
         );
       })
     );
