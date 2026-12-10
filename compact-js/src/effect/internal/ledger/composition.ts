@@ -19,7 +19,7 @@ import * as ContractRuntimeError from '../../ContractRuntimeError.js';
 import { tryBoundary as tryConvert, tryBoundaryPromise as tryConvertPromise } from '../boundary.js';
 
 /**
- * Transaction composition, guarded at the ledger's unchecked boundary (midnightntwrk/compact-js#66).
+ * Transaction composition, guarded at the ledger's unchecked boundary.
  *
  * @remarks
  * A factory over one era's binding, like `conversions.ts` and for the same reason: an era is an
@@ -48,6 +48,10 @@ import { tryBoundary as tryConvert, tryBoundaryPromise as tryConvertPromise } fr
  * rejected by class *before* anything is written, and if the ledger discards a handle that passed
  * that check, the previous value is put back before the failure surfaces. Whether it was is in the
  * message rather than assumed.
+ *
+ * Neither reaches a write that **throws**. A freed handle passes the class check, and the ledger then
+ * throws mid-write and leaves the target locked: every later use of it throws too. The failure
+ * message says the target may be unusable, because nothing here can undo that.
  *
  * `proveTransaction` is the other exception: it has no slot to read back, so its cost model is
  * checked by class alone. That is also the hazard a brand cannot reach — `prove`'s own parameter is
@@ -211,6 +215,8 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
     }
   };
 
+  const ownerOf = (member: string) => member.slice(0, member.indexOf('.')).toLowerCase();
+
   const setting = <A, S>(
     member: string,
     part: string,
@@ -222,7 +228,8 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
   ): Composed<A> =>
     isOwn(value, ownClass)
       ? tryConvert(
-          `Unexpected error calling ${member}`,
+          `Unexpected error calling ${member}. The ${ownerOf(member)} may no longer be usable: the ` +
+            'ledger can leave it locked when a write throws.',
           (): { readonly landed: boolean; readonly restored: boolean } => {
             const previous = read(target);
             set(target, value);
@@ -297,8 +304,8 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
      * Sets `transaction`'s guaranteed Zswap offer **in place**, returning the same transaction.
      *
      * @remarks
-     * Named for what it does: the ledger has no copy, so this mutates its argument. On failure it
-     * leaves the transaction as it found it.
+     * Named for what it does: the ledger has no copy, so this mutates its argument. A rejected or
+     * discarded offer leaves the transaction as it found it; a write that throws may not.
      *
      * @category composition
      */
@@ -323,7 +330,7 @@ export const makeComposition = <L extends CompositionLedger>(ledger: L) => {
      *
      * @remarks
      * The consequential one: a dropped `dustActions` yields a transaction that looks composed and
-     * is unfunded, so the slot is never left cleared by a failure here.
+     * is unfunded, so a rejected or discarded value never leaves the slot cleared.
      *
      * @category composition
      */
