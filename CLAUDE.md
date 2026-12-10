@@ -137,7 +137,8 @@ expensive block on one declaration has to be paid for by restraint elsewhere.
 ### Monorepo Structure (Turbo)
 - `turbo.json` defines task dependencies and caching strategy
 - Build tasks cache outputs in `dist/`, `build/`, `src/**/managed/`
-- Test tasks depend on prior `^build` (packages must build before testing)
+- Test tasks depend on prior `^build` (packages must build before testing) and on `build-test-contracts`, which
+  compiles `compact-js`'s test contracts into `test/contract/managed*/` and caches them
 - Parallel execution within task boundaries
 
 ### Effect Library Usage
@@ -314,8 +315,9 @@ anything points at it yet".
       script, as era 8's is; `Fixtures.test.ts` checks they agree with step 1 rather than trusting
       review to catch a mismatch.
    3. Add `build-compact-v10` (`node ../scripts/compact-if-stale.mjs compact-v10`) and chain it
-      into `compact-js`'s `build`, beside `build-compact-v8`. The fixtures are **not** committed —
-      `managed-v*/` is gitignored — so `build` is what produces them, in CI and locally alike.
+      into `compact-js`'s `build-test-contracts`, beside `build-compact-v8`, adding `managed-v10`
+      to the folders it clears first. The fixtures are **not** committed — `managed-v*/` is
+      gitignored — so that task is what produces them, in CI and locally alike.
       Prepend `yarn build-compact-v10` to `test-ledger-era-10` too, as era 8's script does.
    4. Give `vitest.era10.config.ts` the runtime alias — only if era 10 pairs with a line other than
       the bound one, which #60 decides.
@@ -343,6 +345,6 @@ anything points at it yet".
 
 - Test files live under `test/`, outside the build task's `src/**` inputs, so they don't invalidate build caching
 - Generated files in `managed/` and `managed-v*/` directories are gitignored, not checked in; the
-  `build-compact*` scripts regenerate them, which is why `build` runs before the era test legs
+  `build-test-contracts` task regenerates them, which is why every test task depends on it
 - Coverage excludes `test/**` (test files and helpers are not counted toward coverage)
 - New packages must follow the same structure and export pattern
