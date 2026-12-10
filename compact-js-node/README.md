@@ -53,3 +53,8 @@ that already belongs to an era, so the two must match.
 Resolution failures are deliberately distinguished. An address with nothing on disk resolves to `undefined`, which the
 runtime reports as an unresolved call; a module that *is* there but cannot be loaded — a symlink whose target was
 removed, say — fails the load instead, naming the path.
+
+**📖 [Cross-contract calls][ccc]** — directory layout, threading state across a call tree, and the
+corresponding CLI options.
+
+[ccc]: https://github.com/midnightntwrk/compact-js/blob/main/docs/guides/cross-contract-calls.md
