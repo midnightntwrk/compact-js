@@ -205,17 +205,27 @@ exists. Getting started now documents composing the exported commands into a ten
 what the package is designed for and what the repo's own entry point does. Whether a `bin` *should*
 ship is a product question, not a documentation one — see §7.
 
-### Phase 3 — Restructure and deepen
+### Phase 3 — Restructure and deepen ✅ done
 
-- Split the CLI reference into `docs/cli/` per §2 and reduce `compact-js-command/README.md` to a
-  pointer.
-- Promote the era and dual-era content out of `compact-js/README.md` into `docs/guides/`. It is
-  excellent and badly placed — a package README is the wrong home for the most conceptually
-  demanding material the project has.
-- Write `docs/guides/errors.md`. The typed error surface is a real asset of the Effect design and
-  is currently discoverable only by reading source.
-- Write `docs/guides/cross-contract-calls.md`, including the symlink trap, which is a footnote today
+- ✅ Split the CLI reference into `docs/cli/` (`index`, `deploy`, `circuit`, `maintain`,
+  `arguments`) and reduced `compact-js-command/README.md` to an overview plus links.
+- ✅ Promoted the era and dual-era content out of `compact-js/README.md` into
+  `docs/guides/eras.md` and `docs/guides/dual-era.md`. It is excellent and badly placed — a package
+  README is the wrong home for the most conceptually demanding material the project has.
+- ✅ Wrote `docs/guides/errors.md`. The typed error surface is a real asset of the Effect design and
+  was discoverable only by reading source.
+- ✅ Wrote `docs/guides/cross-contract-calls.md`, including the symlink trap, which was a footnote
   and costs an afternoon when hit.
+- ✅ Also promoted contract events to `docs/guides/contract-events.md`, completing the §2 tree.
+
+The READMEs were reduced to overviews rather than bare pointers: they are what npm renders on each
+package page, so a pointer-only README would make the published page useless. Each keeps an intro,
+the constraints a reader must not miss, and links into the tree.
+
+**The symlink rule is the reverse of the dual-era rule**, which neither page said when they lived
+apart. A modules directory wants symlinks, so a callee keeps resolving its runtime from the project;
+an era resolution scope wants copies, because a symlink resolves from the original location and
+defeats the scope. Each guide now names the other.
 
 ### Phase 4 — Generated reference
 
