@@ -496,6 +496,4 @@ jobs:
         env:
           DIST_TAG: ${{ inputs.dist-tag }}
           NPM_CONFIG_PROVENANCE: 'true'
-          # First publish only: npm needs a package to exist before a Trusted Publisher can be added. Remove after.
-          NODE_AUTH_TOKEN: ${{ secrets.MIDNIGHTCI_NPMJS_TOKEN }}
         run: yarn changeset publish --tag "$DIST_TAG" --no-git-tag
