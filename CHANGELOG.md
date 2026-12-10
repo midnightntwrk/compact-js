@@ -1,3 +1,19 @@
+# Changelog (frozen)
+
+> [!IMPORTANT]
+> **This file is frozen history from the pre-Changesets release flow and stops at `2.5.5-rc.1`.**
+> It is not updated and does not describe any current release.
+>
+> Each package keeps its own changelog, written by `changeset version`:
+>
+> - [`compact-js/CHANGELOG.md`](compact-js/CHANGELOG.md)
+> - [`compact-js-node/CHANGELOG.md`](compact-js-node/CHANGELOG.md)
+> - [`compact-js-command/CHANGELOG.md`](compact-js-command/CHANGELOG.md)
+>
+> See [`docs/releasing.md`](docs/releasing.md) for how releases are cut.
+
+---
+
 ## 2.5.5-rc.1 (2026-06-19)
 
 ### Features
