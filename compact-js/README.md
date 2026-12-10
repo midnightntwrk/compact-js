@@ -48,10 +48,12 @@ The bound era is inspectable at run time via `Ledger.era`, from any entry.
 | --- | --- | --- | --- |
 | `.` / `./effect` | the build's bound era (ledger 9 today) | 0.22 | Full |
 | `/v9` / `/v9/effect` | ledger 9 | 0.22 | Full |
-| `/v8` / `/v8/effect` | ledger 8 | 0.16 | `Ledger` and `CompactRuntime` seams only |
+| `/v8` / `/v8/effect` | ledger 8 | 0.16 | Full, less contract events |
 
 `/v8/effect` binds ledger 8 directly rather than following the package's bound era, so the two
-era facades can be live in one process.
+era facades can be live in one process. Its `ContractExecutable` is `internal/executable.ts` applied
+to the ledger 8 pair, so `deploy`, `circuit` and the maintenance operations all speak ledger 8 and
+runtime 0.16, down to the types they return.
 
 > [!NOTE]
 > `/v9` and the unsuffixed entries still resolve the package's *bound* era. They agree today
@@ -107,16 +109,13 @@ onchain-runtime-v3's `log` payload carries no emitting-contract address or versi
 accumulates them, and there is no `crossContractCall` at all. `createExecutionContext` *rejects* a
 cross-contract state provider rather than ignoring it.
 
-**Scope-pinned rather than entry-pinned.** `ContractExecutable`, `CompiledContract` and the
-configuration services are not exported from `/v8/effect`. They resolve the `Ledger` and
-`CompactRuntime` facades by module path, so they follow the package's bound era, and exporting them
-under `/v8` would hand back ledger-9-bound objects from a path named v8.
-
-This is deliberate rather than a gap. Executing a ledger 8 contract already requires a ledger 8
-resolution scope — see the section above, it is forced by the generated artifact — and inside that
-scope compact-js is pinned to ledger 8 too, so the executable is era-correct with no extra
-machinery. `/v8/effect` covers what is useful *without* a dedicated scope: decoding and converting
-ledger 8 state alongside ledger 9, in one process, which is what cross-era history reads need.
+**Resolution-pinned rather than entry-pinned.** Everything else is exported from `/v8/effect` —
+`CompiledContract`, `Contract`, the ZK-configuration services, and a `ContractExecutable` bound to
+the ledger 8 pair. What the entry *cannot* do is make a compiled artifact resolve its own
+`@midnight-ntwrk/compact-runtime`: the generated code imports that bare specifier and asserts
+`checkRuntimeVersion('0.16.0')` on load, which no entry point can influence. So importing
+`/v8/effect` is necessary for a ledger 8 executable and not sufficient — the artifacts still need a
+ledger 8 resolution scope, per the section above.
 
 Ledger 8 execution itself is verified: the suite compiles `counter.compact` with compactc 0.31.1 and
 runs a circuit on the 0.16 line.
