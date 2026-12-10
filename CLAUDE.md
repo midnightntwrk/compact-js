@@ -249,6 +249,15 @@ options that depend on it.
 
 To add a new era (e.g. ledger 10 paired with runtime 0.23):
 
+**Where era 10 is.** Steps 1, 2 and the ledger half of 4 are done, and step 8 is scaffolded and
+dormant (its own note below). Everything else waits on upstream: era 10 pairs with
+onchain-runtime-v5 — ledger 10 round-trips `ContractState` with it and rejects 0.22's
+`contract-state[v8]` header — and no compact-runtime over v5 is published, so `'0.23'` in
+`EraPairing` is a placeholder for a line that does not exist yet. Until it does there is no runtime
+binding to pass `makeConversions`, so steps 3, 5, 6, 9 and 10 cannot start. `internal/ledger/v10.ts`
+is finished and conformance-checked regardless, which is the point of step 4's "whether or not
+anything points at it yet".
+
 1. Extend the `LedgerMajor` and `RuntimeLine` unions in `internal/era.ts`.
 2. Create `internal/ledger/v10.ts` mirroring `v9.ts`: the curated re-export list, its own
    `CONTRACT_OPERATION_VERSION`, its own `CONTRACT_OPERATION_VERSIONS` (every version the era can
@@ -295,6 +304,24 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
 8. Per-era fixtures: add a `compact-v10-*` script pinned to that era's compactc, extend
    `test/era8/Fixtures.test.ts`'s equivalent for the new era, and add a vitest project whose alias
    points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
+
+   Era 10's half of this is already scaffolded and **dormant**, so shipping it is editing rather
+   than building:
+
+   1. Set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`.
+   2. Replace the placeholder `compact-v10` script in `compact-js/package.json` with the real
+      `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`. The version is repeated per
+      script, as era 8's is; `Fixtures.test.ts` checks they agree with step 1 rather than trusting
+      review to catch a mismatch.
+   3. Add `build-compact-v10` (`node ../scripts/compact-if-stale.mjs compact-v10`) and chain it
+      into `compact-js`'s `build`, beside `build-compact-v8`. The fixtures are **not** committed —
+      `managed-v*/` is gitignored — so `build` is what produces them, in CI and locally alike.
+      Prepend `yarn build-compact-v10` to `test-ledger-era-10` too, as era 8's script does.
+   4. Give `vitest.era10.config.ts` the runtime alias — only if era 10 pairs with a line other than
+      the bound one, which #60 decides.
+
+   `test/era10/Fixtures.test.ts` carries a coherence check that always runs, so the era cannot be
+   half-enabled: fixtures without a pinned version, or a pinned version without fixtures, both fail.
 9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four
    `makeHandler` factories applied to `/v10/effect`'s two facades, plus that era's
    `EraCapabilities`), list `10` in `internal/era/eras.ts`, and add the entry to `registry.ts` —
@@ -305,7 +332,8 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
     `.github/workflows/ci.yaml`, driven by a `test-ledger-era-<N>` script in each package
     that has one (and a matching `turbo.json` task). Add `10` to that matrix and the scripts it
     calls; the aggregate `yarn test` is just the era scripts in sequence, so it follows
-    automatically. A package with no surface for the era simply omits the script — turbo skips it,
+    automatically. Era 10's leg, task and script already exist: the matrix entry is present but
+    `exclude:`d, so switching the era on is deleting that `exclude:` rather than adding a leg. A package with no surface for the era simply omits the script — turbo skips it,
     which is how `compact-js-node` currently sits out era 8.
 11. Move `DEFAULT_LEDGER_ERA` (`internal/era/eras.ts`) only if step 7 moved the bound era — it is
     deliberately the era an unsuffixed `contract.config.ts` gets, so changing it changes the meaning
@@ -314,6 +342,7 @@ To add a new era (e.g. ledger 10 paired with runtime 0.23):
 ## Notes for Contributors
 
 - Test files live under `test/`, outside the build task's `src/**` inputs, so they don't invalidate build caching
-- Generated files in `managed/` directories are checked in as build outputs
+- Generated files in `managed/` and `managed-v*/` directories are gitignored, not checked in; the
+  `build-compact*` scripts regenerate them, which is why `build` runs before the era test legs
 - Coverage excludes `test/**` (test files and helpers are not counted toward coverage)
 - New packages must follow the same structure and export pattern
