@@ -52,6 +52,7 @@
         "tstyche.json",
         "vitest.config.ts",
         "vitest.era8.config.ts",
+        "vitest.era10.config.ts",
         "tsconfig*.json",
         "package.json",
         "../scripts/run-all.mjs",
@@ -82,6 +83,19 @@
         "src/**/*.ts",
         "test/**/*.ts",
         "vitest.era8.config.ts",
+        "tsconfig*.json",
+        "package.json",
+        "../scripts/compact-if-stale.mjs"
+      ],
+      "outputs": ["reports/**", "logs/**"]
+    },
+    "test-ledger-era-10": {
+      "outputLogs": "new-only",
+      "dependsOn": ["^build", "build-test-contracts", "^build-test-contracts"],
+      "inputs": [
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "vitest.era10.config.ts",
         "tsconfig*.json",
         "package.json",
         "../scripts/compact-if-stale.mjs"
