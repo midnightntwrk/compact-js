@@ -84,11 +84,23 @@ const v9Carriers = (): readonly Carrier[] => {
       foreign: () => L.transactionFromParts(NETWORK_ID, undefined, foreignOffer)
     },
     {
-      name: 'transactionFromPartsRandomized',
+      name: 'transactionFromPartsRandomized (intent)',
       member: 'Transaction.fromPartsRandomized',
       own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, L.Intent.new(TTL)),
       foreign: () =>
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV8.Intent.new(TTL) as never)
+    },
+    {
+      name: 'transactionFromPartsRandomized (guaranteed offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (fallible offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, foreignOffer)
     },
     {
       name: 'setTransactionGuaranteedOffer',
@@ -166,11 +178,23 @@ const v8Carriers = (): readonly Carrier[] => {
       foreign: () => L.transactionFromParts(NETWORK_ID, undefined, foreignOffer)
     },
     {
-      name: 'transactionFromPartsRandomized',
+      name: 'transactionFromPartsRandomized (intent)',
       member: 'Transaction.fromPartsRandomized',
       own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, L.Intent.new(TTL)),
       foreign: () =>
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV9.Intent.new(TTL) as never)
+    },
+    {
+      name: 'transactionFromPartsRandomized (guaranteed offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (fallible offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, foreignOffer)
     },
     {
       name: 'setTransactionGuaranteedOffer',
