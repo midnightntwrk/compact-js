@@ -17,6 +17,8 @@ import type { Contract } from './Contract.js';
 
 /**
  * Witness configuration.
+ *
+ * @category model
  */
 export type Witnesses<in C extends Contract.Any, W = Contract.Witnesses<C>> = {
   /**
@@ -27,6 +29,8 @@ export type Witnesses<in C extends Contract.Any, W = Contract.Witnesses<C>> = {
 
 /**
  * Compiled asset path configuration.
+ *
+ * @category model
  */
 export type CompiledAssetsPath = {
   /**

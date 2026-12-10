@@ -118,9 +118,34 @@ Make the code explanatory first, and reach for a comment only for what a name ca
 
 This is a budget, not a ban — one dense declaration may still deserve a real `@remarks` block, and
 every exported declaration in a package's public API still carries a TSDoc block with a `@category`
-tag (`constructors`, `combinators`, `models`, `era`, …), which is what groups it in the generated
-documentation. It is the **prose-to-code ratio across the change** that has to land near 30%, so an
-expensive block on one declaration has to be paid for by restraint elsewhere.
+tag, which is what groups it in the generated documentation. It is the **prose-to-code ratio across
+the change** that has to land near 30%, so an expensive block on one declaration has to be paid for
+by restraint elsewhere.
+
+### The `@category` set
+
+`@category` is a **closed set**. It is what sections the generated API reference, so an invented
+value does not fail anything — it silently creates a one-item section, which is how `models` (one
+use) came to sit beside `model` (twenty-three).
+
+| Category | For |
+| --- | --- |
+| `constructors` | Functions building a value of the module's type |
+| `combinators` | Functions transforming such a value, usually in a `pipe` |
+| `accessors` | Functions reading a value out of one |
+| `conversions` | Converting between representations — encode, decode, era conversions |
+| `composition` | The ledger composition surface: intents, transactions, offers |
+| `execution` | Running a constructor or a circuit |
+| `commands` | The CLI commands |
+| `services` | Effect `Context` tags |
+| `layers` | Effect `Layer`s providing those services |
+| `guards` | Type guards and validators |
+| `errors` | Error types and their constructors |
+| `model` | Types and interfaces describing data — **singular** |
+| `era` | Era descriptors and era-varying bindings |
+
+Adding a category means adding it here *and* to `categoryOrder` in `typedoc.json`. Prefer an
+existing one: a category with a single member is usually a naming disagreement, not a new concept.
 
 ### Formatting
 - Prettier (via eslint-plugin-prettier)

@@ -27,6 +27,8 @@ import { hasProperty } from 'effect/Predicate';
  *
  * Nothing in the SDK reads it: it exists to be attached to a report. A consumer that wants to
  * inspect it narrows through the era entry it built the executable from.
+ *
+ * @category model
  */
 export type ContractState = unknown;
 

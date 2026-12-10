@@ -31,6 +31,8 @@
  * `LedgerEra.test.ts` pins both that equivalence and the split itself. When the bound era
  * advances past a level, drop the corresponding line here — do not re-add modules individually,
  * or the levels stop describing the eras.
+ *
+ * @module @midnightntwrk/compact-js/effect
  */
 export * from './internal/contractEventsSurface.js';
 export * from './internal/eraNeutralSurface.js';

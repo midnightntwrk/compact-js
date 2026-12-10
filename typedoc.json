@@ -1,0 +1,51 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "plugin": ["typedoc-plugin-markdown"],
+  "entryPoints": [
+    "compact-js/src/effect/index.ts",
+    "compact-js-node/src/effect/index.ts",
+    "compact-js-command/src/effect/index.ts"
+  ],
+  "tsconfig": "tsconfig.docs.json",
+  "out": "docs/api",
+  "readme": "docs/api-intro.md",
+  "githubPages": false,
+  "sourceLinkTemplate": "https://github.com/midnightntwrk/compact-js/blob/main/{path}#L{line}",
+  "externalSymbolLinkMappings": {
+    "effect": { "*": "https://effect.website/docs" },
+    "@midnightntwrk/platform-js": { "*": "https://github.com/midnightntwrk/platform-js" },
+    "@midnightntwrk/ledger-v9": { "*": "https://www.npmjs.com/package/@midnightntwrk/ledger-v9" },
+    "@midnightntwrk/onchain-runtime-v4": { "*": "https://www.npmjs.com/package/@midnightntwrk/onchain-runtime-v4" },
+    "@midnightntwrk/compact-js": { "*": "https://github.com/midnightntwrk/compact-js" },
+    "@midnightntwrk/compact-js-command": { "*": "https://github.com/midnightntwrk/compact-js" }
+  },
+  "hideGenerator": true,
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "categorizeByGroup": false,
+  "categoryOrder": [
+    "constructors",
+    "combinators",
+    "accessors",
+    "conversions",
+    "composition",
+    "execution",
+    "commands",
+    "services",
+    "layers",
+    "guards",
+    "errors",
+    "model",
+    "era",
+    "*"
+  ],
+  "sort": ["alphabetical"],
+  "outputFileStrategy": "modules",
+  "entryFileName": "index",
+  "mergeReadme": false,
+  "useCodeBlocks": true,
+  "expandObjects": false,
+  "parametersFormat": "table",
+  "enumMembersFormat": "table",
+  "typeDeclarationFormat": "list"
+}

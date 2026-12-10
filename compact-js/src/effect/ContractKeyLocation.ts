@@ -41,6 +41,8 @@ import { bytesToHex } from '@noble/hashes/utils.js';
  *
  * The `midnight/` prefix is reserved for protocol builtins (e.g. `midnight/zswap/spend`) and is
  * never produced or parsed by this codec.
+ *
+ * @category model
  */
 export interface ContractKeyLocation {
   /** The hex-encoded address of the contract being called. */
@@ -61,6 +63,8 @@ const LOCATION_PATTERN = /^contract:([0-9a-fA-F]{64})\/([A-Za-z0-9_]+)\?vk=([0-9
  * Computes the lowercase hex SHA-256 digest of a raw verifier key.
  *
  * @param verifierKey The raw verifier key bytes, exactly as deployed in the contract's operation.
+ *
+ * @category conversions
  */
 export const hashVerifierKey = (verifierKey: Uint8Array): string => bytesToHex(sha256(verifierKey));
 
@@ -69,6 +73,8 @@ export const hashVerifierKey = (verifierKey: Uint8Array): string => bytesToHex(s
  *
  * @throws Error If any component fails validation; an invalid component can never be a key
  * location, and silently encoding one would produce a location no prover can resolve.
+ *
+ * @category conversions
  */
 export const encodeContractKeyLocation = (location: ContractKeyLocation): string => {
   if (!CONTRACT_ADDRESS_PATTERN.test(location.contractAddress)) {
@@ -94,6 +100,8 @@ export const encodeContractKeyLocation = (location: ContractKeyLocation): string
  * grammar (e.g. a bare circuit name, or a `midnight/` protocol builtin). Parsing is strict:
  * a string that begins with `contract:` but deviates from the grammar is rejected rather than
  * repaired, so that assembler and prover can never disagree about a location's meaning.
+ *
+ * @category conversions
  */
 export const parseContractKeyLocation = (keyLocation: string): ContractKeyLocation | undefined => {
   const match = LOCATION_PATTERN.exec(keyLocation);

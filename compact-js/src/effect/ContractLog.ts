@@ -211,6 +211,7 @@ export interface PayloadMap {
 export interface ContractEventBase<E extends LogEvent = LogEvent> {
   /** The wire-format version (`1` for Phase 1). */
   readonly version: number;
+
   /**
    * The address of the contract that emitted the event. Always a validated
    * {@link ContractAddress.ContractAddress} on a {@link DecodedEvent}; on a {@link DegradedEvent}
@@ -401,7 +402,7 @@ const decodePayload = (eventType: LogEventType, raw: Uint8Array): PayloadMap[Log
  * @param raw The raw log event surfaced on a circuit result.
  * @returns The decoded, typed event.
  *
- * @category decoding
+ * @category conversions
  */
 export const decode = <E extends LogEvent>(raw: E): ContractEvent<E> => {
   // Construct the emitting address with the brand's *safe* variant: a malformed envelope address
@@ -436,7 +437,7 @@ export const decode = <E extends LogEvent>(raw: E): ContractEvent<E> => {
  * @param events The raw log events to decode.
  * @returns The decoded, typed events, in input order.
  *
- * @category decoding
+ * @category conversions
  */
 export const decodeAll = <E extends LogEvent>(events: readonly E[]): ContractEvent<E>[] => events.map(decode);
 
@@ -455,7 +456,7 @@ export const decodeAll = <E extends LogEvent>(events: readonly E[]): ContractEve
  * @param event The decoded event.
  * @returns A map of indexable field name to its raw bytes; empty when the type indexes nothing.
  *
- * @category indexing
+ * @category conversions
  */
 export const indexedFields = (event: ContractEvent): Record<string, Uint8Array> => {
   if (event.degraded) return {};

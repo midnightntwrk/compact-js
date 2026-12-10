@@ -23,6 +23,8 @@ type TypeId = typeof TypeId;
 
 /**
  * Describes a type of ZK asset.
+ *
+ * @category model
  */
 export type AssetType = 'verifier-key' | 'ZKIR' | 'prover-key';
 

@@ -36,6 +36,8 @@ const CONTRACT_ADDRESS = /^[0-9A-Fa-f]{64}$/;
  * The part of an era's `CompactRuntime` this provider is typed from, which `/v9/effect`'s satisfies as
  * well as the bound one. A module provider joins a state provider in one circuit context, therefore
  * it is told its era as `FileSystemContractStateProvider` is told its ledger.
+ *
+ * @category model
  */
 export interface ProviderRuntime {
   readonly line: string;
@@ -45,6 +47,8 @@ export interface ProviderRuntime {
 /**
  * The module `R`'s cross-contract calls resolve to, as the executable reads it. On a line without
  * them it is `unknown`, which no circuit context accepts.
+ *
+ * @category model
  */
 export type ModuleOf<R extends ProviderRuntime> = Parameters<R['createExecutionContext']>[0] extends {
   readonly moduleProvider?: infer P;
@@ -54,7 +58,11 @@ export type ModuleOf<R extends ProviderRuntime> = Parameters<R['createExecutionC
     : never
   : never;
 
-/** Options for {@link make}. */
+/**
+ * Options for {@link make}.
+ *
+ * @category model
+ */
 export interface Options<R extends ProviderRuntime> {
   /** Maps a contract address to its module's path within the base folder. Defaults to `compactc`'s layout. */
   readonly modulePathForAddress?: (address: string) => string;

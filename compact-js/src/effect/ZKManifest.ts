@@ -19,7 +19,11 @@ import * as Schema from 'effect/Schema';
 
 import * as ZKManifestError from './ZKManifestError.js';
 
-/** The only manifest format version this parser understands. */
+/**
+ * The only manifest format version this parser understands.
+ *
+ * @category model
+ */
 export const SUPPORTED_MANIFEST_VERSION = '1';
 
 /** Reserved top-level keys carrying manifest metadata; every other top-level key is a directory. */
@@ -28,7 +32,11 @@ const COMPILER_VERSION_KEY = 'compiler-version';
 const LANGUAGE_VERSION_KEY = 'language-version';
 const RUNTIME_VERSION_KEY = 'runtime-version';
 
-/** Integrity metadata for a single generated file. */
+/**
+ * Integrity metadata for a single generated file.
+ *
+ * @category model
+ */
 export interface ZKManifestFile {
   /** The size of the file, in bytes. */
   readonly size: number;
@@ -44,7 +52,7 @@ export interface ZKManifestFile {
  * `compiler`); this parsed form flattens them into {@link files}, keyed by their POSIX relative
  * path (e.g. `"keys/clear.verifier"`) so lookups line up with the paths assets are read from.
  *
- * @category models
+ * @category model
  */
 export interface ZKManifest {
   /** The manifest format version — always {@link SUPPORTED_MANIFEST_VERSION} for a successful parse. */

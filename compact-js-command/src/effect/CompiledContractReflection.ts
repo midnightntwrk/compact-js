@@ -30,6 +30,11 @@ export class CompiledContractReflection extends Context.Tag('compact-js-command/
   CompiledContractReflection.Service
 >() {}
 
+/**
+ * Types describing reflection over a compiled contract's generated TypeScript declarations.
+ *
+ * @category model
+ */
 export declare namespace CompiledContractReflection {
   /**
    * Provides utilities for inspecting a compiled Compact contract.

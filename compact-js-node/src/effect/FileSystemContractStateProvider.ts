@@ -43,6 +43,8 @@ import { Cause, Effect, Exit } from 'effect';
  * type-check at all. With `L` inferred, the two calls are checked against each other: a facade
  * whose `toRuntimeContractState` does not accept what its own `contractStateFromBytes` produces is
  * rejected here rather than inside WASM.
+ *
+ * @category model
  */
 export interface ProviderLedger<S, L = unknown> {
   readonly era: { readonly ledger: number };
@@ -50,13 +52,18 @@ export interface ProviderLedger<S, L = unknown> {
   readonly toRuntimeContractState: (contractState: L) => Effect.Effect<S, ContractRuntimeError.ContractRuntimeError>;
 }
 
-/** Options for {@link make}. */
+/**
+ * Options for {@link make}.
+ *
+ * @category model
+ */
 export interface Options<S, L = unknown> {
   /**
    * Maps a contract address to its file name within the base folder. Defaults to the address
    * itself; override this if the on-disk naming differs from the address string the runtime uses.
    */
   readonly fileNameForAddress?: (address: string) => string;
+
   /**
    * The era whose conversions decode the files. Defaults to the era this build binds.
    */
@@ -64,7 +71,7 @@ export interface Options<S, L = unknown> {
 }
 
 /**
- * A {@link ContractStateProvider} that resolves contract states lazily from the file system.
+ * A `ContractStateProvider` that resolves contract states lazily from the file system.
  *
  * Each contract's state is read from `<baseFolderPath>/<address>`, serialized in the same
  * ledger format the `circuit` command consumes for its `--input` option (and that the
@@ -82,7 +89,7 @@ export interface Options<S, L = unknown> {
  * @param options Optional file naming and the era whose conversions decode the files; see
  * {@link Options}. A bare function is also accepted for `options`, which is the pre-era
  * `fileNameForAddress` argument.
- * @returns A {@link ContractStateProvider} backed by `baseFolderPath`.
+ * @returns A `ContractStateProvider` backed by `baseFolderPath`.
  *
  * @category constructors
  */

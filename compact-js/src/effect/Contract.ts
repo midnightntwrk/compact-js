@@ -31,6 +31,8 @@ import { Brand } from 'effect';
  * compact-runtime 0.16 and 0.22 declare this identically (`ContractAddress` is `string` on both
  * onchain-runtime majors), so naming the shape costs no precision and keeps this module off the
  * seam — see the note on {@link Contract}.
+ *
+ * @category model
  */
 export interface WitnessContext<L, PS> {
   readonly ledger: L;
@@ -54,6 +56,8 @@ export interface WitnessContext<L, PS> {
  * type — the executable builds one through its era's `createExecutionContext` and hands it straight
  * back to the circuit — so the looseness is confined to the description of a value this package
  * only ever passes through.
+ *
+ * @category model
  */
 export type CircuitContext = any;
 
@@ -66,6 +70,8 @@ export type CircuitContext = any;
  * {@link Contract.CircuitReturnType} work on either era. The rest of the era's results object
  * (0.16's `proofData`, both lines' `context` and `gasCost`) is intentionally not described here —
  * it is read by the era's `readExecution`, which is typed against the binding that produced it.
+ *
+ * @category model
  */
 export interface CircuitResults<U> {
   readonly result: U;
@@ -78,6 +84,8 @@ export interface CircuitResults<U> {
  * `currentPrivateState` is named because it is the only anchor that keeps `PS` inferable from a
  * contract with no witnesses; the contract state and Zswap local state it sits beside are era
  * types, so they are left to the executable's binding.
+ *
+ * @category model
  */
 export interface ConstructorResult<PS> {
   readonly currentPrivateState: PS;
@@ -99,22 +107,80 @@ export interface ConstructorResult<PS> {
  * `never` and `CompiledContract.make` was uncallable — even after the era-varying *types* were
  * removed. Reading a result through the union costs nothing: everything in compact-js that calls a
  * circuit or the constructor already `await`s it, and `await` on a non-promise is the value.
+ *
+ * @category model
  */
 export type Awaitable<A> = A | Promise<A>;
 
+/**
+ * A contract's implementation of a declared witness: receives the witness context and returns the
+ * new private state alongside the value the circuit sees.
+ *
+ * @category model
+ */
 export type Witness<PS, U = any> = (context: WitnessContext<U, PS>, ...args: any[]) => [PS, U];
+
+/**
+ * A contract's witness implementations, keyed by witness name.
+ *
+ * @category model
+ */
 export type Witnesses<PS> = Record<string, Witness<PS>>;
 
+/**
+ * A circuit on a contract, as `compactc` generates it.
+ *
+ * @category model
+ */
 export type Circuit<U = any> = (context: CircuitContext, ...args: any[]) => Awaitable<CircuitResults<U>>;
+
+/**
+ * A contract's circuits, keyed by circuit name.
+ *
+ * @category model
+ */
 export type Circuits = Record<string, Circuit>;
 
+/**
+ * A circuit that carries a proof.
+ *
+ * @category model
+ */
 export type ProvableCircuit<U = any> = (context: CircuitContext, ...args: any[]) => Awaitable<CircuitResults<U>>;
+
+/**
+ * A contract's provable circuits, keyed by circuit name.
+ *
+ * @category model
+ */
 export type ProvableCircuits = Record<string, ProvableCircuit>;
 
+/**
+ * A circuit's verifying key, as deployed in the contract's operation.
+ *
+ * @category model
+ */
 export type VerifierKey = Uint8Array & Brand.Brand<'VerifierKey'>;
+
+/**
+ * Brands raw bytes as a {@link VerifierKey}.
+ *
+ * @category constructors
+ */
 export const VerifierKey = Brand.nominal<VerifierKey>();
 
+/**
+ * A circuit's ZK intermediate representation.
+ *
+ * @category model
+ */
 export type ZKIR = Uint8Array & Brand.Brand<'ZKIR'>;
+
+/**
+ * Brands raw bytes as {@link ZKIR}.
+ *
+ * @category constructors
+ */
 export const ZKIR = Brand.nominal<ZKIR>();
 
 /**
@@ -122,6 +188,8 @@ export const ZKIR = Brand.nominal<ZKIR>();
  * because {@link Contract.CircuitParameters} and {@link Contract.CircuitReturnType} index by it —
  * left open, a mistyped name is well-formed here and fails only downstream. The brand tag omits
  * `C`: it marks circuit ids, not which contract they came from.
+ *
+ * @category model
  */
 export type ProvableCircuitId<
   C extends Contract.Any = Contract.Any,
@@ -138,6 +206,8 @@ const ProvableCircuitId_ = Brand.nominal<ProvableCircuitId>();
  * declares, which rejects arguments no circuit takes but still accepts one circuit's for another.
  * Naming both narrows to the one literal. Naming neither — what the CLI does, from a `string`
  * variable — leaves `C` at `Contract.Any` and brands the id over `string`.
+ *
+ * @category constructors
  */
 export const ProvableCircuitId = <
   C extends Contract.Any,
@@ -165,6 +235,8 @@ export const ProvableCircuitId = <
  * named one line's `CircuitContext` could only ever agree with contracts compiled for that line
  * (midnight-sdk#387/#388). `test/typetests/effect/Contract.tst.ts` pins both eras against this
  * type.
+ *
+ * @category model
  */
 export interface Contract<PS, W extends Witnesses<PS> = Witnesses<PS>> {
   witnesses: W;
@@ -187,6 +259,11 @@ export interface Contract<PS, W extends Witnesses<PS> = Witnesses<PS>> {
  */
 type CircuitKey<K> = Brand.Brand.Unbranded<K>;
 
+/**
+ * Type-level helpers for reading a {@link Contract}'s circuits, parameters and private state.
+ *
+ * @category model
+ */
 export declare namespace Contract {
   export type Any = Contract<any>;
 
@@ -209,5 +286,10 @@ export declare namespace Contract {
     Awaited<ReturnType<C['provableCircuits'][CircuitKey<K>]>> extends CircuitResults<infer U> ? U : never;
 }
 
+/**
+ * Lists the ids of every provable circuit on a contract.
+ *
+ * @category accessors
+ */
 export const getProvableCircuitIds: <C extends Contract.Any>(contract: C) => ProvableCircuitId<C>[] = (contract) =>
   Object.keys(contract.provableCircuits).map(ProvableCircuitId);

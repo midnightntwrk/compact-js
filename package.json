@@ -38,6 +38,8 @@
     "check-packaging": "node scripts/check-packaging.mjs",
     "package": "turbo run package",
     "lint": "eslint",
+    "docs": "typedoc",
+    "docs:check": "node scripts/check-api-docs.mjs",
     "changeset": "changeset",
     "release:prepare": "changeset version && yarn install --mode=update-lockfile"
   },
@@ -80,6 +82,8 @@
     "shx": "^0.4.0",
     "tstyche": "^7.2.5",
     "turbo": "^2.10.10",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.0",
     "vitest": "^4.1.12"
