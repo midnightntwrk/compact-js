@@ -47,7 +47,7 @@ const decodeLogEvents = Schema.decodeUnknown(Schema.Array(LogEventSchema), { err
  * {@link ContractEventValidationError.ContractEventValidationError} if `events` is not a valid
  * array of log events.
  *
- * @category validation
+ * @category guards
  */
 export const validateEvents = (
   events: unknown

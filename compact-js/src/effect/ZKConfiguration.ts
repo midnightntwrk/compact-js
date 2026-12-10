@@ -29,6 +29,11 @@ export class ZKConfiguration extends Context.Tag('compact-js/ZKConfiguration')<
   ZKConfiguration.Service
 >() {}
 
+/**
+ * Types describing the {@link ZKConfiguration} service.
+ *
+ * @category model
+ */
 export declare namespace ZKConfiguration {
   /**
    * Provides utilities for working with the ZK assets of a compiled Compact contract.

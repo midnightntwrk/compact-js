@@ -28,6 +28,13 @@ import * as InternalMaintainContractCommand from './internal/maintainContractCom
 // and the only one that imports the registry, which is what keeps the era modules — they import the
 // command modules — out of a cycle with `internal/command.ts`.
 
+/**
+ * The `deploy` command: executes a contract constructor and writes an `Intent` describing the deployment.
+ *
+ * @category commands
+ *
+ * @module @midnightntwrk/compact-js-command/effect
+ */
 export const deployCommand = Command.make(
   'deploy',
   {
@@ -41,6 +48,11 @@ export const deployCommand = Command.make(
   )
 );
 
+/**
+ * The `circuit` command: executes a circuit and writes an `Intent` describing the call.
+ *
+ * @category commands
+ */
 export const circuitCommand = Command.make(
   'circuit',
   {
@@ -54,6 +66,11 @@ export const circuitCommand = Command.make(
     )
   );
 
+/**
+ * The `maintain` command and its `contract` and `circuit` subcommands, which write signed maintenance updates.
+ *
+ * @category commands
+ */
 export const maintainCommand = Command.make('maintain').pipe(
     Command.withDescription('Performs maintenance operations on deployed contract state and returns a MaintenanceUpdate intent for it.'),
     Command.withSubcommands([

@@ -33,6 +33,11 @@ export class ConfigCompiler extends Context.Tag('compact-js-command/ConfigCompil
   ConfigCompiler.Service
 >() {}
 
+/**
+ * Types describing a compiled contract configuration module.
+ *
+ * @category model
+ */
 export declare namespace ConfigCompiler {
   /**
    * Represents the _shape_ of an exported configuration module.

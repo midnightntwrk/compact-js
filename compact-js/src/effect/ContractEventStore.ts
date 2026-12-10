@@ -62,6 +62,7 @@ export type StoredEvent = ContractLog.ContractEvent & { readonly id: bigint };
  */
 export interface FieldPrefixFilter {
   readonly fieldName?: string;
+
   /**
    * A hex string (with or without a leading `0x`), matched case-insensitively as a prefix of the
    * field's bytes. Matching is nibble-granular: use an **even-length** prefix for byte-accurate
@@ -101,6 +102,11 @@ export class ContractEventStore extends Context.Tag('compact-js/ContractEventSto
   ContractEventStore.Service
 >() {}
 
+/**
+ * Types describing the {@link ContractEventStore} service.
+ *
+ * @category model
+ */
 export declare namespace ContractEventStore {
   /**
    * Provides an in-process store, query surface, and subscription feed for contract log events.
@@ -217,7 +223,11 @@ const matchesFieldPrefix = (event: StoredEvent, filter: FieldPrefixFilter): bool
   return candidates.some((bytes) => bytesHaveHexPrefix(bytes, prefix));
 };
 
-/** Determine whether a stored event satisfies every present criterion of a filter. */
+/**
+ * Determine whether a stored event satisfies every present criterion of a filter.
+ *
+ * @category guards
+ */
 export const matches = (event: StoredEvent, filter?: ContractEventFilter): boolean => {
   if (filter === undefined) return true;
   if (filter.contractAddress !== undefined && !sameAddress(event.address, filter.contractAddress)) return false;
@@ -235,7 +245,11 @@ interface StoreState {
   readonly events: readonly StoredEvent[];
 }
 
-/** Default `PubSub` capacity for the live subscription feed. */
+/**
+ * Default `PubSub` capacity for the live subscription feed.
+ *
+ * @category model
+ */
 export const DEFAULT_CAPACITY = 1024;
 
 /**

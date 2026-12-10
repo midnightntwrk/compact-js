@@ -41,12 +41,19 @@ type BoundRuntime = typeof CompactRuntime;
 const executable = Internal.makeExecutable(Ledger, CompactRuntime);
 
 /**
- * An executable form of a Compact compiled contract.
+ * An executable form of a Compact compiled contract, bound to one era pair.
+ *
+ * @category model
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface ContractExecutable<in out C extends Contract.Contract<PS>, PS, out E = never, out R = never>
   extends Internal.ContractExecutable<BoundLedger, BoundRuntime, C, PS, E, R> {}
 
+/**
+ * Types describing a {@link ContractExecutable}, including its error and context types.
+ *
+ * @category model
+ */
 export declare namespace ContractExecutable {
   /**
    * The services required as context for executing contracts.

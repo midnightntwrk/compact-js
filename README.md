@@ -82,6 +82,8 @@ cptexec circuit --input state.bin --input-ps counter.ps.json <address> increment
   [`circuit`](docs/cli/circuit.md), [`maintain`](docs/cli/maintain.md),
   [contract arguments](docs/cli/arguments.md).
 
+- [API reference](docs/api/) — generated from the source TSDoc. Run `yarn docs` to rebuild.
+
 **Guides**
 
 - [Eras](docs/guides/eras.md) — what an era decides, and why an invocation's is chosen twice.

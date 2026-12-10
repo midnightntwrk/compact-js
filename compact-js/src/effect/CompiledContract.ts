@@ -21,7 +21,18 @@ import type * as CompactContext from './CompactContext.js';
 import type { Contract } from './Contract.js';
 import * as CompactContextInternal from './internal/compactContext.js';
 
+/**
+ * The unique identifier for the {@link CompiledContract} type.
+ *
+ * @category model
+ */
 export const TypeId = Symbol.for('compact-js/CompiledContract');
+
+/**
+ * The type of {@link TypeId}.
+ *
+ * @category model
+ */
 export type TypeId = typeof TypeId;
 
 /**
@@ -33,7 +44,7 @@ export type TypeId = typeof TypeId;
  * with the compiled contract. A {@link CompiledContract} represents such a container within a hosting
  * TypeScript program. In order to make a contract executable, you should use the `ContractExecutable` module.
  *
- * @see {@link getContext} to retrieve the publicly visible properties associated with the compiled contract.
+ * @category model
  */
 export interface CompiledContract<in out C extends Contract<PS>, in out PS, out R = never>
   extends CompiledContract.Variance<C, PS, R>, Pipeable {
@@ -44,6 +55,11 @@ export interface CompiledContract<in out C extends Contract<PS>, in out PS, out 
   readonly [CompactContextInternal.TypeId]: Partial<CompactContextInternal.Context<C>>;
 }
 
+/**
+ * Type-level helpers describing a {@link CompiledContract}'s variance and required context.
+ *
+ * @category model
+ */
 export declare namespace CompiledContract {
   // Deliberately carries no internal-marker JSDoc tag. The public {@link CompiledContract}
   // interface *extends* this type, so under `stripInternal` the marker deleted it from the emitted
@@ -117,6 +133,7 @@ export const withWitnesses: {
   <C extends Contract<PS>, PS, R>(
     witnesses: R extends CompactContext.Witnesses<C, infer W> ? W : never
   ): (self: CompiledContract<C, PS, R>) => CompiledContract<C, PS, Exclude<R, CompactContext.Witnesses<C>>>;
+
   /**
    * @param self The {@link CompiledContract} that `witnesses` will be attached to.
    * @param witnesses An object implementing the witness functions required by the Compact compiled contract.
@@ -178,6 +195,7 @@ export const withCompiledFileAssets: {
   <C extends Contract<PS>, PS, R>(
     compiledAssetsPath: R extends CompactContext.CompiledAssetsPath ? string : never
   ): (self: CompiledContract<C, PS, R>) => CompiledContract<C, PS, Exclude<R, CompactContext.CompiledAssetsPath>>;
+
   /**
    * @param self The {@link CompiledContract} that `compiledAssetsPath` will be attached to.
    * @param compiledAssetsPath The file path.
@@ -207,6 +225,8 @@ export const withCompiledFileAssets: {
  *
  * @param self The {@link CompiledContract} from which the assets path should be retrieved.
  * @returns A string representing a path to the file assets configured for `self`.
+ *
+ * @category accessors
  */
 export const getCompiledAssetsPath: <C extends Contract<PS>, PS>(self: CompiledContract<C, PS>) => string =
   <C extends Contract<PS>, PS>(self: CompiledContract<C, PS>) => {

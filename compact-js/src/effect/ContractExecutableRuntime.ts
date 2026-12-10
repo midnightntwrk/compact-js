@@ -17,4 +17,9 @@ import { type Layer, ManagedRuntime } from 'effect';
 
 import { type ContractExecutable } from './ContractExecutable.js';
 
+/**
+ * Creates a `ManagedRuntime` providing the services a {@link ContractExecutable} requires.
+ *
+ * @category constructors
+ */
 export const make = <E>(layer: Layer.Layer<ContractExecutable.Context, E>) => ManagedRuntime.make(layer)
