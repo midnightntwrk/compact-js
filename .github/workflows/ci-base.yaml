@@ -114,8 +114,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
+      # `yarn lint` compiles the test contracts first, since the test files import them.
       - name: Run linter
         run: yarn lint
+        env:
+          GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
       - name: Run tests
         run: |

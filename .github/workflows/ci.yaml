@@ -99,8 +99,8 @@ jobs:
         run: yarn install
 
       # Needed by the era tests themselves, not just as a compile check: `EraIsolation.test.ts` and
-      # `EraLaziness.test.ts` assert over `build/esm`, and the per-era compiled fixtures are built
-      # by the `build-compact*` scripts this invokes.
+      # `EraLaziness.test.ts` assert over `build/esm`. The per-era compiled fixtures come from
+      # `build-test-contracts`, which the test step's tasks depend on.
       - name: Run build
         run: yarn build --cache-dir ./turbo
         env:
