@@ -23,8 +23,10 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     // `test/era8/**` needs `@midnight-ntwrk/compact-runtime` to resolve to the 0.16 line, which
     // only `vitest.era8.config.ts` aliases. Left in this project's `include` it would load a
-    // ledger-8 artifact against the 0.21 runtime and fail its `checkRuntimeVersion` on import.
-    exclude: ['node_modules', 'dist', 'test/era8/**'],
+    // ledger-8 artifact against the 0.22 runtime and fail its `checkRuntimeVersion` on import.
+    // `test/era10/**` is excluded for the other half of the same rule: each era reports through
+    // its own leg, so the ledger 9 run neither counts nor hides another era's result.
+    exclude: ['node_modules', 'dist', 'test/era8/**', 'test/era10/**'],
     coverage: {
       provider: 'v8',
       enabled: true,

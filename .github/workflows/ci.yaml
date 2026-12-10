@@ -52,11 +52,16 @@ jobs:
       contents: read
     timeout-minutes: 15
     strategy:
-      # Both eras always report, so a failure on one does not hide the other's state.
+      # Every era always reports, so a failure on one does not hide another's state.
       fail-fast: false
       matrix:
-        # Mirrors `compact-js-command/src/effect/internal/era/eras.ts`.
-        ledger-era: [8, 9]
+        # Mirrors `compact-js-command/src/effect/internal/era/eras.ts`, plus any era scaffolded
+        # ahead of shipping. Era 10 is listed but excluded — visible here rather than remembered
+        # elsewhere — until a compactc can build its fixtures (#62).
+        ledger-era: [8, 9, 10]
+        exclude:
+          # Drop with `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts` to switch era 10 on.
+          - ledger-era: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:

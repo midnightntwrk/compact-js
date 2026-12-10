@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import type { SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import type { CostModel as RuntimeCostModel } from '@midnight-ntwrk/compact-runtime';
 import { type CompactRuntime, type ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
 import type * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import type * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
@@ -51,6 +51,7 @@ import type {
   UnprovenTransaction as LedgerV9UnprovenTransaction,
   UnshieldedOffer as LedgerV9UnshieldedOffer
 } from '@midnightntwrk/ledger-v9';
+import type { SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 import type { Effect } from 'effect';
 import { describe, expect, it } from 'tstyche';
 
@@ -78,7 +79,14 @@ describe('Ledger facade type surface', () => {
         }
       | {
           readonly ledger: 9;
-          readonly runtime: '0.21';
+          readonly runtime: '0.22';
+          readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
+          readonly cmaSignatureKindsDescription: string;
+          readonly defaultCmaSignatureKind: SignatureKind;
+        }
+      | {
+          readonly ledger: 10;
+          readonly runtime: '0.23';
           readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
@@ -90,7 +98,7 @@ describe('Ledger facade type surface', () => {
     // `Era` is the union of per-major descriptors and `runtime` is an `EraPairing` lookup on the
     // major, so a binding cannot declare ledger 9 alongside another era's line. With two eras bound
     // the union is no longer a singleton, which is what makes the negative case below able to fail.
-    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.21'>();
+    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.22' | '0.23'>();
   });
 
   it('rejects a descriptor pairing a ledger major with another era\'s runtime line', () => {
@@ -109,7 +117,7 @@ describe('Ledger facade type surface', () => {
 
     expect<{
       readonly ledger: 8;
-      readonly runtime: '0.21';
+      readonly runtime: '0.22';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
       readonly defaultCmaSignatureKind: SignatureKind;
@@ -135,7 +143,7 @@ describe('Ledger facade type surface', () => {
   it('exposes the paired compact-runtime line as a literal too', () => {
     // Same reason as the era major above: the pairing is a compile-time fact, so a binding that
     // declares a line with no corresponding runtime binding fails the build.
-    expect(Ledger.era.runtime).type.toBe<'0.21'>();
+    expect(Ledger.era.runtime).type.toBe<'0.22'>();
   });
 
   it('re-exports ledger type-only names as the ledger package\'s own types', () => {
@@ -165,8 +173,12 @@ describe('Ledger facade type surface', () => {
     expect(Ledger.makeVersionedVerifierKey).type.toBe<
       (verifierKey: Uint8Array) => Ledger.ContractOperationVersionedVerifierKey
     >();
-    // The set a removal sweeps, built per call so importing an era entry compiles no WASM.
+    // The versions the era can hold, built per call so importing an era entry compiles no WASM.
     expect(Ledger.contractOperationVersions).type.toBe<() => readonly Ledger.ContractOperationVersion[]>();
+    // Optional in the *return*: era-neutral code must handle a key this era cannot place.
+    expect(Ledger.contractOperationVersionOf).type.toBe<
+      (verifierKey: Uint8Array) => Ledger.ContractOperationVersion | undefined
+    >();
   });
 });
 
@@ -209,6 +221,46 @@ describe('conversion parameter types', () => {
     expect(Ledger.fromRuntimeContractState).type.toBeCallableWith({} as CompactRuntime.ContractState);
     expect(Ledger.fromRuntimeMaintenanceAuthority).type.toBeCallableWith(
       {} as CompactRuntime.ContractMaintenanceAuthority
+    );
+  });
+});
+
+describe('guarded transaction composition', () => {
+  const NETWORK_ID = 'undeployed';
+
+  it('holds the composition members in the same error channel as every other member', () => {
+    // What #66 asks for first: these were the only names on the facade that threw raw, and a throw
+    // evaluated in an `Effect.gen` body is a defect that escapes the caller's `catchAll`.
+    expect(Ledger.transactionFromParts(NETWORK_ID)).type.toBe<
+      Effect.Effect<Ledger.UnprovenTransaction, ContractRuntimeError.ContractRuntimeError>
+    >();
+    expect(Ledger.setIntentDustActions).type.toBeCallableWith(
+      {} as Ledger.UnprovenIntent,
+      {} as LedgerV9DustActions<LedgerV9SignatureEnabled, LedgerV9PreProof>
+    );
+  });
+
+  it('rejects another era\'s intent at the call site', () => {
+    // The era half of the hazard, which the compiler *can* see: upstream gives each marker a
+    // private `type_`. Dual instantiation of one era is the half it cannot, hence the run-time
+    // read-back in `internal/ledger/composition.ts`.
+    expect(Ledger.transactionFromParts).type.not.toBeCallableWith(
+      NETWORK_ID,
+      undefined,
+      undefined,
+      {} as LedgerV8UnprovenIntent
+    );
+  });
+
+  it('cannot reject compact-runtime\'s cost model, which is why that guard is a run-time one', () => {
+    // Asserted CALLABLE deliberately, and it is the whole argument of #66: both packages declare an
+    // identical `CostModel`, and `EraBranded` is an *optional* brand, so an unbranded value
+    // satisfies it. Do not "fix" this to `not.toBeCallableWith` by making the brand required — that
+    // rejects the ledger's own cost model too, and still misses `tx.prove(…)` called directly.
+    expect(Ledger.proveTransaction).type.toBeCallableWith(
+      {} as Ledger.UnprovenTransaction,
+      {} as Ledger.ProvingProvider,
+      {} as RuntimeCostModel
     );
   });
 });

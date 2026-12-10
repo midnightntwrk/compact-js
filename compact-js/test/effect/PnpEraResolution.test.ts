@@ -16,9 +16,11 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { ERAS, GENERATED_RUNTIME_SPECIFIER, SCOPED_ERAS } from './eraMatrix.js';
 
 /**
  * **Two ledger eras under the yarn PnP linker** — the second half of #388's first acceptance
@@ -64,9 +66,8 @@ const PACKAGE_ROOT = resolve(import.meta.dirname, '../..');
 const MONOREPO_ROOT = resolve(PACKAGE_ROOT, '..');
 const WORKSPACES = ['compact-js', 'compact-js-node', 'compact-js-command'];
 
-/** The 0.16 line's npm alias, and the canonical 0.21 name, as this repo declares them. */
-const ERA8_RUNTIME_PACKAGE = 'compact-runtime-ledger8';
-const ERA9_RUNTIME_PACKAGE = '@midnight-ntwrk/compact-runtime';
+/** Each line's installed name, which is what keeps them distinct packages under PnP. */
+const RUNTIME_PACKAGES = ERAS.map((era) => era.runtimePackage);
 
 /**
  * Builds a throwaway PnP project over this repo's resolved dependency graph.
@@ -149,48 +150,57 @@ describe('two ledger eras under the yarn PnP linker', () => {
     if (project !== undefined) rmSync(project, { recursive: true, force: true });
   });
 
-  it('resolves both runtime lines as distinct instances', () => {
+  it('has more than one line to keep apart', () => {
+    // An empty `it.each` registers zero cases and still reports green, and a single-entry
+    // `RUNTIME_PACKAGES` would make the distinctness counts below true of nothing.
+    expect(RUNTIME_PACKAGES.length).toBeGreaterThan(1);
+    expect(SCOPED_ERAS.length).toBeGreaterThan(0);
+  });
+
+  it('resolves every runtime line as a distinct instance', () => {
     const output = runUnderPnp(
       project,
-      `const era9 = await import(${JSON.stringify(ERA9_RUNTIME_PACKAGE)});
-       const era8 = await import(${JSON.stringify(ERA8_RUNTIME_PACKAGE)});
+      `const lines = [];
+       for (const name of ${JSON.stringify(RUNTIME_PACKAGES)}) lines.push(await import(name));
        console.log(JSON.stringify({
-         era9: era9.versionString,
-         era8: era8.versionString,
-         distinctNamespace: era9 !== era8,
-         distinctContractState: era9.ContractState !== era8.ContractState
+         versions: lines.map((line) => line.versionString),
+         distinctNamespaces: new Set(lines).size,
+         distinctContractStates: new Set(lines.map((line) => line.ContractState)).size
        }));`
     );
     const resolved = JSON.parse(output.slice(output.indexOf('{'))) as {
-      era9: string;
-      era8: string;
-      distinctNamespace: boolean;
-      distinctContractState: boolean;
+      versions: string[];
+      distinctNamespaces: number;
+      distinctContractStates: number;
     };
 
-    expect(resolved.era9.startsWith('0.21')).toBe(true);
-    expect(resolved.era8).toBe('0.16.0');
+    ERAS.forEach((era, index) => {
+      expect(resolved.versions[index]?.startsWith(era.runtimeLine)).toBe(true);
+    });
     // The criterion's wording: co-installed *without the resolver collapsing them into a single
-    // instance*. Both the namespace object and a class off it, so this cannot pass on two live
+    // instance*. Both the namespace object and a class off it, so this cannot pass on several live
     // bindings of one underlying WASM module.
-    expect(resolved.distinctNamespace).toBe(true);
-    expect(resolved.distinctContractState).toBe(true);
+    expect(resolved.distinctNamespaces).toBe(ERAS.length);
+    expect(resolved.distinctContractStates).toBe(ERAS.length);
   }, 120_000);
 
-  it("rejects the node_modules linker's nested-directory recipe", () => {
+  it.each(SCOPED_ERAS)("rejects the node_modules recipe for ledger $ledger", (era) => {
     // `DualEraResolution.test.ts`'s scope, reproduced verbatim inside the PnP project. Under the
-    // `node_modules` linker this redirects the generated contract's bare specifier onto 0.16;
-    // under PnP it is not consulted at all.
-    const scope = join(project, 'scope');
-    const scopedModules = join(scope, 'node_modules', '@midnight-ntwrk');
+    // `node_modules` linker this redirects the generated contract's bare specifier onto the era's
+    // line; under PnP it is not consulted at all.
+    const scope = join(project, `scope-${era.ledger}`);
+    const scopedModules = join(scope, 'node_modules', dirname(GENERATED_RUNTIME_SPECIFIER));
     mkdirSync(scopedModules, { recursive: true });
     symlinkSync(
-      resolve(MONOREPO_ROOT, 'node_modules', ERA8_RUNTIME_PACKAGE),
-      join(scopedModules, 'compact-runtime')
+      resolve(MONOREPO_ROOT, 'node_modules', era.runtimePackage),
+      join(scope, 'node_modules', GENERATED_RUNTIME_SPECIFIER)
     );
     writeFileSync(join(scope, 'package.json'), JSON.stringify({ type: 'module' }));
     // Stands in for a generated contract, which opens with exactly this import.
-    writeFileSync(join(scope, 'contract.mjs'), `import * as rt from '${ERA9_RUNTIME_PACKAGE}';\nexport default rt;\n`);
+    writeFileSync(
+      join(scope, 'contract.mjs'),
+      `import * as rt from '${GENERATED_RUNTIME_SPECIFIER}';\nexport default rt;\n`
+    );
 
     const output = runUnderPnp(
       project,

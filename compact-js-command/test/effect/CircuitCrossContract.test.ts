@@ -22,7 +22,6 @@ import { FileSystem } from '@effect/platform';
 import { NodeContext } from '@effect/platform-node';
 import { describe, it } from '@effect/vitest';
 import { ContractState as RuntimeContractState } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
 import { CompiledContract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
 import { circuitCommand } from '@midnightntwrk/compact-js-command/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
@@ -35,6 +34,7 @@ import {
   type PreProof,
   type SignatureEnabled
 } from '@midnightntwrk/ledger-v9';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { ConfigProvider, Effect, Layer } from 'effect';
 import { afterAll, beforeAll } from 'vitest';
 
@@ -362,8 +362,8 @@ describe('Circuit Command (cross-contract calls)', () => {
 
       // The private and zswap files are written from `result.privateState` / `result.zswapLocalState`,
       // which belong to the root contract (callees expose neither). The root's private state is
-      // `undefined`, which serializes to an empty file.
-      expect(yield* fs.readFileString(w.outputPs)).toBe('');
+      // `undefined`, which JSON can only encode as `null` (#110).
+      expect(yield* fs.readFileString(w.outputPs)).toBe('null');
 
       // The root's zswap local state holds no coins for this call; it must still serialize to a valid
       // encoded-zswap object (a callee carries no zswap state to confuse it with).

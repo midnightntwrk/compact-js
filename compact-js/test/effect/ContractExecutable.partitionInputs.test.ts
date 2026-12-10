@@ -25,10 +25,10 @@ import {
   sampleContractAddress,
   StateValue
 } from '@midnight-ntwrk/compact-runtime';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from 'effect';
 
 import { type CounterContract } from '../contract';
@@ -119,7 +119,7 @@ const queryContexts = (address: string) => {
 };
 
 /**
- * A contract whose circuit returns a hand-built 0.21 execution result rather than running anything.
+ * A contract whose circuit returns a hand-built 0.22 execution result rather than running anything.
  * The same technique `CrossContractCall.test.ts` uses for its no-zswap stand-in: everything
  * downstream of `readExecution` — conversions, partitioning, assembly — is the real implementation.
  */
@@ -166,7 +166,7 @@ const executableOver = (contract: ReturnType<typeof standInContract>) =>
 const probe = (contract: ReturnType<typeof standInContract>, address: string) =>
   executableOver(contract).circuit(Contract.ProvableCircuitId<CounterContract>('probe' as never), {
     address: ContractAddress.ContractAddress(address),
-    // A real, empty contract state: `createExecutionContext` builds a genuine 0.21 circuit context
+    // A real, empty contract state: `createExecutionContext` builds a genuine 0.22 circuit context
     // before the stand-in circuit is called, and rejects anything else. Nothing reads it — the
     // fabricated trace below carries the contexts the assertions are about.
     contractState: new ContractState(),

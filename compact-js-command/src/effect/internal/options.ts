@@ -15,8 +15,8 @@
 
 import { type Command, HelpDoc, Options, ValidationError } from '@effect/cli';
 import { Path } from '@effect/platform';
-import * as CoinPublicKey from '@midnight-ntwrk/platform-js/effect/CoinPublicKey';
-import * as SigningKey from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import * as CoinPublicKey from '@midnightntwrk/platform-js/effect/CoinPublicKey';
+import * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { ConfigProvider, Effect, Option, Schema } from 'effect';
 
 import * as InternalEras from './era/eras.js';

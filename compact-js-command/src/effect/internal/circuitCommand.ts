@@ -26,7 +26,7 @@ import * as InternalArgs from './args.js';
 import * as InternalCommand from './command.js';
 import { decodeZswapLocalStateObject, encodeZswapLocalStateObject } from './encodedZswapLocalStateSchema.js'
 import type * as EraBinding from './era/binding.js';
-import { stringifyCircuitOutput } from './json.js';
+import { stringifyCircuitOutput, stringifyPrivateState } from './json.js';
 import * as InternalOptions from './options.js';
 
 /** @internal */
@@ -175,28 +175,28 @@ export const makeHandler: (
     const rawPrivateState = yield* readJsonFile(fs, inputPrivateStateFilePath);
     // `JSON.parse('null')` returns `null` rather than throwing, so `readJsonFile` cannot catch this
     // one, and `--input-ps` is required (unlike `--input-zswap`): a `null` payload is never the
-    // user asking for a fresh state. There is exactly one contract shape for which it is faithful —
-    // one whose private state *is* `undefined`, which JSON cannot encode any other way. For every
-    // other contract it means the file has lost the state it was meant to carry, and substituting
-    // `createInitialPrivateState()` runs the circuit against an invented state, writes a
-    // well-formed signed intent, and exits 0: the user finds out on chain, with nothing pointing
-    // back at the state file. `createInitialPrivateState()` is the only thing that tells the two
-    // apart.
+    // user asking for a fresh state. It is faithful for exactly two contract shapes — one whose
+    // private state *is* `null`, and one whose private state is `undefined`, which JSON can encode
+    // no other way. For every other contract it means the file has lost the state it was meant to
+    // carry, and substituting `createInitialPrivateState()` runs the circuit against an invented
+    // state, writes a well-formed signed intent, and exits 0: the user finds out on chain, with
+    // nothing pointing back at the state file. `createInitialPrivateState()` is the only thing that
+    // tells the cases apart, and is also what recovers the `undefined` the file could not hold.
+    let privateState = rawPrivateState;
     if (rawPrivateState === null || rawPrivateState === undefined) {
       const initialPrivateState = yield* Effect.try({
         try: () => contractModule.createInitialPrivateState(),
         catch: (err) => ContractRuntimeError.make('Failed to create an initial private state for the contract', err)
       });
-      if (initialPrivateState !== undefined) {
+      if (initialPrivateState !== null && initialPrivateState !== undefined) {
         return yield* ContractRuntimeError.make(
           `'${inputPrivateStateFilePath}' contains no private state (the file holds JSON 'null'), but this ` +
             `contract has one. Supply the private state written by a previous invocation, or the contract's ` +
             `initial private state if it has not run yet.`
         );
       }
+      privateState = initialPrivateState;
     }
-    // Guarded above: `null` here can only be the JSON encoding of a contract with no private state.
-    const privateState = rawPrivateState ?? undefined;
     const encodedZswapLocalState = Option.map(
       inputZswapLocalStateFilePath,
       (filePath) => readJsonFile(fs, filePath).pipe(
@@ -400,7 +400,7 @@ export const makeHandler: (
       outputFilePath,
       yield* serializeIntent(intent)
     );
-    yield* fs.writeFileString(outputPrivateStateFilePath, JSON.stringify(result.privateState));
+    yield* fs.writeFileString(outputPrivateStateFilePath, stringifyPrivateState(result.privateState));
     yield* fs.writeFileString(
       outputZswapLocalStateFilePath,
       JSON.stringify(

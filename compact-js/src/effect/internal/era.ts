@@ -13,17 +13,17 @@
  * limitations under the License.
  */
 
-import { type SignatureKind } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
 /**
  * The ledger majors this codebase has an era binding for. Extend the union as bindings are added
- * (e.g. `9 | 10`); keeping it a literal union means a binding declaring an era with no
+ * (e.g. `10 | 11`); keeping it a literal union means a binding declaring an era with no
  * corresponding `@midnightntwrk/ledger-v<N>` package fails the build, and `Ledger.era.ledger`
  * stays a literal at every use site.
  *
  * @category era
  */
-export type LedgerMajor = 8 | 9;
+export type LedgerMajor = 8 | 9 | 10;
 
 declare const eraBrand: unique symbol;
 
@@ -33,8 +33,10 @@ declare const eraBrand: unique symbol;
  * @remarks
  * Only `CostModel` needs this — every other name is already nominally era-bound by an upstream
  * private `type_`. The brand is **optional**, so raw ledger values still flow in unchanged; that is
- * also its limit, since it means a branded value still satisfies `Transaction.prove`'s unbranded
- * parameter (midnight-sdk#419). One shared symbol, declared here, is what makes two eras comparable.
+ * also its limit, since it means an unbranded value — compact-runtime's identical `CostModel`, say —
+ * still satisfies `Transaction.prove`'s own parameter. What actually rejects that one is
+ * `Ledger.proveTransaction`, at run time (midnightntwrk/compact-js#66). One shared symbol, declared
+ * here, is what makes two eras comparable.
  *
  * @category era
  */
@@ -43,13 +45,13 @@ export type EraBranded<T, E extends LedgerMajor> = T & { readonly [eraBrand]?: E
 /**
  * Which `@midnight-ntwrk/compact-runtime` line each ledger major pairs with, as `'<major>.<minor>'`
  * — the granularity at which the runtime is era-paired, patch releases within a line being
- * interchangeable. Add an entry alongside every {@link LedgerMajor} you add (e.g. `10: '0.22'`):
+ * interchangeable. Add an entry alongside every {@link LedgerMajor} you add (e.g. `11: '0.24'`):
  * {@link RuntimeLine} indexes this by `LedgerMajor`, so a major with no entry fails the build here
  * rather than producing a binding that silently pairs with nothing.
  *
  * The pairing is expressed as a lookup rather than as two independent fields on {@link Era} so
  * that a descriptor claiming a line its ledger major does not pair with is *unrepresentable*.
- * With two eras bound this is load-bearing rather than theoretical: `{ ledger: 8, runtime: '0.21' }`
+ * With two eras bound this is load-bearing rather than theoretical: `{ ledger: 8, runtime: '0.22' }`
  * does not compile. `CompactRuntime.test.ts` cannot stand in for it — that test compares the two
  * bound `current.ts` files and can never see a mismatch *inside* a binding they do not name.
  *
@@ -57,7 +59,16 @@ export type EraBranded<T, E extends LedgerMajor> = T & { readonly [eraBrand]?: E
  */
 export interface EraPairing {
   readonly 8: '0.16';
-  readonly 9: '0.21';
+  readonly 9: '0.22';
+  /**
+   * Provisional. What is *verified* is the layer below: ledger 10 round-trips `ContractState` with
+   * onchain-runtime-v5 and rejects 0.22's `contract-state[v8]` header outright, so era 10 cannot
+   * reuse 0.22. The line number is the open half — no compact-runtime over onchain-runtime-v5 is
+   * published yet (0.22.0 is latest, and compactc 0.37 still targets ledger 9), so `internal/
+   * runtime/` has no 10 binding to check this against. Correct it when that release lands
+   * (midnightntwrk/compact-js#60).
+   */
+  readonly 10: '0.23';
 }
 
 /**

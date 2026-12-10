@@ -62,6 +62,10 @@ const COUNTER_CONFIG_FILEPATH = useConfigFixture(
   resolve(import.meta.dirname, '../contract/counter/contract.config.ts'),
   'circuit'
 );
+const NULL_PS_CONFIG_FILEPATH = useConfigFixture(
+  resolve(import.meta.dirname, '../contract/counter/nullPrivateState.config.ts'),
+  'circuit'
+);
 const COUNTER_STATE_FILEPATH = resolve(import.meta.dirname, '../contract/counter/state.bin');
 const COUNTER_LEDGER_PARAMS_FILEPATH = resolve(import.meta.dirname, '../contract/counter/ledger_parameters.bin');
 const COUNTER_OUTPUT_OC_FILEPATH = resolve(import.meta.dirname, '../contract/counter/output_circuit_onchain.bin');
@@ -289,6 +293,47 @@ describe('Circuit Command', () => {
   );
 
   it.effect(
+    'runs a null --input-ps against a contract whose private state is null, handing the circuit null',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        // This is exactly what `deploy` leaves in `--output-ps` for such a contract, so rejecting
+        // it would make the deploy -> circuit round trip impossible for every one of them (#30).
+        yield* fs.writeFileString(COUNTER_NULL_PS_FILEPATH, 'null');
+
+        const cli = Command.run(circuitCommand, { name: 'circuit', version: '0.0.0' });
+
+        yield* cli([
+          'node', 'circuit.ts',
+          '-c', NULL_PS_CONFIG_FILEPATH,
+          '--input', COUNTER_STATE_FILEPATH,
+          '--input-ps', COUNTER_NULL_PS_FILEPATH,
+          '--output', COUNTER_OUTPUT_FILEPATH,
+          '--output-ps', COUNTER_OUTPUT_PS_FILEPATH,
+          '--output-zswap', COUNTER_OUTPUT_ZSWAP_FILEPATH,
+          '--output-result', COUNTER_RESULT_FILEPATH,
+          '0a2d0e34db258f640dc2ec410fb0e4eea9cd6f9661ba6a86f0c35a708e1b811a', 'increment'
+        ]);
+
+        const lines = yield* MockConsole.getLines({ stripAnsi: true });
+
+        expect(lines.length).toBe(0);
+        expect(yield* fs.exists(COUNTER_OUTPUT_FILEPATH)).toBe(true);
+        // The fixture's witness writes `null` back only if that is what it was handed; a `??` that
+        // coerced the file's `null` to `undefined` leaves `"received undefined"` here instead.
+        expect(yield* fs.readFileString(COUNTER_OUTPUT_PS_FILEPATH)).toBe('null');
+      }).pipe(
+        Effect.ensuring(ensureRemovePath(COUNTER_NULL_PS_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_PS_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_ZSWAP_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_RESULT_FILEPATH)),
+        Effect.provide(testLayer)
+      ),
+    30_000
+  );
+
+  it.effect(
     'reports a malformed --input-zswap file instead of dying silently',
     () =>
       Effect.gen(function* () {
@@ -404,6 +449,42 @@ describe('Circuit Command', () => {
       Effect.ensuring(ensureRemovePath(COUNTER_RESULT_FILEPATH)),
       Effect.provide(testLayer)
     ),
+    30_000
+  );
+
+  it.effect(
+    'treats an upper-case contract address as the root call',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const COUNTER_ADDRESS = '0a2d0e34db258f640dc2ec410fb0e4eea9cd6f9661ba6a86f0c35a708e1b811a';
+        yield* fs.writeFileString(COUNTER_OUTPUT_PS_FILEPATH, JSON.stringify({ count: 100 }));
+
+        const cli = Command.run(circuitCommand, { name: 'circuit', version: '0.0.0' });
+
+        yield* cli([
+          'node', 'circuit.ts',
+          '-c', COUNTER_CONFIG_FILEPATH,
+          '--input', COUNTER_STATE_FILEPATH,
+          '--input-ps', COUNTER_OUTPUT_PS_FILEPATH,
+          '--output', COUNTER_OUTPUT_FILEPATH,
+          '--output-ps', COUNTER_OUTPUT_PS_FILEPATH,
+          '--output-zswap', COUNTER_OUTPUT_ZSWAP_FILEPATH,
+          '--output-result', COUNTER_RESULT_FILEPATH,
+          COUNTER_ADDRESS.toUpperCase(), 'increment'
+        ]);
+
+        // The runtime reports the root call under the lower-case spelling; matched exactly, it
+        // was mistaken for a callee and the command failed asking for --contract-states-dir.
+        expect(yield* MockConsole.getLines({ stripAnsi: true })).toEqual([]);
+        expect(JSON.parse(yield* fs.readFileString(COUNTER_OUTPUT_PS_FILEPATH))).toMatchObject({ count: 101 });
+      }).pipe(
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_PS_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_OUTPUT_ZSWAP_FILEPATH)),
+        Effect.ensuring(ensureRemovePath(COUNTER_RESULT_FILEPATH)),
+        Effect.provide(testLayer)
+      ),
     30_000
   );
 

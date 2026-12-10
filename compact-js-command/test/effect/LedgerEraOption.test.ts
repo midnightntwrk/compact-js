@@ -22,6 +22,7 @@ import { circuitCommand, deployCommand, maintainCommand } from '@midnightntwrk/c
 import { sampleSigningKey } from '@midnightntwrk/ledger-v9';
 import { Effect } from 'effect';
 
+import { DEFAULT_LEDGER_ERA, SELECTABLE_LEDGER_ERAS } from '../../src/effect/internal/era/eras.js';
 import { ensureRemovePath } from './cleanup.js';
 import { useConfigFixture } from './configFixture.js';
 import * as MockConsole from './MockConsole.js';
@@ -135,6 +136,7 @@ const maintainCircuitCliArgs = (ledgerEra: string) => [
  * console output — so this reads the captured console instead of an `Exit`.
  */
 const expectEraMismatchReported = <A, E, R>(
+  selected: number,
   invocation: Effect.Effect<A, E, R>
 ): Effect.Effect<void, never, R | FileSystem.FileSystem> =>
   Effect.gen(function* () {
@@ -143,13 +145,24 @@ const expectEraMismatchReported = <A, E, R>(
     const lines = yield* MockConsole.getLines({ stripAnsi: true });
     const output = lines.join('\n');
 
-    // Both eras, so a user with a configuration and a flag that disagree can see which is which...
-    expect(output).toMatch(/executable against ledger era 9/);
-    expect(output).toMatch(/--ledger-era selected 8/);
+    // The fixture's config imports the unsuffixed entry, so the executable's era is the bound one.
+    // Both eras, so a user whose configuration and flag disagree can see which is which...
+    expect(output).toMatch(new RegExp(`executable against ledger era ${DEFAULT_LEDGER_ERA}`));
+    expect(output).toMatch(new RegExp(`--ledger-era selected ${selected}`));
     // ...and both ways out, since either decision is a legitimate one to change.
-    expect(output).toMatch(/@midnightntwrk\/compact-js\/v8\/effect/);
-    expect(output).toMatch(/--ledger-era 9/);
+    expect(output).toMatch(new RegExp(`@midnightntwrk/compact-js/v${selected}/effect`));
+    expect(output).toMatch(new RegExp(`--ledger-era ${DEFAULT_LEDGER_ERA}`));
   });
+
+/** The eras that disagree with a configuration built against the unsuffixed entry. */
+const MISMATCHING_ERAS = SELECTABLE_LEDGER_ERAS.filter((era) => era !== DEFAULT_LEDGER_ERA);
+
+const MISMATCH_INVOCATIONS = [
+  ['circuit', (era: string) => circuitCli(circuitCliArgs(era))],
+  ['deploy', (era: string) => deployCli(deployCliArgs(era))],
+  ['maintain contract', (era: string) => maintainCli(maintainContractCliArgs(era))],
+  ['maintain circuit', (era: string) => maintainCli(maintainCircuitCliArgs(era))]
+] as const;
 
 describe('--ledger-era option', () => {
   it.effect(
@@ -224,35 +237,27 @@ describe('--ledger-era option', () => {
         expect(exit._tag).toBe('Failure');
         expect(String(exit)).toMatch(/ledger era 7 is not supported by this command/);
         // The message lists what it *can* select, so the user is not left guessing.
-        expect(String(exit)).toMatch(/selects between 8, 9/);
+        expect(String(exit)).toMatch(new RegExp(`selects between ${SELECTABLE_LEDGER_ERAS.join(', ')}`));
       }).pipe(Effect.provide(testLayer)),
     30_000
   );
 
+  it('has an era that disagrees with the fixture at all', () => {
+    // The generated cases below vanish silently if this is empty, and a build whose bound era were
+    // the only selectable one would leave the reconciliation untested rather than failing.
+    expect(MISMATCHING_ERAS.length).toBeGreaterThan(0);
+  });
+
   // Every command carries the option via `GlobalOptions` and every one reconciles the two era
   // decisions in `invocationHandler`; each is exercised so a command that drops the spread fails
   // here rather than silently running the wrong era's conversions.
-  it.effect(
-    '`circuit` reports a configuration built for another era',
-    () => expectEraMismatchReported(circuitCli(circuitCliArgs('8'))).pipe(Effect.provide(testLayer)),
-    30_000
-  );
-
-  it.effect(
-    '`deploy` reports a configuration built for another era',
-    () => expectEraMismatchReported(deployCli(deployCliArgs('8'))).pipe(Effect.provide(testLayer)),
-    30_000
-  );
-
-  it.effect(
-    '`maintain contract` reports a configuration built for another era',
-    () => expectEraMismatchReported(maintainCli(maintainContractCliArgs('8'))).pipe(Effect.provide(testLayer)),
-    30_000
-  );
-
-  it.effect(
-    '`maintain circuit` reports a configuration built for another era',
-    () => expectEraMismatchReported(maintainCli(maintainCircuitCliArgs('8'))).pipe(Effect.provide(testLayer)),
-    30_000
-  );
+  for (const era of MISMATCHING_ERAS) {
+    for (const [command, invoke] of MISMATCH_INVOCATIONS) {
+      it.effect(
+        `\`${command}\` reports a configuration built for another era at --ledger-era ${era}`,
+        () => expectEraMismatchReported(era, invoke(String(era))).pipe(Effect.provide(testLayer)),
+        30_000
+      );
+    }
+  }
 });

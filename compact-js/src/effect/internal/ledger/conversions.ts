@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { type SigningKey as PlatformSigningKey } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SigningKey as PlatformSigningKey } from '@midnightntwrk/platform-js/effect/SigningKey';
 import { type Effect, Either } from 'effect';
 
 import * as ContractConfigurationError from '../../ContractConfigurationError.js';
@@ -116,7 +116,7 @@ export { tryConvert };
  * Builds the runtime↔ledger conversions for one era pair.
  *
  * @param ledger The era's ledger binding (`v8.ts`, `v9.ts`, …).
- * @param runtime The compact-runtime binding that era pairs with (`v0_16.ts`, `v0_21.ts`, …).
+ * @param runtime The compact-runtime binding that era pairs with (`v0_16.ts`, `v0_22.ts`, …).
  *
  * @category constructors
  */

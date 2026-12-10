@@ -19,9 +19,9 @@ import { type PlatformError } from '@effect/platform/Error';
 import { NodeContext } from '@effect/platform-node';
 import * as Ansi from '@effect/printer-ansi/Ansi';
 import * as Doc from '@effect/printer-ansi/AnsiDoc';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
 import { type ContractExecutable, ContractExecutableRuntime, type ContractRuntimeError, type ZKConfiguration } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import { ConfigError as EffectConfigError, type ConfigProvider, Console, DateTime, Duration, Effect, Layer } from 'effect';
 
 import * as CompiledContractReflection from '../CompiledContractReflection.js';
@@ -242,7 +242,7 @@ export const reportContractConfigError: (err: ConfigError.ConfigError | ConfigCo
           cause: Doc.annotate(Doc.text(err.cause.message), Ansi.italicized).pipe(
             Doc.catWithLineBreak(Doc.hsep([
               Doc.text('..'),
-              Doc.align(Doc.vsep(err.cause.diagnostics.map((d) => Doc.text(d.messageText))))
+              Doc.align(Doc.vsep(err.cause.diagnostics.flatMap((d) => d.messageText.split('\n')).map(Doc.text)))
             ]))
           )
         });

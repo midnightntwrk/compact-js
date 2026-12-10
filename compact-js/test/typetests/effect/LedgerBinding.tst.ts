@@ -13,12 +13,13 @@
  * limitations under the License.
  */
 
-import type { SigningKey as PlatformSigningKey } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import type { SigningKey as PlatformSigningKey } from '@midnightntwrk/platform-js/effect/SigningKey';
 import { describe, expect, it } from 'tstyche';
 
 import type { LedgerBinding, LedgerBindingViolations } from '../../../src/effect/internal/ledger/binding.js';
 import type * as V8 from '../../../src/effect/internal/ledger/v8.js';
 import type * as V9 from '../../../src/effect/internal/ledger/v9.js';
+import type * as V10 from '../../../src/effect/internal/ledger/v10.js';
 
 /**
  * Type-level coverage for the ledger binding **contract** itself.
@@ -50,6 +51,12 @@ describe('LedgerBinding — real bindings', () => {
     // Held to the same contract as the bound era, not a weaker one: `/v8/effect` ships this
     // binding, so a drifted signature in it reaches consumers exactly as one in v9 would.
     expect<LedgerBindingViolations<typeof V8>>().type.toBe<never>();
+  });
+
+  it('reports no violations for the ledger 10 binding', () => {
+    // No entry ships this one yet, so the contract is the only thing holding it to the shape the
+    // facades will need; nothing else would notice drift until the era's facades are built.
+    expect<LedgerBindingViolations<typeof V10>>().type.toBe<never>();
   });
 });
 

@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import { type SigningKey as PlatformSigningKey } from '@midnight-ntwrk/platform-js/effect/SigningKey';
+import { type SigningKey as PlatformSigningKey } from '@midnightntwrk/platform-js/effect/SigningKey';
 
 import { type Era } from '../era.js';
 
@@ -56,10 +56,14 @@ export interface LedgerBinding {
   };
   /**
    * Every operation version the era can hold a verifier key at. Era knowledge, like the version
-   * literal itself, and what a removal sweeps — `makeContractOperationVersion` names only the one
-   * the era inserts at.
+   * literal itself — `makeContractOperationVersion` names only the one the era inserts at.
    */
   readonly contractOperationVersions: () => readonly { readonly version: string }[];
+  /**
+   * Which of those versions a key read off a `ContractOperation` is held at — what a removal
+   * names, since the ledger rejects removing a version the contract does not hold.
+   */
+  readonly contractOperationVersionOf: (verifierKey: Uint8Array) => { readonly version: string } | undefined;
   /**
    * Adapts a platform-js signing key to this era's ledger `SigningKey`. Owned by the binding
    * rather than by the facade because the *shape* is era-varying — ledger 8 signs with a bare hex
@@ -215,11 +219,21 @@ export type LedgerBindingViolations<M extends LedgerBinding> =
       ConstructorParameters<M['VerifierKeyRemove']>[1],
       'VerifierKeyRemove must accept the version makeContractOperationVersion produces'
     >
-  // The versions a removal actually sweeps, so a new era cannot ship with only the fixed constant.
   | Requires<
       ReturnType<M['contractOperationVersions']>[number],
       ConstructorParameters<M['VerifierKeyRemove']>[1],
       'VerifierKeyRemove must accept the versions contractOperationVersions produces'
+    >
+  // The version a removal is actually built from, in both directions it has to fit.
+  | Requires<
+      NonNullable<ReturnType<M['contractOperationVersionOf']>>,
+      ConstructorParameters<M['VerifierKeyRemove']>[1],
+      'VerifierKeyRemove must accept the version contractOperationVersionOf resolves'
+    >
+  | Requires<
+      NonNullable<ReturnType<M['contractOperationVersionOf']>>,
+      ReturnType<M['contractOperationVersions']>[number],
+      'contractOperationVersionOf must resolve one of the versions contractOperationVersions produces'
     >
   // The state-conversion chain in `Ledger.fromRuntimeQueryContext`: decode -> charge -> query.
   | Requires<

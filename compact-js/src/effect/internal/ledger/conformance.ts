@@ -39,8 +39,10 @@
  * @internal
  */
 import { type LedgerBinding, type LedgerBindingViolations } from './binding.js';
+import { type CompositionLedger } from './composition.js';
 import type * as V8 from './v8.js';
 import type * as V9 from './v9.js';
+import type * as V10 from './v10.js';
 
 // Routed through a constrained generic because a bare `A extends B ? true : never` conditional
 // resolves silently and never fails a build.
@@ -77,6 +79,14 @@ type _V8ProvesToAProvenTransaction = Assert<
 // Do not "fix" this to `true`.
 type _V8ProvingProviderHasNoLookupKey = Assert<
   Extends<'lookupKey' extends keyof V8.ProvingProvider ? true : false, false>
+>;
+// Every binding must be composable, so a new era fails here rather than at `makeComposition` in
+// whichever facade happens to apply it first. The offer slot is pinned alongside, because
+// `CompositionLedger` requires only that it exists — the read-back guard reads it, so an era that
+// held something else there would guard the wrong thing.
+type _V8Composes = Assert<Extends<typeof V8, CompositionLedger>>;
+type _V8GuaranteedOfferHoldsZswapOffer = Assert<
+  Extends<V8.UnprovenOffer, NonNullable<V8.UnprovenTransaction['guaranteedOffer']>>
 >;
 type _V8DustActionsFundsItsIntent = Assert<
   Extends<
@@ -123,6 +133,10 @@ type _V9ProvesToAProvenTransaction = Assert<
 type _V9ProvingProviderKeyIsNameable = Assert<
   Extends<Awaited<ReturnType<V9.ProvingProvider['lookupKey']>>, V9.ProvingKeyMaterial | undefined>
 >;
+type _V9Composes = Assert<Extends<typeof V9, CompositionLedger>>;
+type _V9GuaranteedOfferHoldsZswapOffer = Assert<
+  Extends<V9.UnprovenOffer, NonNullable<V9.UnprovenTransaction['guaranteedOffer']>>
+>;
 // The fee-payment slot. Pinned at concrete markers because `DustActions` is generic in both, so the
 // binding contract's `InstanceType<>` widens past the pair `Intent.dustActions` accepts.
 type _V9DustActionsFundsItsIntent = Assert<
@@ -144,12 +158,63 @@ type _V9UnshieldedOfferFundsItsFallibleSlot = Assert<
   >
 >;
 
+// --- ledger 10 (bound by nothing yet — see the module docblock on `v10.ts`) ---------------------
+type _V10Conforms = Assert<Extends<typeof V10, LedgerBinding>>;
+type _V10NoViolations = AssertNoViolations<LedgerBindingViolations<typeof V10>>;
+type _V10SigningKeyIsTagged = Assert<Extends<V10.SigningKey, { tag: string; value: string }>>;
+type _V10HasContractOperation = Assert<Extends<V10.ContractOperation, { verifierKey: Uint8Array }>>;
+type _V10HasSingleUpdate = Assert<Extends<InstanceType<typeof V10.ReplaceAuthority>, V10.SingleUpdate>>;
+type _V10HasTranscript = Assert<Extends<V10.Transcript<string>, { program: readonly unknown[] }>>;
+type _V10ProveTakesProvingProvider = Assert<
+  Extends<V10.ProvingProvider, Parameters<V10.UnprovenTransaction['prove']>[0]>
+>;
+type _V10ProveTakesLedgerCostModel = Assert<
+  Extends<ReturnType<typeof V10.CostModel.initialCostModel>, Parameters<V10.UnprovenTransaction['prove']>[1]>
+>;
+type _V10ProvesToAProvenTransaction = Assert<
+  Extends<
+    Awaited<ReturnType<V10.UnprovenTransaction['prove']>>,
+    V10.Transaction<V10.SignatureEnabled, V10.Proof, V10.PreBinding>
+  >
+>;
+type _V10ProvingProviderKeyIsNameable = Assert<
+  Extends<Awaited<ReturnType<V10.ProvingProvider['lookupKey']>>, V10.ProvingKeyMaterial | undefined>
+>;
+type _V10Composes = Assert<Extends<typeof V10, CompositionLedger>>;
+type _V10GuaranteedOfferHoldsZswapOffer = Assert<
+  Extends<V10.UnprovenOffer, NonNullable<V10.UnprovenTransaction['guaranteedOffer']>>
+>;
+type _V10DustActionsFundsItsIntent = Assert<
+  Extends<
+    V10.DustActions<V10.SignatureEnabled, V10.PreProof>,
+    NonNullable<ReturnType<typeof V10.Intent.new>['dustActions']>
+  >
+>;
+type _V10UnshieldedOfferFundsItsIntent = Assert<
+  Extends<
+    ReturnType<typeof V10.UnshieldedOffer.new>,
+    NonNullable<ReturnType<typeof V10.Intent.new>['guaranteedUnshieldedOffer']>
+  >
+>;
+type _V10UnshieldedOfferFundsItsFallibleSlot = Assert<
+  Extends<
+    ReturnType<typeof V10.UnshieldedOffer.new>,
+    NonNullable<ReturnType<typeof V10.Intent.new>['fallibleUnshieldedOffer']>
+  >
+>;
+
 // Asserted FALSE: `CostModel` is the only name with no nominal separation of its own, so dropping
-// either binding's brand — or giving both the same major — would silently make the two eras'
-// interchangeable again.
+// any binding's brand — or giving two of them the same major — would silently make those eras'
+// interchangeable again. Pairwise, since `Extends` is not transitive across a union.
 type _CostModelIsEraDistinct = Assert<
   Extends<
     Extends<ReturnType<typeof V8.CostModel.initialCostModel>, ReturnType<typeof V9.CostModel.initialCostModel>>,
+    false
+  >
+>;
+type _CostModelIsEraDistinctAcrossTheNewestPair = Assert<
+  Extends<
+    Extends<ReturnType<typeof V9.CostModel.initialCostModel>, ReturnType<typeof V10.CostModel.initialCostModel>>,
     false
   >
 >;

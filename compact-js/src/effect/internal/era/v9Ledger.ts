@@ -43,16 +43,20 @@
 import { Effect } from 'effect';
 
 import * as ContractRuntimeError from '../../ContractRuntimeError.js';
+import { makeComposition } from '../ledger/composition.js';
 import { makeConversions, tryConvert } from '../ledger/conversions.js';
 import * as V9 from '../ledger/v9.js';
-import * as V0_21 from '../runtime/v0_21.js';
+import * as V0_22 from '../runtime/v0_22.js';
 
 export { type Era } from '../era.js';
 export { tryConvert } from '../ledger/conversions.js';
 export * from '../ledger/v9.js';
 
-// Ledger 9 with compact-runtime 0.21 — the era pair `v9.ts` declares via `era.runtime`.
-const conversions = makeConversions(V9, V0_21);
+// Ledger 9 with compact-runtime 0.22 — the era pair `v9.ts` declares via `era.runtime`.
+const conversions = makeConversions(V9, V0_22);
+
+// The ledger 9 composition members, guarded against a handle from a second instantiation (#66).
+const composition = makeComposition(V9);
 
 /** Converts a runtime `ContractState` to ledger 9's. @category conversions */
 export const fromRuntimeContractState = conversions.fromRuntimeContractState;
@@ -111,3 +115,24 @@ export const operationForCircuit: (
         : Effect.succeed(operation)
     )
   );
+
+/** Composes a ledger 9 transaction from its parts, failing if the ledger discarded one. @category composition */
+export const transactionFromParts = composition.transactionFromParts;
+
+/** As `transactionFromParts`, with the segment ID randomized to allow merging. @category composition */
+export const transactionFromPartsRandomized = composition.transactionFromPartsRandomized;
+
+/** Proves a ledger 9 transaction with ledger 9's cost model. @category composition */
+export const proveTransaction = composition.proveTransaction;
+
+/** Sets a transaction's guaranteed Zswap offer in place, returning the same transaction. @category composition */
+export const setTransactionGuaranteedOffer = composition.setTransactionGuaranteedOffer;
+
+/** Sets an intent's dust actions — its fee payment — in place, returning the same intent. @category composition */
+export const setIntentDustActions = composition.setIntentDustActions;
+
+/** Sets an intent's guaranteed unshielded offer in place, returning the same intent. @category composition */
+export const setIntentGuaranteedUnshieldedOffer = composition.setIntentGuaranteedUnshieldedOffer;
+
+/** Sets an intent's fallible unshielded offer in place, returning the same intent. @category composition */
+export const setIntentFallibleUnshieldedOffer = composition.setIntentFallibleUnshieldedOffer;

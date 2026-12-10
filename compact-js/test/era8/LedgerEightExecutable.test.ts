@@ -14,10 +14,10 @@
  */
 
 import { NodeContext } from '@effect/platform-node';
-import * as Configuration from '@midnight-ntwrk/platform-js/effect/Configuration';
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
 import { CompiledContract, ContractExecutable, Ledger } from '@midnightntwrk/compact-js/v8/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { sampleContractAddress } from 'compact-runtime-ledger8';
 import { ConfigProvider, Effect, Exit, Layer } from 'effect';
 import { expect, it } from 'vitest';
@@ -255,7 +255,7 @@ describeWithFixture('a ledger 8 contract through the `/v8/effect` executable', (
     );
 
     // The limit is the one execution parameter both lines accept in the same form, so it is threaded
-    // on both rather than gated — 0.16 takes it fifth positionally, 0.21 as its `gasLimit` option.
+    // on both rather than gated — 0.16 takes it fifth positionally, 0.22 as its `gasLimit` option.
     expect(Exit.isFailure(exit)).toBe(true);
   });
 });

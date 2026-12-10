@@ -42,6 +42,7 @@
 import { Effect } from 'effect';
 
 import * as ContractRuntimeError from '../../ContractRuntimeError.js';
+import { makeComposition } from '../ledger/composition.js';
 import { makeConversions, tryConvert } from '../ledger/conversions.js';
 import * as V8 from '../ledger/v8.js';
 import * as V0_16 from '../runtime/v0_16.js';
@@ -54,6 +55,10 @@ export * from '../ledger/v8.js';
 // both halves to one factory is what makes a mismatched pair a construction error rather than a
 // run-time surprise.
 const conversions = makeConversions(V8, V0_16);
+
+// The ledger 8 composition members, guarded against a handle from a second instantiation (#66).
+// Ledger 8 discards one exactly as ledger 9 does, so this entry offers the same seven names.
+const composition = makeComposition(V8);
 
 /** Converts a runtime `ContractState` to ledger 8's. @category conversions */
 export const fromRuntimeContractState = conversions.fromRuntimeContractState;
@@ -113,3 +118,24 @@ export const operationForCircuit: (
         : Effect.succeed(operation)
     )
   );
+
+/** Composes a ledger 8 transaction from its parts, failing if the ledger discarded one. @category composition */
+export const transactionFromParts = composition.transactionFromParts;
+
+/** As `transactionFromParts`, with the segment ID randomized to allow merging. @category composition */
+export const transactionFromPartsRandomized = composition.transactionFromPartsRandomized;
+
+/** Proves a ledger 8 transaction with ledger 8's cost model. @category composition */
+export const proveTransaction = composition.proveTransaction;
+
+/** Sets a transaction's guaranteed Zswap offer in place, returning the same transaction. @category composition */
+export const setTransactionGuaranteedOffer = composition.setTransactionGuaranteedOffer;
+
+/** Sets an intent's dust actions — its fee payment — in place, returning the same intent. @category composition */
+export const setIntentDustActions = composition.setIntentDustActions;
+
+/** Sets an intent's guaranteed unshielded offer in place, returning the same intent. @category composition */
+export const setIntentGuaranteedUnshieldedOffer = composition.setIntentGuaranteedUnshieldedOffer;
+
+/** Sets an intent's fallible unshielded offer in place, returning the same intent. @category composition */
+export const setIntentFallibleUnshieldedOffer = composition.setIntentFallibleUnshieldedOffer;

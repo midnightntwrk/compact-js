@@ -6,11 +6,13 @@
   "resolutions": {
     "effect": "^3.22.1",
     "toml": "^5.0.1",
+    "@midnightntwrk/wallet-sdk-address-format": "4.0.2-canary.20261208123423-38c7ac3",
     "@midnight-ntwrk/onchain-runtime-v3": "https://registry.npmjs.org/@midnight-ntwrk/onchain-runtime-v3/-/onchain-runtime-v3-3.1.1.tgz",
     "@midnightntwrk/onchain-runtime-v4": "4.0.2",
     "fast-uri": "^3.1.9",
     "glob": "^14.0.2",
-    "ip-address": "^10.7.4"
+    "ip-address": "^10.7.4",
+    "tar": "8.0.2"
   },
   "repository": {
     "type": "git",
@@ -31,6 +33,7 @@
     "test": "turbo run test",
     "test-ledger-era-9": "turbo run test-ledger-era-9",
     "test-ledger-era-8": "turbo run test-ledger-era-8",
+    "test-ledger-era-10": "turbo run test-ledger-era-10",
     "test-scripts": "vitest run --project scripts --coverage.enabled=false --reporter=default",
     "check-packaging": "node scripts/check-packaging.mjs",
     "package": "turbo run package",
@@ -44,8 +47,8 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@changesets/changelog-github": "^0.7.0",
-    "@changesets/cli": "2.31.1",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "3.1.0",
     "@commitlint/cli": "^21.2.2",
     "@commitlint/config-conventional": "^21.2.2",
     "@effect/build-utils": "^0.8.9",
@@ -67,7 +70,7 @@
     "eslint": "^10.8.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-import-x": "^4.19.0",
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",

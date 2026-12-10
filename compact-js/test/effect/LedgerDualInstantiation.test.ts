@@ -22,11 +22,15 @@ import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
 import { describe, expect, it } from 'vitest';
 
+import { unprovenZswapOffer } from './ledgerFixtures.js';
+
 const TTL = new Date('2030-01-01T00:00:00Z');
 const NETWORK_ID = 'undeployed';
 
 const foreignIntent = () => LedgerV8.Intent.new(TTL) as never;
 const foreignOffer = () => LedgerV8.UnshieldedOffer.new([], [], []) as never;
+const foreignZswapOffer = () => unprovenZswapOffer(LedgerV8) as never;
+const nativeZswapOffer = () => unprovenZswapOffer(LedgerV9) as LedgerV9.UnprovenOffer;
 const foreignDustActions = () =>
   new LedgerV8.DustActions<LedgerV8.SignatureEnabled, LedgerV8.PreProof>('signature', 'pre-proof', TTL) as never;
 const nativeIntent = () => LedgerV9.Intent.new(TTL);
@@ -104,6 +108,28 @@ describe('a ledger handle from a second instantiation', () => {
         intent.fallibleUnshieldedOffer = w === 'native' ? nativeOffer() : foreignOffer();
         return intent.fallibleUnshieldedOffer;
       }
+    ],
+    [
+      // Neither of the next two is in #66's list, and nothing in the typings marks a `JsValue`
+      // parameter — which is why the facade guards by reading the slot back rather than by an
+      // enumerated class list. They are also the two the facade does *not* wrap: both merge into an
+      // existing transaction, where a native merge can legitimately leave every observable
+      // unchanged (`addIntent({ tag: 'first' }, …)` merges in place, same map, same size), so a
+      // read-back guard there would pass on the case it exists to catch.
+      'Transaction.addIntent',
+      (w) =>
+        LedgerV9.Transaction.fromParts(NETWORK_ID).addIntent(
+          { tag: 'specific', value: 1 },
+          w === 'native' ? nativeIntent() : foreignIntent()
+        ).intents
+    ],
+    [
+      'Transaction.addZswapOffer',
+      (w) =>
+        LedgerV9.Transaction.fromParts(NETWORK_ID).addZswapOffer(
+          { tag: 'guaranteedOnly' },
+          w === 'native' ? nativeZswapOffer() : foreignZswapOffer()
+        ).guaranteedOffer
     ],
     [
       // The consequential one: `dustActions` carries the intent's fee payment, so dropping it

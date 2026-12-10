@@ -43,7 +43,7 @@
  *
  * @packageDocumentation
  */
-import * as ContractAddress from '@midnight-ntwrk/platform-js/effect/ContractAddress';
+import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { Option } from 'effect';
 import * as Schema from 'effect/Schema';
 
