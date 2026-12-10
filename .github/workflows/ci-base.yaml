@@ -120,9 +120,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
+      # `--continue`: without it turbo stops at the first failing package, and the packages after it
+      # never run or report.
       - name: Run tests
         run: |
-          yarn test --concurrency 1 --cache-dir ./turbo
+          yarn test --concurrency 1 --cache-dir ./turbo --continue=dependencies-successful
         env:
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
@@ -137,14 +139,20 @@ jobs:
           annotate_only: true
           check_name: |
             compact-js
+            compact-js (ledger era 8)
             compact-js-command
+            compact-js-command (ledger era 8)
             compact-js-node
           report_paths: |
             compact-js/reports/report/test-report.xml
+            compact-js/reports/report/test-report-era8.xml
             compact-js-command/reports/report/test-report.xml
+            compact-js-command/reports/report/test-report-era8.xml
             compact-js-node/reports/report/test-report.xml
           test_files_prefix: |
             compact-js
+            compact-js
+            compact-js-command
             compact-js-command
             compact-js-node
 
