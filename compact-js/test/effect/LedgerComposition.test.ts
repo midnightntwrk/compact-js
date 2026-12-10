@@ -78,11 +78,29 @@ const v9Carriers = (): readonly Carrier[] => {
       foreign: () => L.transactionFromParts(NETWORK_ID, foreignOffer)
     },
     {
-      name: 'transactionFromPartsRandomized',
+      name: 'transactionFromParts (fallible offer)',
+      member: 'Transaction.fromParts',
+      own: () => L.transactionFromParts(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromParts(NETWORK_ID, undefined, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (intent)',
       member: 'Transaction.fromPartsRandomized',
       own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, L.Intent.new(TTL)),
       foreign: () =>
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV8.Intent.new(TTL) as never)
+    },
+    {
+      name: 'transactionFromPartsRandomized (guaranteed offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (fallible offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, foreignOffer)
     },
     {
       name: 'setTransactionGuaranteedOffer',
@@ -154,11 +172,29 @@ const v8Carriers = (): readonly Carrier[] => {
       foreign: () => L.transactionFromParts(NETWORK_ID, foreignOffer)
     },
     {
-      name: 'transactionFromPartsRandomized',
+      name: 'transactionFromParts (fallible offer)',
+      member: 'Transaction.fromParts',
+      own: () => L.transactionFromParts(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromParts(NETWORK_ID, undefined, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (intent)',
       member: 'Transaction.fromPartsRandomized',
       own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, L.Intent.new(TTL)),
       foreign: () =>
         L.transactionFromPartsRandomized(NETWORK_ID, undefined, undefined, LedgerV9.Intent.new(TTL) as never)
+    },
+    {
+      name: 'transactionFromPartsRandomized (guaranteed offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, foreignOffer)
+    },
+    {
+      name: 'transactionFromPartsRandomized (fallible offer)',
+      member: 'Transaction.fromPartsRandomized',
+      own: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, ownOffer),
+      foreign: () => L.transactionFromPartsRandomized(NETWORK_ID, undefined, foreignOffer)
     },
     {
       name: 'setTransactionGuaranteedOffer',
@@ -254,5 +290,30 @@ describe('a rejected write', () => {
     expect(Exit.isFailure(exit)).toBe(true);
     expect(intent.dustActions).toBeDefined();
     expect(intent.serialize()).toEqual(before);
+  });
+});
+
+describe('a proving failure', () => {
+  it('reaches the caller as a typed failure naming the provider\'s error', async () => {
+    const L = v9EffectEntry.Ledger;
+    // An offer gives `prove` something to prove; an intent-only transaction never calls the provider.
+    const transaction = Effect.runSync(
+      L.transactionFromParts(NETWORK_ID, unprovenZswapOffer(LedgerV9) as v9EffectEntry.Ledger.UnprovenOffer)
+    );
+    const unavailable = new Error('proving service unavailable');
+    const provider: v9EffectEntry.Ledger.ProvingProvider = {
+      check: () => Promise.reject(unavailable),
+      prove: () => Promise.reject(unavailable),
+      lookupKey: () => Promise.resolve(undefined)
+    };
+
+    const exit = await Effect.runPromiseExit(
+      L.proveTransaction(transaction, provider, L.CostModel.initialCostModel())
+    );
+    const error = Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause)) : undefined;
+
+    expect(ContractRuntimeError.isRuntimeError(error)).toBe(true);
+    // The ledger re-wraps the provider's rejection, so only its message survives to compare.
+    expect(String(error?.cause)).toContain(unavailable.message);
   });
 });
