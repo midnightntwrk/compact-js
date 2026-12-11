@@ -99,6 +99,10 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.yarn/**',
       '**/coverage/**',
+      // `vitest --ui`'s bundled dashboard, written into each package by an interactive run. Flat
+      // config does not read `.gitignore`, so ignoring it there is not enough: left in, its three
+      // minified bundles are the whole lint output, several thousand errors deep.
+      '**/.vitest/**',
       '**/tmp/**',
       '**/temp/**',
       '**/reports/**',

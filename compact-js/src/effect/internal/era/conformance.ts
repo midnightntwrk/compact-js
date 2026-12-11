@@ -39,9 +39,9 @@
  *
  * @internal
  */
-import type * as V10Entry from '../../../v10/effect.js';
 import type * as V8Entry from '../../../v8/effect.js';
 import type * as V9Entry from '../../../v9/effect.js';
+import type * as V10Entry from '../../../v10/effect.js';
 
 // `never` is the only inhabitant of `never`, so a divergence instantiates this with the names that
 // diverged and fails the build quoting them.
