@@ -62,7 +62,13 @@ const WORKSPACE_MODULES = resolve(PACKAGE_ROOT, '../node_modules');
 
 const counterOf = (era: Era): string => resolve(import.meta.dirname, '../contract', era.fixtureDir);
 
-const FIXTURES_PRESENT = ERAS.every((era) => existsSync(resolve(counterOf(era), 'contract/index.js')));
+const hasFixtures = (era: Era): boolean => existsSync(resolve(counterOf(era), 'contract/index.js'));
+
+// Scoped to the eras whose fixtures are actually built, rather than requiring every era in the
+// table. An era listed ahead of its compactc — ledger 10 is one — would otherwise take this whole
+// suite down to `skip` with it, and a suite that silently tests nothing is worse than a short one.
+const AVAILABLE_ERAS = ERAS.filter(hasFixtures);
+const AVAILABLE_SCOPED_ERAS = SCOPED_ERAS.filter(hasFixtures);
 
 /**
  * Builds a resolution scope for `era`: a directory whose `node_modules` maps the bare specifier
@@ -99,7 +105,9 @@ const makeScopeFor = (era: Era): string => {
   return scope;
 };
 
-const describeWithFixtures = FIXTURES_PRESENT ? describe : describe.skip;
+// The point is *two* eras at once, so it needs the bound era plus at least one scoped one.
+const describeWithFixtures =
+  hasFixtures(BOUND_ERA) && AVAILABLE_SCOPED_ERAS.length > 0 ? describe : describe.skip;
 
 describeWithFixtures('two ledger eras in one process', () => {
   const scopes: string[] = [];
@@ -217,11 +225,11 @@ describeWithFixtures('two ledger eras in one process', () => {
   it('has an era that needs a scope at all', () => {
     // vitest registers *zero* cases for an empty `it.each` and still reports green, so without
     // this the scoped cases below could vanish and the suite go on passing, having tested nothing.
-    expect(SCOPED_ERAS.length).toBeGreaterThan(0);
-    expect(ERAS.length).toBeGreaterThan(SCOPED_ERAS.length);
+    expect(AVAILABLE_SCOPED_ERAS.length).toBeGreaterThan(0);
+    expect(AVAILABLE_ERAS.length).toBeGreaterThan(AVAILABLE_SCOPED_ERAS.length);
   });
 
-  it.each(SCOPED_ERAS)('resolves the ledger $ledger line inside its own scope', async (era) => {
+  it.each(AVAILABLE_SCOPED_ERAS)('resolves the ledger $ledger line inside its own scope', async (era) => {
     const scoped = await runtimeFor(era);
     const host = await runtimeFor(BOUND_ERA);
 
@@ -234,23 +242,23 @@ describeWithFixtures('two ledger eras in one process', () => {
   it("loads every era's compiled contract without a version mismatch", async () => {
     // Outside its scope a non-bound artifact throws `Version mismatch: compiled code expects
     // 0.16.0, runtime is 0.22.0`. Inside, it resolves its own line and loads.
-    const counters = await Promise.all(ERAS.map(counterFor));
+    const counters = await Promise.all(AVAILABLE_ERAS.map(counterFor));
 
     for (const counter of counters) expect(counter.Contract).toBeTypeOf('function');
-    expect(new Set(counters.map((counter) => counter.Contract)).size).toBe(ERAS.length);
+    expect(new Set(counters.map((counter) => counter.Contract)).size).toBe(AVAILABLE_ERAS.length);
   });
 
   it('executes a circuit on each era, in the same process', async () => {
     const results = [];
-    for (const era of ERAS) {
+    for (const era of AVAILABLE_ERAS) {
       results.push(await driverFor(era)(await runtimeFor(era), await counterFor(era)));
     }
 
-    expect(results).toHaveLength(ERAS.length);
+    expect(results).toHaveLength(AVAILABLE_ERAS.length);
     for (const result of results) expect(result.result).toEqual([]);
   });
 
-  it.each(SCOPED_ERAS)('keeps the host process on its own era beside the ledger $ledger scope', async (era) => {
+  it.each(AVAILABLE_SCOPED_ERAS)('keeps the host process on its own era beside the ledger $ledger scope', async (era) => {
     // A scope redirects only what resolves *from inside it*. The application's own
     // `@midnight-ntwrk/compact-runtime` — and so the compact-js facades built on it — are
     // untouched, which is what makes this arrangement additive rather than a global switch.

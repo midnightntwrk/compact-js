@@ -39,6 +39,7 @@ import { forLedgerEra } from '../../src/effect/internal/era/registry.js';
 const STUB_ERA = {
   ledger: 8,
   runtime: '0.16',
+  runtimePackage: 'compact-runtime-ledger8',
   supportsCmaSignatureKind: () => true,
   cmaSignatureKindsDescription: 'schnorr',
   defaultCmaSignatureKind: 'schnorr'
