@@ -95,6 +95,11 @@ cptexec circuit --input state.bin --input-ps counter.ps.json <address> increment
 **Contributing**
 
 - [Contributing](CONTRIBUTING.md) — DCO sign-off, PR process, coding standards.
+- [Architecture: the era seams](docs/contributing/architecture.md) — read before changing anything
+  under `internal/`.
+- [Adding a new era](docs/contributing/adding-an-era.md) — the step-by-step.
+- [Testing](docs/contributing/testing.md) — the era legs, type tests, conformance, fixtures.
+- [Writing documentation](docs/contributing/docs.md) — where things go and what verifies them.
 - [Releasing](docs/releasing.md) — how a change becomes a published version.
 - [Documentation plan](docs/documentation-plan.md) — what is written, what is planned, and why.
 

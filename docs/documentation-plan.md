@@ -261,13 +261,32 @@ internal symbols that are not exported. Fixed. Two warnings remain, both from up
 `compact-runtime` typings the `CompactRuntime` facade re-exports (`activeContracts` does not appear
 in this repo's source at all) — not ours to fix, and left visible rather than suppressed.
 
-### Phase 5 — Contributor docs
+### Phase 5 — Contributor docs ✅ done
 
-- Distil `CLAUDE.md`'s era-seam model into `docs/contributing/architecture.md` for humans.
-- Move the "add a new era" checklist to `docs/contributing/adding-an-era.md`; `CLAUDE.md` cites it
-  rather than carrying it. Single source, two audiences.
-- `docs/contributing/testing.md` — the era legs, the conformance suites, the type tests, why
+- ✅ Distilled `CLAUDE.md`'s era-seam model into `docs/contributing/architecture.md` for humans.
+- ✅ Moved the "add a new era" checklist to `docs/contributing/adding-an-era.md`; `CLAUDE.md` now
+  cites it and says not to restate it. 92 lines left `CLAUDE.md`. Single source, two audiences.
+- ✅ `docs/contributing/testing.md` — the era legs, the conformance modules, the type tests, why
   fixtures are generated rather than committed.
+- ✅ `docs/contributing/docs.md` — §5 and §6 of this plan, written as working instructions.
+- ✅ `CONTRIBUTING.md` points at all four, which is where a contributor actually starts.
+
+**The checklist moved; the architecture prose was distilled rather than moved.** `CLAUDE.md` keeps
+its own condensed statement of the seams, because an agent reading only that file still needs the
+enforced rules — which imports are restricted, what `tryConvert` is for, what stays era-free. What
+it no longer carries is the 92-line operational checklist, which has exactly one correct copy.
+
+Two things worth naming that the split made visible:
+
+**Conformance is not a test suite**, and documenting it as one would have been wrong. The three
+`conformance.ts` modules are `import type` only and erased entirely; they fail the *build*, not a
+test run. `testing.md` says so, because someone looking for "where is the era parity test" will
+otherwise grep the test tree and find only half the answer.
+
+**The negative conformance check carries policy.** `internal/runtime/conformance.ts` asserts that
+0.16 does *not* satisfy `CallTreeRuntimeBinding` — that assertion is the gate keeping contract
+events and cross-contract calls off ledger 8. It reads like a curiosity and is load-bearing, so
+both `architecture.md` and `testing.md` state why.
 
 ---
 

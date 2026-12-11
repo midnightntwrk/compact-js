@@ -272,97 +272,14 @@ from that entry (`internal/contractEventsSurface.ts`). The CLI gates the same wa
 era lacks is *absent* from its `EraCapabilities`, and the handler reads the absence to reject the
 options that depend on it.
 
-To add a new era (e.g. ledger 10 paired with runtime 0.23):
+**To add a new era**, follow [`docs/contributing/adding-an-era.md`](docs/contributing/adding-an-era.md)
+— the eleven-step checklist, worked as ledger 10 / runtime 0.23, including which steps are already
+done and which are blocked on upstream. It lives there rather than here so contributors and agents
+read the same copy; do not restate it in this file.
 
-**Where era 10 is.** Steps 1, 2 and the ledger half of 4 are done, and step 8 is scaffolded and
-dormant (its own note below). Everything else waits on upstream: era 10 pairs with
-onchain-runtime-v5 — ledger 10 round-trips `ContractState` with it and rejects 0.22's
-`contract-state[v8]` header — and no compact-runtime over v5 is published, so `'0.23'` in
-`EraPairing` is a placeholder for a line that does not exist yet. Until it does there is no runtime
-binding to pass `makeConversions`, so steps 3, 5, 6, 9 and 10 cannot start. `internal/ledger/v10.ts`
-is finished and conformance-checked regardless, which is the point of step 4's "whether or not
-anything points at it yet".
-
-1. Extend the `LedgerMajor` and `RuntimeLine` unions in `internal/era.ts`.
-2. Create `internal/ledger/v10.ts` mirroring `v9.ts`: the curated re-export list, its own
-   `CONTRACT_OPERATION_VERSION`, its own `CONTRACT_OPERATION_VERSIONS` (every version the era can
-   hold a key at, including the older ones — `contractOperationVersionOf` searches them to decide
-   which version a removal names, and the ledger fails the whole maintenance update if it names one
-   the contract does not hold, #111), and an `Era` descriptor — declaring the paired
-   `runtime: '0.23'` — with a **re-verified** CMA signature-scheme allowlist (verify each scheme
-   end-to-end before listing it).
-3. Create `internal/runtime/v0_23.ts` mirroring `v0_22.ts`: the curated re-export list and its
-   `line`.
-4. Register both bindings in `internal/ledger/conformance.ts` and `internal/runtime/conformance.ts`.
-   Presence and the relational checks (`LedgerBindingViolations` / `RuntimeBindingViolations`) then
-   fail the build for the new era whether or not anything points at it yet.
-5. Create the era's three facades: `internal/era/v10Ledger.ts` and `internal/era/v10Runtime.ts`
-   (mirroring the v9 pair — a curated type re-export list, `makeConversions(V10, V0_23)`, and
-   `tryConvert`/`tryRuntime`), then `internal/era/v10Executable.ts`, which is
-   `makeExecutable(Ledger, Runtime)` plus the type aliases that instantiate `internal/executable.ts`
-   for the pair. Nothing in these is era logic: they are the era arriving as an argument.
-6. Add `./v10` and `./v10/effect` to `package.json` `exports`, mirror the `src/v10/` entry files on
-   `src/v9/`, and extend `LedgerEra.test.ts` and `test/typetests/effect/EraExecutable.tst.ts`. Also
-   extend the two entry-cost suites, which are what keep an era-suffixed entry from quietly costing
-   a consumer every era: `EraIsolation.test.ts` reads the built ESM import graph (what a *bundler*
-   would follow), and `EraLaziness.test.ts` counts `WebAssembly.Module` compilations in a child
-   process (what a *process* actually pays). Both need the new era listed, and the second needs its
-   ledger and onchain-runtime package names — including the scope spelling, which is not consistent
-   across eras. Those two measure what an entry *costs*; what it *offers* is `internal/era/
-   conformance.ts`, which is where the new entry joins the four surface unions. `keyof` of a union
-   is the intersection of its members' keys, so from that point the era shares every value export
-   with the others or names the difference in `EraGatedEntryName` with the era fact behind it —
-   a member on one era and not another is a build error rather than a review miss (#65). Its
-   type-only counterpart, since `keyof` cannot see an `export { type … }`, is
-   `EraSurfaceParity.test.ts`: add the era to `ERA_SOURCES`, and an `ERA_GATED` entry for any type
-   it withholds.
-7. Repoint **both** `internal/ledger/current.ts` and `internal/runtime/current.ts` at the new
-   bindings. `CompactRuntime.test.ts` fails a half-completed swap: it checks the
-   `Ledger.era.runtime` ↔ `CompactRuntime.line` pairing and anchors `line` to the installed
-   package's `versionString`. This moves the *unsuffixed* entry only — every `/v<N>` entry binds its
-   own era directly, so none of them follows the swap. `ContractLog.ts` was the one exception and is
-   no longer: it reads an era-*free* `LogEvent` (the structural minimum it decodes) and recovers the
-   caller's own event type by inference, so the new line's events fit it without it moving.
-   `internal/runtime/conformance.ts` asserts each events-capable line still satisfies that minimum —
-   if the new line's `LogEvent` fails there, widen the minimum, do not re-point `ContractLog` at a
-   binding.
-8. Per-era fixtures: add a `compact-v10-*` script pinned to that era's compactc, extend
-   `test/era8/Fixtures.test.ts`'s equivalent for the new era, and add a vitest project whose alias
-   points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
-
-   Era 10's half of this is already scaffolded and **dormant**, so shipping it is editing rather
-   than building:
-
-   1. Set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`.
-   2. Replace the placeholder `compact-v10` script in `compact-js/package.json` with the real
-      `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`. The version is repeated per
-      script, as era 8's is; `Fixtures.test.ts` checks they agree with step 1 rather than trusting
-      review to catch a mismatch.
-   3. Add `build-compact-v10` (`node ../scripts/compact-if-stale.mjs compact-v10`) and chain it
-      into `compact-js`'s `build`, beside `build-compact-v8`. The fixtures are **not** committed —
-      `managed-v*/` is gitignored — so `build` is what produces them, in CI and locally alike.
-      Prepend `yarn build-compact-v10` to `test-ledger-era-10` too, as era 8's script does.
-   4. Give `vitest.era10.config.ts` the runtime alias — only if era 10 pairs with a line other than
-      the bound one, which #60 decides.
-
-   `test/era10/Fixtures.test.ts` carries a coherence check that always runs, so the era cannot be
-   half-enabled: fixtures without a pinned version, or a pinned version without fixtures, both fail.
-9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four
-   `makeHandler` factories applied to `/v10/effect`'s two facades, plus that era's
-   `EraCapabilities`), list `10` in `internal/era/eras.ts`, and add the entry to `registry.ts` —
-   `satisfies Record<SelectableLedgerEra, EraCommands>` fails the build if either half is missing.
-   Extend `LedgerEraOption.test.ts` and `EraSelection.test.ts`. Nothing in the handlers changes:
-   they take the era as an argument.
-10. Give the era a CI leg. Each shipped era runs as its own matrix leg of `ledger-era` in
-    `.github/workflows/ci.yaml`, driven by a `test-ledger-era-<N>` script in each package
-    that has one (and a matching `turbo.json` task). Add `10` to that matrix and the scripts it
-    calls; the aggregate `yarn test` is just the era scripts in sequence, so it follows
-    automatically. Era 10's leg, task and script already exist: the matrix entry is present but
-    `exclude:`d, so switching the era on is deleting that `exclude:` rather than adding a leg. A package with no surface for the era simply omits the script — turbo skips it,
-    which is how `compact-js-node` currently sits out era 8.
-11. Move `DEFAULT_LEDGER_ERA` (`internal/era/eras.ts`) only if step 7 moved the bound era — it is
-    deliberately the era an unsuffixed `contract.config.ts` gets, so changing it changes the meaning
-    of every existing configuration.
+The human-facing explanation of everything above is
+[`docs/contributing/architecture.md`](docs/contributing/architecture.md), and the test machinery
+that holds it up is [`docs/contributing/testing.md`](docs/contributing/testing.md).
 
 ## Notes for Contributors
 
