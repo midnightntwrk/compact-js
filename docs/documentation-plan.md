@@ -178,19 +178,32 @@ than a hardcoded `'schnorr'`.
 document, and nothing appears that is not in the source. Phase 1 is a correctness fix, not a
 restructure — no files move.
 
-### Phase 2 — The path in
+### Phase 2 — The path in ✅ done
 
 A reader who has just compiled their first contract currently has nowhere to start.
 
-- `docs/getting-started.md` — end to end, against the counter contract the test suite already
+- ✅ `docs/getting-started.md` — end to end, against the counter contract the test suite already
   compiles, so the example has a known-good source.
-- `docs/concepts.md` — the vocabulary (witness, private state, ZK assets, intent, executable,
+- ✅ `docs/concepts.md` — the vocabulary (witness, private state, ZK assets, intent, executable,
   runtime-vs-runtime) in one place, so every other page can assume it.
-- `docs/contract-config.md` — the config file in full, including the precedence rules between
-  config file, environment variables and flags, which are currently a parenthetical at
-  `compact-js-command/README.md:82`.
-- Rewrite the root `README.md` as a map: what each package is, install, one short example, links.
-  Drop the release-process summary in favour of a link to `docs/releasing.md`.
+- ✅ `docs/contract-config.md` — the config file in full, including the precedence rules between
+  config file, environment variables and flags, which were a parenthetical in the CLI README.
+- ✅ Rewrote the root `README.md` as a map: what each package is, install, one short example, links.
+  Dropped the release-process summary in favour of a link to `docs/releasing.md`.
+
+Two things surfaced while writing, both worth more than the pages they came up in:
+
+**`compact-js/README.md` was wrong about `/v8/effect`.** It said the entry exports the `Ledger` and
+`CompactRuntime` seams only, and that `ContractExecutable` and `CompiledContract` are deliberately
+absent. `src/v8/effect.ts` exports all of them, and the `counter-v8` test fixture imports them from
+there. Corrected in this phase — it is a Phase 1-class defect that Phase 1 missed because it was in
+the one README that had no obvious gaps.
+
+**`@midnightntwrk/compact-js-command` declares no `bin`.** There is no `cptexec` on `PATH` after
+installing it; the CLI reference's `<binName>` placeholder is a placeholder because no binary
+exists. Getting started now documents composing the exported commands into a ten-line CLI, which is
+what the package is designed for and what the repo's own entry point does. Whether a `bin` *should*
+ship is a product question, not a documentation one — see §7.
 
 ### Phase 3 — Restructure and deepen
 
@@ -264,3 +277,7 @@ arguably ship with Phase 1 rather than after it.
   notices currently in all three READMEs), or does it only ever describe `main`?
 - **The `@category` closed set** — needs agreeing before Phase 4 and ideally before any new TSDoc
   is written.
+- **Should `compact-js-command` ship a `bin`?** It currently does not, so every consumer writes the
+  same ten-line wrapper. Adding one would make `npx cptexec …` work and would let the CLI reference
+  drop its `<binName>` placeholder for a real command name. Out of scope for documentation, but the
+  docs are the reason it is now visible.
