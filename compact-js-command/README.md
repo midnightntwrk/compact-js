@@ -74,8 +74,7 @@ export default {
       coinPublic: '...',
       signing: '...',
       signingKind: 'schnorr'
-    },
-    network: 'undeployed'
+    }
   }
 }
 ```
@@ -91,19 +90,50 @@ Defaults to `'contract.config.ts'` in the current working folder.
 - `-p | --coin-public key`. The user public key capable of receiving Zswap coins.  
 The string can be hex or Bech32m encoded. Its value can also be specified using an environment variable named
 `KEYS_COIN_PUBLIC`.
-- `-n | --network networkId`. An optional network identifier.  
-Defaults to the Midnight MainNet if not specified. Its value can also be specified using an environment variable named
-`NETWORK`.
+- `--ledger-era era`. The ledger era the invocation targets, one of `8` or `9`.  
+Defaults to `9`, the era this build binds. See [Ledger eras](#ledger-eras) below — this option decides the format of
+every state file the command reads and writes, so it is worth understanding before you use it.
+
+### Ledger eras
+
+Every invocation has an era, and it is chosen **twice** — once by the command line, once by your
+configuration file. They have to agree.
+
+1. **`--ledger-era` picks the era of the invocation**: the intents the command builds, the state
+   conversions it applies, and the encoding of every `--input*` and `--output*` state file.
+2. **The import at the top of your `contract.config.ts` picks the era of the executable.**
+   `@midnightntwrk/compact-js/effect` is the build's bound era, ledger 9 today;
+   `@midnightntwrk/compact-js/v9/effect` pins ledger 9 explicitly.
+
+When the two disagree the command fails up front, naming both, rather than letting the mismatch
+surface later as a rejection from inside WASM. An era this build has no facade for is rejected while
+the command line is still being parsed.
+
+Running a **ledger 8** executable needs more than the flag. A contract compiled by `compactc`
+resolves `@midnight-ntwrk/compact-runtime` by bare specifier from its own location, so its era is
+decided by where its files live — not by what your configuration imports. See
+[Running both eras in one process](https://github.com/midnightntwrk/compact-js/blob/main/compact-js/README.md#running-both-eras-in-one-process)
+for how to give an era its own resolution scope.
+
+Ledger 8 cannot do two things at all, and the commands reject the relevant options by name rather
+than silently writing an empty result:
+
+| Option | Why ledger 8 rejects it |
+| --- | --- |
+| `--contract-states-dir`, `--contract-modules-dir`, `--output-contract-states-dir` | Ledger 8 has no cross-contract calls |
+| `--output-events` | Ledger 8 cannot emit contract log events |
+| `--signing-kind ecdsa` | Ledger 8 admits `schnorr` only for a maintenance authority |
 
 ### `deploy` Command
 
 ```
 <binName> deploy [-c ...]
                  [-p ...]
-                 [-n ...]
+                 [--ledger-era ...]
                  [-s | --signing ...]
                  [--signing-kind ...]
-                 [--output ...]
+                 [-o | --output ...]
+                 [--output-oc ...]
                  [--output-ps ...]
                  [--output-zswap ...]
                  ...args
@@ -113,6 +143,10 @@ This command executes the contract constructor and generates a serialized `Inten
 The constructor is executed with the given `...args`, and the serialized `Intent` is written to the `--output` file
 path. The private state and Zswap local state is written to the `--output-ps` and `--output-zswap` file paths
 respectively, both formatted as JSON.
+
+`--output-oc` is how a deployment feeds the next command: it writes the contract's *initial* on-chain state in the
+same ledger-serialized format the `circuit` command expects for its `--input`. Without it the deployed state exists
+only inside the intent, and you have nothing local to call a circuit against.
 
 #### Options
 
@@ -127,8 +161,11 @@ as `keys.signingKind` in the Contract Configuration file; the command line optio
 accepts either scheme for a maintenance authority, ledger 8 accepts `schnorr` only and rejects `ecdsa` by name. The
 scheme applies to a key you supply: with no `--signing` key at all, the sampled key uses the selected era's default
 scheme regardless of this option.
-- `--output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
+- `-o | --output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
 Defaults to `'output.bin'` in the current working folder.
+- `--output-oc pathToOnChainStateOutput`. The file path to where the contract's initial on-chain state should be
+written, ledger-serialized.  
+Not written unless the option is given. This is the file you pass to `circuit --input`.
 - `--output-ps pathToPrivateStateOutput`. The file path to where the private state data should be written.  
 Defaults to `'output.ps.json'` in the current working folder.
 - `--output-zswap pathToZswapLocalStateOutput`. The file path to where the the local Zswap  state data should be written.  
@@ -139,15 +176,19 @@ Defaults to `'zswap.json'` in the current working folder.
 ```
 <binName> circuit [-c ...]
                   [-p ...]
-                  [-n ...]
-                  --input ...
+                  [--ledger-era ...]
+                  -i | --input ...
                   --input-ps ...
                   [--input-zswap ...]
+                  [--input-ledger-params ...]
                   [--contract-states-dir ... --contract-modules-dir ...]
-                  [--output ...]
+                  [-o | --output ...]
+                  [--output-oc ...]
                   [--output-ps ...]
                   [--output-zswap ...]
                   [--output-zswap-calls ...]
+                  [--output-result ...]
+                  [--output-events ...]
                   [--output-contract-states-dir ...]
                   contractAddress,
                   circuitId,
@@ -157,25 +198,42 @@ Defaults to `'zswap.json'` in the current working folder.
 Executes a circuit on the contract and generates a serialized `Intent` describing a contract call. The circuit is
 executed with the given `...args` in the context of some prior state provided by the `--input` file path, and private
 state found in the `--input-ps` file path. Optionally, Zswap data describing coins can be provided via a JSON file
-via the `--input-ps` file path.
+via the `--input-zswap` file path.
 
 As with the previously described `'deploy'` command, the `--output-*` options provide file paths to the outputs in
 the same way.
 
+The circuit's return value is printed to standard output and also written to `--output-result`, which — unlike the
+other optional outputs — has a default, so a file is always written. `--output-oc` writes the contract's *updated*
+on-chain state, which is what you feed back as `--input` on the next call.
+
 #### Options
 
-- `--input pathToStateInput`. The required file path to the serialized state data.  
+- `-i | --input pathToStateInput`. The required file path to the serialized state data.  
 The state data is provided as part of the context given to the executing circuit.
 - `--input-ps pathToPrivateStateInput`. The required file path to the private state data.  
-Private state is provided to the associated Witness implementations.
+Private state is provided to the associated Witness implementations. A file holding JSON `null` is accepted only
+when the contract's own initial private state is `null` or `undefined`; for any other contract it is rejected, rather
+than silently running the circuit against an invented state.
 - `--input-zswap pathToZswapLocalStateInput`. The file path to the the local Zswap state data.  
 If not provided, then empty Zswap local state data will be provided to the circuit.
-- `--output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
+- `--input-ledger-params pathToLedgerParamsInput`. The file path to serialized ledger parameters.  
+If not provided, the circuit executes with the runtime's own defaults.
+- `-o | --output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
 Defaults to `'output.bin'` in the current working folder.
+- `--output-oc pathToOnChainStateOutput`. The file path to where the contract's updated on-chain state should be
+written, ledger-serialized.  
+Not written unless the option is given. This covers the contract named by `contractAddress` only; the updated state
+of any cross-contract callee goes to `--output-contract-states-dir`.
 - `--output-ps pathToPrivateStateOutput`. The file path to where the private state data should be written.  
 Defaults to `'output.ps.json'` in the current working folder.
 - `--output-zswap pathToZswapLocalStateOutput`. The file path to where the the local Zswap state data should be written.  
 Defaults to `'zswap.json'` in the current working folder.
+- `--output-result pathToResultOutput`. The file path to where the circuit's return value should be written as JSON.  
+Defaults to `'result.json'` in the current working folder. The same value is printed to standard output.
+- `--output-events pathToEventsOutput`. The file path to where the contract log events emitted during execution should
+be written as JSON.  
+Not written unless the option is given. Rejected on ledger 8, which cannot emit events at all.
 
 #### Cross-contract calls
 
@@ -199,12 +257,12 @@ the root's. A contract called more than once appears once per call, each time wi
 ```
 <binName> maintain contract [-c ...]
                             [-p ...]
-                            [-n ...]
+                            [--ledger-era ...]
                             [-s | --signing ...]
                             [--signing-kind ...]
                             [--new-signing-kind ...]
-                            --input ...
-                            [--output ...]
+                            -i | --input ...
+                            [-o | --output ...]
                             contractAddress,
                             newSigningKey
 ```
@@ -221,12 +279,55 @@ key, which signs the update; `newSigningKey` is the **new** authority key being 
 as described for the `deploy` command. Unlike `deploy` there is no sampled fallback, so an invocation that configures
 no key at all fails with `Signing key required to authorize contract maintenance update`.
 - `--new-signing-kind schnorr|ecdsa`. The signature scheme the new authority key is used with.  
-Defaults to `'schnorr'`. Note that nothing validates that the key really is one of the named scheme — both schemes use
-32-byte scalars, and a valid verifying key can be derived from the same bytes under either — so naming the wrong
-scheme installs an authority that your signer cannot later maintain the contract with.
-- `--input pathToStateInput`. The required file path to the serialized state data of the contract being maintained.
-- `--output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
+Defaults to the selected ledger era's own default, which is `'schnorr'` for every era this build selects. Note that
+nothing validates that the key really is one of the named scheme — both schemes use 32-byte scalars, and a valid
+verifying key can be derived from the same bytes under either — so naming the wrong scheme installs an authority that
+your signer cannot later maintain the contract with.
+- `-i | --input pathToStateInput`. The required file path to the serialized state data of the contract being maintained.
+- `-o | --output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
 Defaults to `'output.bin'` in the current working folder.
+
+### `maintain circuit` Command
+
+```
+<binName> maintain circuit [-c ...]
+                           [-p ...]
+                           [--ledger-era ...]
+                           [-s | --signing ...]
+                           [--signing-kind ...]
+                           -i | --input ...
+                           [-o | --output ...]
+                           contractAddress,
+                           circuitId,
+                           [vkPath]
+```
+
+This command changes which circuits a deployed contract exposes, and writes the resulting signed maintenance update to
+the `--output` file path as a serialized `Intent`. The contract's current state is read from `--input`.
+
+**The final argument decides which of two opposite things happens.**
+
+- **With `vkPath`** — a path to a verifier key — the circuit named by `circuitId` is **added, or replaced** if the
+  contract already exposes it. This is how a recompiled circuit is rolled out to a deployed contract.
+- **Without `vkPath`** the circuit named by `circuitId` is **removed**. Calls to it against the updated state will no
+  longer resolve.
+
+Removal is not reversible by this command alone: restoring the circuit means issuing a second update with the verifier
+key, signed by the authority again. Check the argument before you run it.
+
+#### Options
+
+- `-s | --signing key` and `--signing-kind schnorr|ecdsa`. The authority's secret signing key and its scheme, exactly
+as for `maintain contract` — this command signs an update, so a key is required and there is no sampled fallback.
+- `-i | --input pathToStateInput`. The required file path to the serialized state data of the contract being maintained.
+- `-o | --output pathToStateOutput`. The file path to where the serialized `Intent` data should be written.  
+Defaults to `'output.bin'` in the current working folder.
+
+#### Arguments
+
+- `contractAddress`. The address of the contract being maintained, hex-encoded.
+- `circuitId`. The identifier of the circuit being added, replaced or removed.
+- `vkPath`. An optional path to the verifier key to install for `circuitId`. Its absence means removal; see above.
 
 ### Contract Arguments
 
