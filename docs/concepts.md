@@ -160,11 +160,8 @@ once by `--ledger-era` on the command line, and once by the import at the top of
 A capability an era lacks is *absent* rather than present and failing, so ledger 8 rejects
 `--output-events` and the cross-contract options by name instead of quietly writing nothing.
 
-See [the CLI's Ledger eras section][cli-eras] and [the library's era
-documentation][lib-eras] for the full picture.
-
-[cli-eras]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js-command/README.md#ledger-eras
-[lib-eras]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js/README.md#ledger-eras
+See [Eras](guides/eras.md) for the full picture, and [Running two eras in one
+process](guides/dual-era.md) when you need both at once.
 
 ## Where each package sits
 

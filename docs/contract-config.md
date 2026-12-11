@@ -169,9 +169,7 @@ configuration, or run with --ledger-era 8.
 
 A ledger 8 configuration also needs its *artifacts* compiled for ledger 8, and those artifacts have
 to resolve `@midnight-ntwrk/compact-runtime` to the 0.16 line themselves — the import above cannot
-do it for them. See [Running both eras in one process][dual-era].
-
-[dual-era]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js/README.md#running-both-eras-in-one-process
+do it for them. See [Running two eras in one process](guides/dual-era.md).
 
 ## Troubleshooting
 
