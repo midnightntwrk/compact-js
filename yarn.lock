@@ -742,13 +742,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@effect/vitest@npm:^0.30.0":
-  version: 0.30.0
-  resolution: "@effect/vitest@npm:0.30.0"
+"@effect/vitest@npm:^4.2.1":
+  version: 4.2.1
+  resolution: "@effect/vitest@npm:4.2.1"
   peerDependencies:
-    effect: ^3.22.0
-    vitest: ^3.2.0
-  checksum: 10/dee87f65e73c288f8a50dff839c6f016334b5751ead7138c0dd7b8ca2cc137d490bf5d9794904906efa367b8e4c60f648134f42a2fa44b465055c7164c1f3abb
+    effect: ^4.2.1
+    vitest: ">=5.0.0 <6.0.0"
+  checksum: 10/5a8df6e0737ebcc0ff1648171f7dd4b89e08f8967fb87016c91a27f1e729e9e5a201473f65269c954e7fe545dc18b84c80e535b044dcde8b588d7dd833ff25a4
   languageName: node
   linkType: hard
 
@@ -1131,7 +1131,7 @@ __metadata:
     "@effect/platform-node-shared": "npm:^0.61.1"
     "@effect/rpc": "npm:^0.76.2"
     "@effect/sql": "npm:^0.52.1"
-    "@effect/vitest": "npm:^0.30.0"
+    "@effect/vitest": "npm:^4.2.1"
     "@effect/workflow": "npm:^0.19.0"
     "@eslint/js": "npm:^10.0.1"
     "@midnightntwrk/compact-js-node": "workspace:*"
