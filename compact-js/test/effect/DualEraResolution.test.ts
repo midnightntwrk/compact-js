@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { BOUND_ERA, type Era, ERAS, GENERATED_RUNTIME_SPECIFIER, SCOPED_ERAS } from './eraMatrix.js';
+import { BOUND_ERA, type Era, ERAS, SCOPED_ERAS } from './eraMatrix.js';
 
 /**
  * **Two ledger eras executing in one process** — the #388 requirement, and the recipe a consumer
@@ -81,11 +81,13 @@ const makeScopeFor = (era: Era): string => {
   };
 
   // The redirect that decides the era for everything under `scope`: the era's line, installed
-  // under its own name, answering to the name generated code asks for.
-  mkdirSync(join(scopedModules, dirname(GENERATED_RUNTIME_SPECIFIER)), { recursive: true });
+  // under its own name, answering to the name generated code asks for. On an era whose generated
+  // code already names its runtime's package major the two coincide, and the link is a no-op
+  // restating of what the workspace would resolve anyway.
+  mkdirSync(join(scopedModules, dirname(era.generatedRuntimeSpecifier)), { recursive: true });
   symlinkSync(
     resolve(WORKSPACE_MODULES, era.runtimePackage),
-    join(scopedModules, GENERATED_RUNTIME_SPECIFIER)
+    join(scopedModules, era.generatedRuntimeSpecifier)
   );
   // The line's own dependencies, resolved from this scope for the same reason.
   for (const dependency of [era.onchainRuntimePackage, ...era.additionalScopeDependencies]) link(dependency);
@@ -148,7 +150,7 @@ describeWithFixtures('two ledger eras in one process', () => {
     isBound(era)
       ? ((await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule)
       : ((await import(
-          join(scopeFor(era), 'node_modules', GENERATED_RUNTIME_SPECIFIER, 'dist/index.js')
+          join(scopeFor(era), 'node_modules', era.generatedRuntimeSpecifier, 'dist/index.js')
         )) as unknown as RuntimeModule);
 
   const counterFor = async (era: Era): Promise<CounterModule> =>

@@ -25,5 +25,5 @@
  * so `/v9/effect` would silently follow an era swap instead of staying on ledger 9.
  */
 export { tryBoundary as tryRuntime } from '../boundary.js';
-export { type RuntimeLine } from '../era.js';
+export { type RuntimeLine, type RuntimePackage } from '../era.js';
 export * from '../runtime/v0_22.js';

@@ -43,7 +43,7 @@ import {
 } from '@midnight-ntwrk/compact-runtime';
 import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
-import { type RuntimeLine } from '../era.js';
+import { type RuntimeLine, type RuntimePackage } from '../era.js';
 import {
   type CallProofDataView,
   type ExecutionContextParams,
@@ -111,6 +111,14 @@ export {
  * @category era
  */
 export const line = '0.22' as const satisfies RuntimeLine;
+
+/**
+ * The package this binding imports. The 0.22 line is the last published under the original name;
+ * the line after it is `@midnightntwrk/compact-runtime-v1`.
+ *
+ * @category era
+ */
+export const runtimePackage = '@midnight-ntwrk/compact-runtime' as const satisfies RuntimePackage;
 
 /**
  * Samples a fresh signing key for `kind`.

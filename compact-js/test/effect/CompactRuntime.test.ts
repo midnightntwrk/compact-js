@@ -116,4 +116,12 @@ describe('era pairing', () => {
     // a half-completed era swap.
     expect(Ledger.era.runtime).toBe(CompactRuntime.line);
   });
+
+  it('pairs the bound ledger era with the bound runtime package', () => {
+    // The line stopped being an identity once `compact-runtime-v1` (ledger 9) and `-v2` (ledger 10)
+    // were both published as 0.23: the check above would read a half-completed swap *between those
+    // two* as a match. The package is what distinguishes them, so this is the half that still goes
+    // red for it.
+    expect(Ledger.era.runtimePackage).toBe(CompactRuntime.runtimePackage);
+  });
 });

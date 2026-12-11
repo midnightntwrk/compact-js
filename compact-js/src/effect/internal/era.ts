@@ -61,12 +61,8 @@ export interface EraPairing {
   readonly 8: '0.16';
   readonly 9: '0.22';
   /**
-   * Provisional. What is *verified* is the layer below: ledger 10 round-trips `ContractState` with
-   * onchain-runtime-v5 and rejects 0.22's `contract-state[v8]` header outright, so era 10 cannot
-   * reuse 0.22. The line number is the open half — no compact-runtime over onchain-runtime-v5 is
-   * published yet (0.22.0 is latest, and compactc 0.37 still targets ledger 9), so `internal/
-   * runtime/` has no 10 binding to check this against. Correct it when that release lands
-   * (midnightntwrk/compact-js#60).
+   * Shared with ledger 9 once that era adopts `compact-runtime-v1`, which is why a line number no
+   * longer identifies an era on its own — see {@link EraRuntimePackage}.
    */
   readonly 10: '0.23';
 }
@@ -79,6 +75,37 @@ export interface EraPairing {
  * @category era
  */
 export type RuntimeLine = EraPairing[LedgerMajor];
+
+/**
+ * The npm package each ledger major's compact-runtime line is published as.
+ *
+ * @remarks
+ * {@link EraPairing} stopped identifying an era on its own when the runtime was republished under
+ * versioned names: `@midnightntwrk/compact-runtime-v1` (ledger 9, over onchain-runtime-v4) and
+ * `@midnightntwrk/compact-runtime-v2` (ledger 10, over onchain-runtime-v5) are **both** line
+ * `'0.23'`. The line stays the thing generated code's `checkRuntimeVersion` compares; this is the
+ * thing that says *which* runtime, and so what the two seams are reconciled on.
+ *
+ * Era 8's entry is the npm alias its 0.16 line is installed under rather than the package's own
+ * name, because that is the specifier its binding imports and the one a tree holding every era at
+ * once must resolve.
+ *
+ * @category era
+ */
+export interface EraRuntimePackage {
+  readonly 8: 'compact-runtime-ledger8';
+  readonly 9: '@midnight-ntwrk/compact-runtime';
+  readonly 10: '@midnightntwrk/compact-runtime-v2';
+}
+
+/**
+ * The compact-runtime packages this codebase has a runtime binding for. Derived from
+ * {@link EraRuntimePackage} for the same reason {@link RuntimeLine} is derived from
+ * {@link EraPairing}.
+ *
+ * @category era
+ */
+export type RuntimePackage = EraRuntimePackage[LedgerMajor];
 
 /**
  * The era descriptor for one specific ledger major. {@link Era} is the union of these over every
@@ -100,6 +127,13 @@ export interface EraDescriptor<L extends LedgerMajor> {
    * and nothing in the type system ties those two choices together.
    */
   readonly runtime: EraPairing[L];
+  /**
+   * The package {@link runtime} is published as — the identity that line no longer carries alone,
+   * ledger 9 and ledger 10 both pairing with `'0.23'`. Declared by the *ledger* binding for the
+   * same reason {@link runtime} is, and checked against the bound runtime seam's own
+   * `runtimePackage` by `test/effect/CompactRuntime.test.ts`.
+   */
+  readonly runtimePackage: EraRuntimePackage[L];
   /**
    * Whether a signature scheme is verified to work through this era's ledger CMA path (`signData`
    * and `signatureVerifyingKey`). Deliberately a predicate over a binding-private allowlist

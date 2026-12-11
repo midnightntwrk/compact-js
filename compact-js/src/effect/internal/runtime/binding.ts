@@ -15,7 +15,7 @@
 
 import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
-import { type RuntimeLine } from '../era.js';
+import { type RuntimeLine, type RuntimePackage } from '../era.js';
 
 /**
  * The era-neutral core every compact-runtime binding module (`v0_16.ts`, `v0_22.ts`, a future
@@ -45,6 +45,12 @@ import { type RuntimeLine } from '../era.js';
  */
 export interface RuntimeBinding {
   readonly line: RuntimeLine;
+  /**
+   * The package this binding imports. Two bindings now share a {@link line} — `compact-runtime-v1`
+   * and `-v2` are both `'0.23'` — so this is what a consumer, and the era-pairing check, identify a
+   * binding by.
+   */
+  readonly runtimePackage: RuntimePackage;
 
   readonly CompactError: new (message: never) => Error;
   readonly ContractMaintenanceAuthority: new (committee: never, threshold: never, counter?: never) => {

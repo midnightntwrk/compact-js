@@ -26,6 +26,8 @@ import { Ledger } from '@midnightntwrk/compact-js/effect';
 import * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import * as v9Entry from '@midnightntwrk/compact-js/v9';
 import * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
+import * as v10Entry from '@midnightntwrk/compact-js/v10';
+import * as v10EffectEntry from '@midnightntwrk/compact-js/v10/effect';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
 import { ContractState, LedgerParameters } from '@midnightntwrk/ledger-v9';
@@ -159,8 +161,51 @@ describe('era-pinned entries', () => {
     // member that makes a WASM rejection a typed failure rather than a defect was missing from the
     // era-pinned paths while the unsuffixed entry had it. One function object across both seams and
     // both eras — identity, not just presence, because a second copy would drift.
-    for (const entry of [effectEntry, v9EffectEntry, v8EffectEntry]) {
+    for (const entry of [effectEntry, v9EffectEntry, v8EffectEntry, v10EffectEntry]) {
       expect(entry.CompactRuntime.tryRuntime).toBe(entry.Ledger.tryConvert);
+    }
+  });
+});
+
+describe('the ledger 10 entry', () => {
+  it('pins ledger 10 and its paired compact-runtime-v2 line', () => {
+    // The line alone no longer identifies the pair — ledger 9 reaches `'0.23'` too, under
+    // `compact-runtime-v1` — so the package is what this asserts the era on.
+    expect(v10EffectEntry.Ledger.era.ledger).toBe(10);
+    expect(v10EffectEntry.Ledger.era.runtime).toBe('0.23');
+    expect(v10EffectEntry.Ledger.era.runtimePackage).toBe('@midnightntwrk/compact-runtime-v2');
+    expect(v10EffectEntry.CompactRuntime.line).toBe('0.23');
+    expect(v10EffectEntry.CompactRuntime.runtimePackage).toBe('@midnightntwrk/compact-runtime-v2');
+  });
+
+  it('binds the seam to the ledger 10 package', () => {
+    // Identity, not shape, for the reason the ledger 9 case gives: `instanceof` and the ledger's
+    // own internal casts fail across two copies of the same class.
+    expect(v10EffectEntry.Ledger.ContractState).toBe(LedgerV10.ContractState);
+    expect(v10EffectEntry.Ledger.ContractState).not.toBe(ContractState);
+  });
+
+  it('holds keys at every operation version the era can carry', () => {
+    expect(versionsOf(v10EffectEntry.Ledger)).toEqual(['v3', 'v4', 'v5']);
+  });
+
+  it('`/v10` mirrors `/v10/effect`, not the unsuffixed root', () => {
+    expect(Object.keys(v10Entry).sort()).toEqual(Object.keys(v10EffectEntry).sort());
+    expect(v10Entry.Ledger).toBe(v10EffectEntry.Ledger);
+    expect(v10Entry.Ledger).not.toBe(effectEntry.Ledger);
+  });
+
+  it('emits contract events, which ledger 10 can', () => {
+    const keys = Object.keys(v10EffectEntry);
+    for (const name of CONTRACT_EVENT_EXPORTS) {
+      expect(keys).toContain(name);
+    }
+  });
+
+  it('exposes every era-free module, so era-agnostic code compiles against any entry', () => {
+    const keys = new Set(Object.keys(v10EffectEntry));
+    for (const name of Object.keys(eraFreeSurface)) {
+      expect(keys).toContain(name);
     }
   });
 });
