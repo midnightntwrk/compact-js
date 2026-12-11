@@ -41,6 +41,7 @@
  */
 import type * as V8Entry from '../../../v8/effect.js';
 import type * as V9Entry from '../../../v9/effect.js';
+import type * as V10Entry from '../../../v10/effect.js';
 
 // `never` is the only inhabitant of `never`, so a divergence instantiates this with the names that
 // diverged and fails the build quoting them.
@@ -62,10 +63,13 @@ type Divergent<Surfaces, Gated = never> = Exclude<AnyName<Surfaces>, keyof Surfa
 type EraGatedEntryName = 'ContractEventStore' | 'ContractEventValidationError' | 'ContractLog' | 'validateEvents';
 
 // --- the era entries, and each facade they expose. A new era joins these four unions ------------
-type Entries = typeof V8Entry | typeof V9Entry;
-type Ledgers = typeof V8Entry.Ledger | typeof V9Entry.Ledger;
-type Runtimes = typeof V8Entry.CompactRuntime | typeof V9Entry.CompactRuntime;
-type Executables = typeof V8Entry.ContractExecutable | typeof V9Entry.ContractExecutable;
+type Entries = typeof V8Entry | typeof V9Entry | typeof V10Entry;
+type Ledgers = typeof V8Entry.Ledger | typeof V9Entry.Ledger | typeof V10Entry.Ledger;
+type Runtimes = typeof V8Entry.CompactRuntime | typeof V9Entry.CompactRuntime | typeof V10Entry.CompactRuntime;
+type Executables =
+  | typeof V8Entry.ContractExecutable
+  | typeof V9Entry.ContractExecutable
+  | typeof V10Entry.ContractExecutable;
 
 type _EntriesAgree = AssertShared<Divergent<Entries, EraGatedEntryName>>;
 type _LedgersAgree = AssertShared<Divergent<Ledgers>>;

@@ -67,6 +67,12 @@ const RESTRICTIONS = {
       '@midnight-ntwrk/compact-runtime/some/subpath',
       '@midnightntwrk/compact-runtime',
       '@midnightntwrk/compact-runtime/some/subpath',
+      // The versioned republication, which the unsuffixed entries above do not match. A glob over
+      // `compact-runtime-v*`, so the era after ledger 10 is covered before anyone edits the config.
+      '@midnightntwrk/compact-runtime-v1',
+      '@midnightntwrk/compact-runtime-v2',
+      '@midnightntwrk/compact-runtime-v2/some/subpath',
+      '@midnightntwrk/compact-runtime-v3',
       'compact-runtime-ledger8'
     ]
   },

@@ -20,10 +20,10 @@
  * by editing call sites (midnight-sdk#387). ESLint enforces this (`no-restricted-imports`); tests
  * are exempt by design, since some must compare ledger module identity.
  *
- * Nothing points at this binding yet, and no era 10 facade or `/v10` entry exists: the era's
- * compact-runtime half is unpublished (see `EraPairing` in `internal/era.ts`), and
- * `makeConversions` takes both halves. `conformance.ts` checks this module on every build
- * regardless, which is what lets the ledger half be finished ahead of the runtime half.
+ * Reached through `internal/era/v10Ledger.ts`, which pairs it with `internal/runtime/v2_0_23.ts` —
+ * the era's compact-runtime half — and is what `/v10/effect` binds. `conformance.ts` checks this
+ * module on every build whether or not anything points at it, which is what let the ledger half be
+ * finished ahead of the runtime half.
  */
 import {
   ContractOperationVersion,
@@ -156,9 +156,10 @@ const CMA_SIGNATURE_KINDS: ReadonlySet<SignatureKind> = new Set(['schnorr', 'ecd
 /** The ledger 10 {@link Era} descriptor. @category era */
 export const era = {
   ledger: 10,
-  // Fixed by the major through `EraPairing`, whose note carries what is verified about the pairing
-  // and what is still provisional about the line number.
+  // Both fixed by the major, through `EraPairing` and `EraRuntimePackage`. The line is shared with
+  // ledger 9's adopted runtime; the package is what tells the two apart.
   runtime: '0.23',
+  runtimePackage: '@midnightntwrk/compact-runtime-v2',
   supportsCmaSignatureKind: (kind: SignatureKind) => CMA_SIGNATURE_KINDS.has(kind),
   cmaSignatureKindsDescription: [...CMA_SIGNATURE_KINDS].join(', '),
   defaultCmaSignatureKind: 'schnorr'

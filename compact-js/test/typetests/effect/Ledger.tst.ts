@@ -68,11 +68,14 @@ describe('Ledger facade type surface', () => {
     // `string`. The assertion would read like coverage while being unable to fail.
     //
     // `Era` is the union over every *bound* major, not the era this build speaks — that is
-    // `typeof Ledger.era`, pinned in `LedgerEra.test.ts`. Each arm pairs its own runtime line.
+    // `typeof Ledger.era`, pinned in `LedgerEra.test.ts`. Each arm pairs its own runtime line and
+    // the package that line is published as, which is what tells ledger 9 and 10 apart now that
+    // both reach `'0.23'`.
     expect<Ledger.Era>().type.toBe<
       | {
           readonly ledger: 8;
           readonly runtime: '0.16';
+          readonly runtimePackage: 'compact-runtime-ledger8';
           readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
@@ -80,6 +83,7 @@ describe('Ledger facade type surface', () => {
       | {
           readonly ledger: 9;
           readonly runtime: '0.22';
+          readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
           readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
@@ -87,6 +91,7 @@ describe('Ledger facade type surface', () => {
       | {
           readonly ledger: 10;
           readonly runtime: '0.23';
+          readonly runtimePackage: '@midnightntwrk/compact-runtime-v2';
           readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
@@ -101,15 +106,26 @@ describe('Ledger facade type surface', () => {
     expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.22' | '0.23'>();
   });
 
+  it('fixes the runtime package from the ledger major too', () => {
+    // The second lookup, and the one that still discriminates when two majors share a line.
+    expect<Ledger.Era['runtimePackage']>().type.toBe<
+      'compact-runtime-ledger8' | '@midnight-ntwrk/compact-runtime' | '@midnightntwrk/compact-runtime-v2'
+    >();
+  });
+
   it('rejects a descriptor pairing a ledger major with another era\'s runtime line', () => {
     // The negative case the NOTE below deferred until a second era existed. Both lines used here
     // are valid `RuntimeLine`s — they are simply the wrong one for the stated major — so this can
     // only pass because `Era` is the union of per-major descriptors. Flatten `Era` to
     // `{ ledger: LedgerMajor; runtime: RuntimeLine }` and both assertions go green, which is the
     // "simplification" this test exists to block.
+    // Each literal carries its major's *correct* `runtimePackage`, so the line stays the only thing
+    // wrong with it. Omitting the member would make these non-assignable for the missing property
+    // alone, and they would go on passing against the flattened `Era` this test exists to block.
     expect<{
       readonly ledger: 9;
       readonly runtime: '0.16';
+      readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
       readonly defaultCmaSignatureKind: SignatureKind;
@@ -118,6 +134,22 @@ describe('Ledger facade type surface', () => {
     expect<{
       readonly ledger: 8;
       readonly runtime: '0.22';
+      readonly runtimePackage: 'compact-runtime-ledger8';
+      readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
+      readonly cmaSignatureKindsDescription: string;
+      readonly defaultCmaSignatureKind: SignatureKind;
+    }>().type.not.toBeAssignableTo<Ledger.Era>();
+  });
+
+  it('rejects a descriptor pairing a ledger major with another era\'s runtime package', () => {
+    // The same trap on the new axis, and the one that outlives ledger 9's move onto
+    // `compact-runtime-v1`: once two majors share `'0.23'`, the line-only cases above stop
+    // discriminating and this is what still does. Ledger 10 with its own line, but ledger 9's
+    // package.
+    expect<{
+      readonly ledger: 10;
+      readonly runtime: '0.23';
+      readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
       readonly defaultCmaSignatureKind: SignatureKind;

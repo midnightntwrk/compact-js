@@ -36,6 +36,7 @@ import { type CallTreeRuntimeBinding, type RuntimeBinding, type RuntimeBindingVi
 import { type PartitionInputs } from './execution.js';
 import type * as V0_16 from './v0_16.js';
 import type * as V0_22 from './v0_22.js';
+import type * as V2_0_23 from './v2_0_23.js';
 
 // Routed through a constrained generic because a bare `A extends B ? true : never` conditional
 // resolves silently and never fails a build.
@@ -57,6 +58,11 @@ type _V0_22Conforms = Assert<Extends<typeof V0_22, RuntimeBinding>>;
 type _V0_22NoViolations = AssertNoViolations<RuntimeBindingViolations<typeof V0_22>>;
 type _V0_22HasCallTree = Assert<Extends<typeof V0_22, CallTreeRuntimeBinding>>;
 
+// --- compact-runtime-v2 0.23 (ledger 10 era; bound by the `/v10` entry) -------------------------
+type _V2_0_23Conforms = Assert<Extends<typeof V2_0_23, RuntimeBinding>>;
+type _V2_0_23NoViolations = AssertNoViolations<RuntimeBindingViolations<typeof V2_0_23>>;
+type _V2_0_23HasCallTree = Assert<Extends<typeof V2_0_23, CallTreeRuntimeBinding>>;
+
 // `ContractLog` decodes events era-free, against the structural minimum it reads rather than
 // against a line's own `LogEvent` — which is what stops an era-pinned entry's decoder from
 // following `current.ts`. This is what keeps that minimum honest: every line that *can* emit events
@@ -65,6 +71,7 @@ type _V0_22HasCallTree = Assert<Extends<typeof V0_22, CallTreeRuntimeBinding>>;
 // at run time. Only the call-tree lines are checked, because a line with no events has no
 // `LogEvent` to compare (0.16's is `never`, which satisfies anything).
 type _V0_22LogEventDecodable = Assert<Extends<V0_22.LogEvent, ContractLogEvent>>;
+type _V2_0_23LogEventDecodable = Assert<Extends<V2_0_23.LogEvent, ContractLogEvent>>;
 
 // `ContractCallPublic` exposes each call's pre-execution `state`, `block`, `effects` and
 // `comIndices` so a consumer can redo the transcript partition in another ledger era
@@ -75,9 +82,11 @@ type _V0_22LogEventDecodable = Assert<Extends<V0_22.LogEvent, ContractLogEvent>>
 // thing that turns that silent collapse into a build failure.
 type _V0_16QueryContextHasPartitionInputs = Assert<Extends<V0_16.QueryContext, PartitionInputs>>;
 type _V0_22QueryContextHasPartitionInputs = Assert<Extends<V0_22.QueryContext, PartitionInputs>>;
+type _V2_0_23QueryContextHasPartitionInputs = Assert<Extends<V2_0_23.QueryContext, PartitionInputs>>;
 
 // Asserted FALSE deliberately: the ledger seam owns `CostModel`. Both packages declare one, the
 // declarations are identical and neither is branded, so listing it here too would put two
 // interchangeable `CostModel`s on one entry. Do not "fix" this to `true`.
 type _V0_16HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V0_16 ? true : false, false>>;
 type _V0_22HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V0_22 ? true : false, false>>;
+type _V2_0_23HasNoCostModel = Assert<Extends<'CostModel' extends keyof typeof V2_0_23 ? true : false, false>>;

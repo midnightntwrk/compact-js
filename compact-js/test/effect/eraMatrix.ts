@@ -38,6 +38,17 @@ export interface Era {
   readonly runtimeLine: string;
   /** The era's compiled counter, relative to `test/contract`. */
   readonly fixtureDir: string;
+  /**
+   * The specifier this era's compactc-generated contracts open with, and so what a resolution scope
+   * has to redirect.
+   *
+   * @remarks
+   * Per-era rather than one constant because compactc stopped emitting a single bare name: from
+   * 0.38 the generated import carries the runtime's *package major* (`compact-runtime-v2` for
+   * ledger 10), which is what removes the need for a scope on the eras that have it. Eras compiled
+   * before that still open with the unsuffixed name, whatever line resolves behind it.
+   */
+  readonly generatedRuntimeSpecifier: string;
   /** Anything else the line needs resolvable from a scope, beyond itself and its onchain runtime. */
   readonly additionalScopeDependencies: readonly string[];
 }
@@ -51,6 +62,7 @@ export const ERAS: readonly Era[] = [
     onchainRuntimePackage: '@midnight-ntwrk/onchain-runtime-v3',
     runtimeLine: '0.16',
     fixtureDir: 'managed-v8/counter',
+    generatedRuntimeSpecifier: '@midnight-ntwrk/compact-runtime',
     additionalScopeDependencies: ['object-inspect']
   },
   {
@@ -61,14 +73,25 @@ export const ERAS: readonly Era[] = [
     onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v4',
     runtimeLine: '0.22',
     fixtureDir: 'managed/counter',
+    generatedRuntimeSpecifier: '@midnight-ntwrk/compact-runtime',
+    additionalScopeDependencies: []
+  },
+  {
+    ledger: 10,
+    entry: 'v10/effect.js',
+    ledgerPackage: '@midnightntwrk/ledger-v10',
+    runtimePackage: '@midnightntwrk/compact-runtime-v2',
+    onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v5',
+    // Shared with `compact-runtime-v1`, ledger 9's line once it adopts the republished package.
+    // `runtimePackage` is what tells the two apart; see `EraRuntimePackage` in `internal/era.ts`.
+    runtimeLine: '0.23',
+    fixtureDir: 'managed-v10/counter',
+    generatedRuntimeSpecifier: '@midnightntwrk/compact-runtime-v2',
     additionalScopeDependencies: []
   }
 ];
 
 export const UNSUFFIXED_ENTRY = 'effect/index.js';
-
-/** What every compactc-generated contract opens with, on every era, and so what a scope redirects. */
-export const GENERATED_RUNTIME_SPECIFIER = '@midnight-ntwrk/compact-runtime';
 
 /**
  * The era the build binds, read from the facade rather than written down — as

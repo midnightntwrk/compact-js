@@ -48,6 +48,12 @@ const RUNTIME_SEAM_PATTERN = {
     '@midnight-ntwrk/compact-runtime/**',
     '@midnightntwrk/compact-runtime',
     '@midnightntwrk/compact-runtime/**',
+    // The versioned republication: `-v1` is ledger 9's line and `-v2` is ledger 10's, and the
+    // entries above match neither, a suffixed name sharing no exact spelling with them.
+    '@midnight-ntwrk/compact-runtime-v*',
+    '@midnight-ntwrk/compact-runtime-v*/**',
+    '@midnightntwrk/compact-runtime-v*',
+    '@midnightntwrk/compact-runtime-v*/**',
     'compact-runtime-ledger8',
     'compact-runtime-ledger8/**'
   ],
@@ -93,6 +99,10 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.yarn/**',
       '**/coverage/**',
+      // `vitest --ui`'s bundled dashboard, written into each package by an interactive run. Flat
+      // config does not read `.gitignore`, so ignoring it there is not enough: left in, its three
+      // minified bundles are the whole lint output, several thousand errors deep.
+      '**/.vitest/**',
       '**/tmp/**',
       '**/temp/**',
       '**/reports/**',

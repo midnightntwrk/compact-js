@@ -12,15 +12,19 @@
     "./v8": "./src/v8/index.ts",
     "./v8/effect": "./src/v8/effect.ts",
     "./v9": "./src/v9/index.ts",
-    "./v9/effect": "./src/v9/effect.ts"
+    "./v9/effect": "./src/v9/effect.ts",
+    "./v10": "./src/v10/index.ts",
+    "./v10/effect": "./src/v10/effect.ts"
   },
   "dependencies": {
     "@effect/platform": "^0.97.0",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/compact-runtime-v2": "0.23.0-rc.0",
     "@midnightntwrk/ledger-v10": "1.0.0-rc.0",
     "@midnightntwrk/ledger-v8": "^8.1.3",
     "@midnightntwrk/ledger-v9": "^1.0.2",
     "@midnightntwrk/onchain-runtime-v4": "^4.0.2",
+    "@midnightntwrk/onchain-runtime-v5": "^5.0.0-rc.0",
     "@midnightntwrk/platform-js": "4.0.0",
     "@noble/hashes": "^2.4.0",
     "compact-runtime-ledger8": "npm:@midnight-ntwrk/compact-runtime@0.16.0",
