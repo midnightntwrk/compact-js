@@ -156,9 +156,11 @@ const gateMessageOf = (exit: Exit.Exit<unknown, unknown>): string => {
 };
 
 // Written out rather than read back from the registry, so this states what the eras *are*.
+// The package as well as the line: `compact-runtime-v1` (ledger 9) and `-v2` (ledger 10) are both
+// `'0.23'`, so pinning the line alone would stop discriminating the moment the CLI selects era 10.
 const EXPECTED_ERA_PAIRS = [
-  { ledger: 8, runtime: '0.16' },
-  { ledger: 9, runtime: '0.22' }
+  { ledger: 8, runtime: '0.16', runtimePackage: 'compact-runtime-ledger8' },
+  { ledger: 9, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v1' }
 ] as const;
 
 const COMMANDS = ['circuit', 'deploy', 'maintainCircuit', 'maintainContract'] as const;
@@ -178,8 +180,8 @@ describe('era selection', () => {
 
     // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
     // would report the bound era for every one, which is the mislabelling the era work prevents.
-    it.each(EXPECTED_ERA_PAIRS)('pins ledger $ledger to runtime $runtime', ({ ledger, runtime }) => {
-      expect(forLedgerEra(ledger).era).toMatchObject({ ledger, runtime });
+    it.each(EXPECTED_ERA_PAIRS)('pins ledger $ledger to $runtimePackage', ({ ledger, runtime, runtimePackage }) => {
+      expect(forLedgerEra(ledger).era).toMatchObject({ ledger, runtime, runtimePackage });
     });
 
     // Distinct closures, so each command is that era's application rather than one shared handler

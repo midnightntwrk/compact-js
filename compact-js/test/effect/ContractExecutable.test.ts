@@ -19,7 +19,6 @@ import { join, resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach,describe, expect, it } from '@effect/vitest';
-import { ContractOperation, ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -28,6 +27,7 @@ import {
 import * as ContractConfigurationError from '@midnightntwrk/compact-js/effect/ContractConfigurationError';
 import * as ContractRuntimeError from '@midnightntwrk/compact-js/effect/ContractRuntimeError';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ContractOperation, ContractState, sampleSigningKey } from '@midnightntwrk/compact-runtime-v1';
 import {
   ContractDeploy,
   ContractState as LedgerContractState,

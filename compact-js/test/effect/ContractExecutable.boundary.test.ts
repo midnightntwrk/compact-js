@@ -17,7 +17,6 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
-import { ChargedState, ContractState, decodeZswapLocalState } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -25,6 +24,7 @@ import {
   ContractRuntimeError
 } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ChargedState, ContractState, decodeZswapLocalState } from '@midnightntwrk/compact-runtime-v1';
 import { ContractDeploy, ContractState as LedgerContractState } from '@midnightntwrk/ledger-v9';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
@@ -37,9 +37,9 @@ import { CounterContract } from '../contract';
 // below overrides a single call. The compact-runtime seam re-exports this binding, so mocking the
 // package reaches `CompactRuntime.decodeZswapLocalState` too — the same technique
 // `CrossContractCall.test.ts` uses for the ledger.
-vi.mock('@midnight-ntwrk/compact-runtime', async (importActual) => {
+vi.mock('@midnightntwrk/compact-runtime-v1', async (importActual) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-  const actual = await importActual<typeof import('@midnight-ntwrk/compact-runtime')>();
+  const actual = await importActual<typeof import('@midnightntwrk/compact-runtime-v1')>();
   return { ...actual, decodeZswapLocalState: vi.fn(actual.decodeZswapLocalState) };
 });
 

@@ -26,4 +26,4 @@
  */
 export { tryBoundary as tryRuntime } from '../boundary.js';
 export { type RuntimeLine, type RuntimePackage } from '../era.js';
-export * from '../runtime/v0_22.js';
+export * from '../runtime/v1_0_23.js';

@@ -147,11 +147,13 @@ const CMA_SIGNATURE_KINDS: ReadonlySet<SignatureKind> = new Set(['schnorr', 'ecd
 /** The ledger 9 {@link Era} descriptor. @category era */
 export const era = {
   ledger: 9,
-  // Ledger 9 pairs with compact-runtime 0.22 (over onchain-runtime-v4). Stated here rather than
-  // read from the runtime seam so this binding stays the single description of the era, and so the
-  // two seams do not import each other; `CompactRuntime.test.ts` checks they agree.
-  runtime: '0.22',
-  runtimePackage: '@midnight-ntwrk/compact-runtime',
+  // Ledger 9 pairs with `@midnightntwrk/compact-runtime-v1` at line 0.23, over onchain-runtime-v4.
+  // The line alone no longer says which runtime that is — ledger 10's `-v2` is also `'0.23'` — so
+  // `runtimePackage` is the half that identifies it. Stated here rather than read from the runtime
+  // seam so this binding stays the single description of the era, and so the two seams do not
+  // import each other; `CompactRuntime.test.ts` checks they agree, on both members.
+  runtime: '0.23',
+  runtimePackage: '@midnightntwrk/compact-runtime-v1',
   supportsCmaSignatureKind: (kind: SignatureKind) => CMA_SIGNATURE_KINDS.has(kind),
   cmaSignatureKindsDescription: [...CMA_SIGNATURE_KINDS].join(', '),
   defaultCmaSignatureKind: 'schnorr'

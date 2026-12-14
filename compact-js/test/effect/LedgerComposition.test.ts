@@ -21,10 +21,10 @@
 // constraint, which would reintroduce the cross-era mixing the seam forbids. A consumer composes
 // against one era; so does this.
 
-import { CostModel as RuntimeV0_22CostModel } from '@midnight-ntwrk/compact-runtime';
 import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
+import { CostModel as RuntimeV0_22CostModel } from '@midnightntwrk/compact-runtime-v1';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
 import { CostModel as RuntimeV0_16CostModel } from 'compact-runtime-ledger8';

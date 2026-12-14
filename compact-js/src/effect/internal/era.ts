@@ -59,11 +59,12 @@ export type EraBranded<T, E extends LedgerMajor> = T & { readonly [eraBrand]?: E
  */
 export interface EraPairing {
   readonly 8: '0.16';
-  readonly 9: '0.22';
   /**
-   * Shared with ledger 9 once that era adopts `compact-runtime-v1`, which is why a line number no
-   * longer identifies an era on its own — see {@link EraRuntimePackage}.
+   * Shared with ledger 10: `compact-runtime-v1` and `-v2` are both `'0.23'`, which is why a line
+   * number does not identify an era on its own — see {@link EraRuntimePackage}.
    */
+  readonly 9: '0.23';
+  /** Shared with ledger 9; see the note there. */
   readonly 10: '0.23';
 }
 
@@ -94,7 +95,7 @@ export type RuntimeLine = EraPairing[LedgerMajor];
  */
 export interface EraRuntimePackage {
   readonly 8: 'compact-runtime-ledger8';
-  readonly 9: '@midnight-ntwrk/compact-runtime';
+  readonly 9: '@midnightntwrk/compact-runtime-v1';
   readonly 10: '@midnightntwrk/compact-runtime-v2';
 }
 

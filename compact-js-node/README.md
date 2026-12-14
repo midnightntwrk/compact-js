@@ -45,7 +45,8 @@ Both default to the era this build binds; pass an era-pinned facade (for example
 that already belongs to an era, so the two must match.
 
 > [!IMPORTANT]
-> A module `compactc` generated imports `@midnight-ntwrk/compact-runtime` by bare specifier, and Node resolves that
+> A module `compactc` generated imports its compact-runtime by bare specifier — which package depends on the
+> compactc that emitted it — and Node resolves that
 > from the module's **real** path. Keep the modules directory inside your project, or fill it with symlinks to
 > compiled directories there — a module copied outside the project cannot load, and one inside another project loads a
 > second copy of the runtime.

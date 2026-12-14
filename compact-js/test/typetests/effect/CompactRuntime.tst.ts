@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+import { CompactRuntime, type ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import type {
   AlignedValue as RuntimeAlignedValue,
   CallContext as RuntimeCallContext,
@@ -30,8 +31,7 @@ import type {
   StateValue as RuntimeStateValue,
   WitnessContext as RuntimeWitnessContext,
   ZswapLocalState as RuntimeZswapLocalState
-} from '@midnight-ntwrk/compact-runtime';
-import { CompactRuntime, type ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
+} from '@midnightntwrk/compact-runtime-v1';
 import type { Effect } from 'effect';
 import { describe, expect, it } from 'tstyche';
 
@@ -99,7 +99,7 @@ describe('CompactRuntime facade type surface', () => {
     // Note the two forms coincide while `RuntimeLine` is a singleton, so today this catches the
     // name being dropped or typed `string` but not yet the annotation itself; it separates them
     // the moment a second line is bound, which is the point at which it matters.
-    expect<typeof CompactRuntime.line>().type.toBe<'0.22'>();
+    expect<typeof CompactRuntime.line>().type.toBe<'0.23'>();
   });
 
   it('types the boundary wrapper as failing with ContractRuntimeError', () => {

@@ -16,10 +16,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import {
-  ContractState as RuntimeV0_22ContractState,
-  CostModel as RuntimeV0_22CostModel
-} from '@midnight-ntwrk/compact-runtime';
 import * as rootEntry from '@midnightntwrk/compact-js';
 import * as effectEntry from '@midnightntwrk/compact-js/effect';
 import { Ledger } from '@midnightntwrk/compact-js/effect';
@@ -28,6 +24,10 @@ import * as v9Entry from '@midnightntwrk/compact-js/v9';
 import * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
 import * as v10Entry from '@midnightntwrk/compact-js/v10';
 import * as v10EffectEntry from '@midnightntwrk/compact-js/v10/effect';
+import {
+  ContractState as RuntimeV0_22ContractState,
+  CostModel as RuntimeV0_22CostModel
+} from '@midnightntwrk/compact-runtime-v1';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
 import { ContractState, LedgerParameters } from '@midnightntwrk/ledger-v9';
@@ -143,7 +143,7 @@ describe('era-pinned entries', () => {
     // identity asserted below shows the two still agree on the era today.
     expect((v9EffectEntry as typeof effectEntry).Ledger).not.toBe(effectEntry.Ledger);
     expect((v9EffectEntry as typeof effectEntry).Ledger.era.ledger).toBe(9);
-    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.22');
+    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.23');
   });
 
   it('`/v9/effect` resolves the ledger 9 package', () => {
