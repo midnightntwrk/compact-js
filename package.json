@@ -62,7 +62,7 @@
     "@effect/workflow": "^0.19.0",
     "@eslint/js": "^10.0.1",
     "@midnightntwrk/compact-js-node": "workspace:*",
-    "@tsconfig/node22": "^22.0.6",
+    "@tsconfig/node24": "^24.0.0",
     "@types/node": "^26.6.2",
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/ui": "^5.1.2",
