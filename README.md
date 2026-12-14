@@ -78,13 +78,17 @@ cptexec circuit --input state.bin --input-ps counter.ps.json <address> increment
 - [Getting started](docs/getting-started.md) — compile, configure, deploy, call. Start here.
 - [Concepts](docs/concepts.md) — witnesses, private state, intents, eras, ZK assets.
 - [The contract configuration file](docs/contract-config.md) — every field, and how settings resolve.
-- [CLI reference](compact-js-command/README.md) — all four commands and every option.
+- [CLI reference](docs/cli/index.md) — [`deploy`](docs/cli/deploy.md),
+  [`circuit`](docs/cli/circuit.md), [`maintain`](docs/cli/maintain.md),
+  [contract arguments](docs/cli/arguments.md).
 
-**Going deeper**
+**Guides**
 
-- [Ledger eras and running two in one process](compact-js/README.md#ledger-eras)
-- [Contract log events](compact-js/README.md#contract-log-events)
-- [Cross-contract calls](compact-js-node/README.md#cross-contract-calls)
+- [Eras](docs/guides/eras.md) — what an era decides, and why an invocation's is chosen twice.
+- [Running two eras in one process](docs/guides/dual-era.md) — resolution scopes.
+- [Cross-contract calls](docs/guides/cross-contract-calls.md) — the two directories, and the symlink rule.
+- [Contract events](docs/guides/contract-events.md) — decoding, filtering, the live feed.
+- [Errors](docs/guides/errors.md) — the typed error surface, and what each failure means.
 
 **Contributing**
 

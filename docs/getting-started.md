@@ -211,8 +211,8 @@ after them is forwarded to the circuit — `decrement` takes a `Uint<16>`:
 cptexec circuit ... <address> decrement 5n
 ```
 
-See [Contract Arguments][args] for how Compact types are written on the command line, including
-tuples and structs.
+See [Contract arguments](cli/arguments.md) for how Compact types are written on the command line,
+including tuples and structs.
 
 The circuit's return value is printed, and written to `result.json` unless you redirect it with
 `--output-result`.
@@ -227,8 +227,6 @@ state.bin ──(call 1)──> state.next.bin ──(call 2)──> state.next2
 
 The same goes for private state — note that the deploy above wrote `--output-ps counter.ps.json` and
 the call reads *and* rewrites the same path, which is the normal pattern.
-
-[args]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js-command/README.md#contract-arguments
 
 ## What you have now
 
@@ -253,8 +251,7 @@ names both fixes; pick one.
 ## Next
 
 - [The contract configuration file](contract-config.md) — every field, precedence, troubleshooting.
-- [CLI reference][cli] — all four commands and every option.
-- [Contract events][events] — decoding and accumulating what a contract emits.
-
-[cli]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js-command/README.md
-[events]: https://github.com/midnightntwrk/compact-js/blob/main/compact-js/README.md#contract-log-events
+- [CLI reference](cli/index.md) — all four commands and every option.
+- [Errors](guides/errors.md) — what each failure means and what to do about it.
+- [Cross-contract calls](guides/cross-contract-calls.md) — when a circuit calls another contract.
+- [Contract events](guides/contract-events.md) — decoding and accumulating what a contract emits.
