@@ -84,6 +84,17 @@ type _V0_16QueryContextHasPartitionInputs = Assert<Extends<V0_16.QueryContext, P
 type _V0_22QueryContextHasPartitionInputs = Assert<Extends<V0_22.QueryContext, PartitionInputs>>;
 type _V2_0_23QueryContextHasPartitionInputs = Assert<Extends<V2_0_23.QueryContext, PartitionInputs>>;
 
+// Which lines report the proofs a circuit verified in-circuit. `CallProofDataView.innerProofs` is
+// optional, so `keyof` on the era-neutral view says nothing — the capability lives on the *vendor*
+// `CallProofData`, and that is what is asserted. 0.22 is asserted FALSE: it has no `inner_proof`
+// instruction, so `ContractCallPrivate.innerProofs` is empty there by construction rather than by
+// accident, and a line that gained the member without the executable forwarding it would fail here.
+// 0.16 is absent from this pair because it has no `CallProofData` at all.
+type _V0_22HasNoInnerProofs = Assert<
+  Extends<'innerProofs' extends keyof V0_22.CallProofData ? true : false, false>
+>;
+type _V2_0_23HasInnerProofs = Assert<Extends<'innerProofs' extends keyof V2_0_23.CallProofData ? true : false, true>>;
+
 // Asserted FALSE deliberately: the ledger seam owns `CostModel`. Both packages declare one, the
 // declarations are identical and neither is branded, so listing it here too would put two
 // interchangeable `CostModel`s on one entry. Do not "fix" this to `true`.

@@ -365,7 +365,13 @@ describe('cross-contract calls', () => {
         expect(call.private.input).toBeDefined();
         expect(call.private.output).toBeDefined();
         expect(Array.isArray(call.private.privateTranscriptOutputs)).toBe(true);
+        // Every call in the tree carries inner proofs, not only the root: a callee's circuit can
+        // verify a proof in-circuit too, and the ledger takes them per `ContractCallPrototype`.
+        // Empty on this line, which has no `inner_proof` instruction — the assertion is that the
+        // member is present and normalised on each entry rather than left undefined on callees.
+        expect(call.private.innerProofs).toEqual([]);
       }
+      expect(result.calls.length).toBeGreaterThan(1);
     })
   );
 

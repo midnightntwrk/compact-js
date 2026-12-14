@@ -293,6 +293,15 @@ describe('the ledger 10 binding', () => {
     expect(V10.CostModel).toBe(LedgerV10.CostModel);
   });
 
+  it('takes an eleventh constructor argument for inner proofs, which ledger 9 does not', () => {
+    // Why the CLI spreads the inner proofs in rather than passing them unconditionally: the two
+    // constructors genuinely differ in arity, so an era 9 call must still be made with ten
+    // arguments. Pinned here because a ledger that changed this signature would otherwise be
+    // caught only by a chain rejection.
+    expect(LedgerV10.ContractCallPrototype.length).toBe(11);
+    expect(LedgerV9.ContractCallPrototype.length).toBe(10);
+  });
+
   it('does not interoperate with the bound 0.22 runtime, which is why it pairs with a new line', () => {
     // The evidence behind `EraPairing`'s 10 entry, and the reason era 10 cannot simply reuse the
     // 0.22 binding: the two speak different `ContractState` headers, so `fromRuntimeContractState`
