@@ -14,14 +14,22 @@
  */
 
 /**
- * The compact-runtime 0.22 binding. This module (together with its peers under `internal/runtime`)
- * is the only place in `src/` that may import from `@midnight-ntwrk/compact-runtime`; everything
- * else goes through the `CompactRuntime` facade so that a future runtime line binds by swapping
- * `current.ts`, not by editing call sites (midnight-sdk#387). ESLint enforces this
- * (`no-restricted-imports`); tests are exempt by design, since some must compare module identity.
+ * The `@midnightntwrk/compact-runtime-v1` binding — ledger 9's line, over onchain-runtime-v4.
  *
- * The runtime line is era-paired with the ledger — 0.22 with ledger 9, over onchain-runtime-v4 —
- * so this binding and `internal/ledger/v9.ts` are swapped together. Neither is meaningful alone.
+ * @remarks
+ * Named package-then-line rather than by line alone, as `v2_0_23.ts` is: `compact-runtime-v1` and
+ * `-v2` are **both** line `'0.23'`, so a file called `v0_23.ts` would not say which of the two it
+ * binds. This module replaces the former `v0_22.ts`; the 0.22 line it bound was the same runtime
+ * before the republication under versioned names.
+ *
+ * This module (together with its peers under `internal/runtime`) is the only place in `src/` that
+ * may import the runtime package; everything else goes through the `CompactRuntime` facade so that
+ * a future line binds by swapping `current.ts`, not by editing call sites (midnight-sdk#387).
+ * ESLint enforces this (`no-restricted-imports`); tests are exempt by design, since some must
+ * compare module identity.
+ *
+ * The line is era-paired with the ledger, so this binding and `internal/ledger/v9.ts` are swapped
+ * together. Neither is meaningful alone.
  */
 import {
   type AlignedValue,
@@ -40,10 +48,10 @@ import {
   type RunningCost,
   sampleSigningKey,
   type SigningKey
-} from '@midnight-ntwrk/compact-runtime';
+} from '@midnightntwrk/compact-runtime-v1';
 import { type SignatureKind } from '@midnightntwrk/platform-js/effect/SigningKey';
 
-import { type RuntimeLine } from '../era.js';
+import { type RuntimeLine, type RuntimePackage } from '../era.js';
 import {
   type CallProofDataView,
   type ExecutionContextParams,
@@ -96,7 +104,7 @@ export {
   type StateValue,
   type WitnessContext,
   type ZswapLocalState
-} from '@midnight-ntwrk/compact-runtime';
+} from '@midnightntwrk/compact-runtime-v1';
 
 /**
  * The compact-runtime line this binding targets. Read by the era-pairing check rather than
@@ -110,7 +118,15 @@ export {
  *
  * @category era
  */
-export const line = '0.22' as const satisfies RuntimeLine;
+export const line = '0.23' as const satisfies RuntimeLine;
+
+/**
+ * The package this binding imports. The 0.22 line is the last published under the original name;
+ * the line after it is `@midnightntwrk/compact-runtime-v1`.
+ *
+ * @category era
+ */
+export const runtimePackage = '@midnightntwrk/compact-runtime-v1' as const satisfies RuntimePackage;
 
 /**
  * Samples a fresh signing key for `kind`.

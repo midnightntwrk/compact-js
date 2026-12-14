@@ -36,5 +36,5 @@
  * that identity rather than just the presence of a function.
  */
 export { tryBoundary as tryRuntime } from '../boundary.js';
-export { type RuntimeLine } from '../era.js';
+export { type RuntimeLine, type RuntimePackage } from '../era.js';
 export * from '../runtime/v0_16.js';

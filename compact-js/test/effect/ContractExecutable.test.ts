@@ -19,7 +19,6 @@ import { join, resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach,describe, expect, it } from '@effect/vitest';
-import { ContractOperation, ContractState, sampleSigningKey } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -28,6 +27,7 @@ import {
 import * as ContractConfigurationError from '@midnightntwrk/compact-js/effect/ContractConfigurationError';
 import * as ContractRuntimeError from '@midnightntwrk/compact-js/effect/ContractRuntimeError';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ContractOperation, ContractState, sampleSigningKey } from '@midnightntwrk/compact-runtime-v1';
 import {
   ContractDeploy,
   ContractState as LedgerContractState,
@@ -374,6 +374,10 @@ describe('ContractExecutable', () => {
         expect(result.privateState).toMatchObject({ count: 1 });
         // `increment` calls one witness, so its single call carries one private transcript output.
         expect(result.calls.map((call) => call.private.privateTranscriptOutputs.length)).toEqual([1]);
+        // Inner proofs are normalised to an array on every era, so a consumer can forward them
+        // without testing the line. 0.22 has no `inner_proof` instruction and reports none, which
+        // must read as empty rather than as `undefined` — the CLI branches on `.length`.
+        expect(result.calls.map((call) => call.private.innerProofs)).toEqual([[]]);
       })
     );
 

@@ -31,3 +31,6 @@ logs
 # Release-note drafts from the `release-notes` plugin skill.
 .rn-drafts/
 .DS_Store
+
+# vitest --ui output
+.vitest/
