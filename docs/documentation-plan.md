@@ -264,10 +264,7 @@ arguably ship with Phase 1 rather than after it.
   notices currently in all three READMEs), or does it only ever describe `main`?
 - **The `@category` closed set** — needs agreeing before Phase 4 and ideally before any new TSDoc
   is written.
-<<<<<<< HEAD
 - **Should `compact-js-command` ship a `bin`?** It currently does not, so every consumer writes the
   same ten-line wrapper. Adding one would make `npx cptexec …` work and would let the CLI reference
   drop its `<binName>` placeholder for a real command name. Out of scope for documentation, but the
   docs are the reason it is now visible.
-=======
->>>>>>> main
