@@ -39,8 +39,4 @@ Both new dependencies are release candidates at this version (`compact-runtime-v
 - `compact-js-command`'s zswap local state codec. `EncodedZswapLocalStateSchema` still requires the
   `currentIndex` and `mt_index` fields that compact-runtime-v2 no longer produces, so a ledger 10
   zswap state cannot round-trip through the commands until #143 makes that schema an era argument.
-- Inner proofs. Ledger 10's `ContractCallPrototype` takes the proofs a call verifies in-circuit, and
-  compact-runtime-v2 reports them on its proof data, but neither is surfaced on `ContractCallPrivate`
-  nor passed when a call is assembled. The argument is optional, so a circuit using `inner_proof`
-  produces a call that builds and is then missing them — ordinary circuits are unaffected.
 - The ledger 10 test fixtures, which await a GA compactc targeting the era.

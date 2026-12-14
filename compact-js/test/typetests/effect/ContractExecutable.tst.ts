@@ -143,6 +143,24 @@ describe('ContractExecutable', () => {
       });
     });
 
+    describe('inner proofs', () => {
+      it('should be a plain array of bytes, not an era type and not optional', () => {
+        // Declared non-optional on the public surface even though only compact-runtime-v2 and
+        // later report any, because the executable normalises an absent list to empty. A consumer
+        // forwarding them to `ContractCallPrototype` can therefore read `.length` without first
+        // testing the era, which is what `innerProofArgs` in the CLI relies on.
+        expect<ContractExecutable.ContractExecutable.ContractCallPrivate['innerProofs']>().type.toBe<
+          readonly Uint8Array[]
+        >();
+      });
+
+      it('should not be assignable from undefined, which is what an optional member would allow', () => {
+        expect<undefined>().type.not.toBeAssignableTo<
+          ContractExecutable.ContractExecutable.ContractCallPrivate['innerProofs']
+        >();
+      });
+    });
+
     describe('circuitId', () => {
       it('should narrow to the named circuit with no type arguments written', () => {
         const decrement = contractExecutable.circuitId('decrement');

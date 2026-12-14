@@ -133,6 +133,7 @@ export interface ExecutableRuntime {
       readonly privateTranscriptOutputs: readonly unknown[];
       readonly zswapLocalState: unknown;
       readonly commCommData?: unknown;
+      readonly innerProofs?: readonly Uint8Array[] | undefined;
     }[];
     readonly privateState: unknown;
     readonly zswapLocalState: unknown;
@@ -360,6 +361,18 @@ export type ContractCallPrivate<L extends ExecutableLedger, R extends Executable
    * input and output to the contract that actually made it.
    */
   readonly zswapLocalState: ExecutableTypes<L, R>['ZswapLocalState'];
+  /**
+   * The proofs this call's circuit verified in-circuit, in `inner_proof` instruction order.
+   *
+   * @remarks
+   * Empty on a line that has no such instruction (compact-runtime 0.22 and older), so a consumer
+   * can pass it on unconditionally: the ledger's `inner_proofs` parameter is optional, and an
+   * empty array means the same as omitting it.
+   *
+   * Not filtered. An instruction whose guard was false still contributes an entry, which may be
+   * empty, and the ledger matches entries to instructions positionally.
+   */
+  readonly innerProofs: readonly Uint8Array[];
 };
 
 export type ContractCall<L extends ExecutableLedger, R extends ExecutableRuntime> = {
@@ -968,7 +981,12 @@ export const makeExecutable = <
                         input: entry.input,
                         output: entry.output,
                         privateTranscriptOutputs: [...entry.privateTranscriptOutputs],
-                        zswapLocalState: callZswapLocalState
+                        zswapLocalState: callZswapLocalState,
+                        // Normalised to an array here so every consumer can forward it without
+                        // testing the line: a runtime that has no `inner_proof` instruction reports
+                        // nothing, and an empty array means the same to the ledger as omitting the
+                        // argument.
+                        innerProofs: [...(entry.innerProofs ?? [])]
                       },
                       communicationCommitment: Option.fromNullable(entry.commCommData)
                     };

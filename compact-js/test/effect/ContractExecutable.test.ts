@@ -374,6 +374,10 @@ describe('ContractExecutable', () => {
         expect(result.privateState).toMatchObject({ count: 1 });
         // `increment` calls one witness, so its single call carries one private transcript output.
         expect(result.calls.map((call) => call.private.privateTranscriptOutputs.length)).toEqual([1]);
+        // Inner proofs are normalised to an array on every era, so a consumer can forward them
+        // without testing the line. 0.22 has no `inner_proof` instruction and reports none, which
+        // must read as empty rather than as `undefined` — the CLI branches on `.length`.
+        expect(result.calls.map((call) => call.private.innerProofs)).toEqual([[]]);
       })
     );
 
