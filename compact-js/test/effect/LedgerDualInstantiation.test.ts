@@ -19,7 +19,6 @@
 // two copies of the *same* version behave identically. When an `UNGUARDED` case starts throwing,
 // move it to `GUARDED`.
 
-
 import { type ContractRuntimeError, Ledger as V9Ledger } from '@midnightntwrk/compact-js/v9/effect';
 import { Ledger as V10Ledger } from '@midnightntwrk/compact-js/v10/effect';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
@@ -28,49 +27,67 @@ import * as LedgerV10 from '@midnightntwrk/ledger-v10';
 import { Effect, Either, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 
+import { type Era, ERA_PAIRS } from './eraMatrix.js';
 import { unprovenZswapOffer } from './ledgerFixtures.js';
 
 const TTL = new Date('2030-01-01T00:00:00Z');
 const NETWORK_ID = 'undeployed';
 
-const foreignIntent = () => LedgerV8.Intent.new(TTL) as never;
-const foreignOffer = () => LedgerV8.UnshieldedOffer.new([], [], []) as never;
-const foreignZswapOffer = () => unprovenZswapOffer(LedgerV8) as never;
-const nativeZswapOffer = () => unprovenZswapOffer(LedgerV9) as LedgerV9.UnprovenOffer;
-const foreignDustActions = () =>
-  new LedgerV8.DustActions<LedgerV8.SignatureEnabled, LedgerV8.PreProof>('signature', 'pre-proof', TTL) as never;
-const nativeIntent = () => LedgerV9.Intent.new(TTL);
-const nativeOffer = () => LedgerV9.UnshieldedOffer.new([], [], []);
-// Explicit type arguments: the marker strings are `S['instance']`, so inference lands on the
-// constraint (`Signaturish, Proofish`) rather than the pair `Intent.dustActions` accepts.
-const nativeDustActions = () =>
-  new LedgerV9.DustActions<LedgerV9.SignatureEnabled, LedgerV9.PreProof>('signature', 'pre-proof', TTL);
+const LEDGERS: Readonly<Record<number, object>> = { 8: LedgerV8, 9: LedgerV9, 10: LedgerV10 };
 
-describe('a ledger handle from a second instantiation', () => {
+// Only run-time behaviour is under test, so the suite is typed once, against ledger 8 and 9, and
+// every pair's packages are cast to those types.
+const ledgerOf = (era: Era) => {
+  const ledger = LEDGERS[era.ledger];
+  if (ledger === undefined) throw new Error(`Ledger ${era.ledger} has no package in LEDGERS; add it.`);
+  return ledger;
+};
+
+const PAIRS = ERA_PAIRS.map(({ subject, other }) => ({
+  from: other.ledger,
+  to: subject.ledger,
+  Foreign: ledgerOf(other) as typeof LedgerV8,
+  Native: ledgerOf(subject) as typeof LedgerV9
+}));
+
+describe.each(PAIRS)('a ledger $from handle passed to ledger $to', ({ Foreign, Native }) => {
+  const foreignIntent = () => Foreign.Intent.new(TTL) as never;
+  const foreignOffer = () => Foreign.UnshieldedOffer.new([], [], []) as never;
+  const foreignZswapOffer = () => unprovenZswapOffer(Foreign) as never;
+  const nativeZswapOffer = () => unprovenZswapOffer(Native) as LedgerV9.UnprovenOffer;
+  const foreignDustActions = () =>
+    new Foreign.DustActions<LedgerV8.SignatureEnabled, LedgerV8.PreProof>('signature', 'pre-proof', TTL) as never;
+  const nativeIntent = () => Native.Intent.new(TTL);
+  const nativeOffer = () => Native.UnshieldedOffer.new([], [], []);
+  // Explicit type arguments: the marker strings are `S['instance']`, so inference lands on the
+  // constraint (`Signaturish, Proofish`) rather than the pair `Intent.dustActions` accepts.
+  const nativeDustActions = () =>
+    new Native.DustActions<LedgerV9.SignatureEnabled, LedgerV9.PreProof>('signature', 'pre-proof', TTL);
+
   // Matched on the guard's own message, so a case that stops reaching the call it names fails here
   // rather than passing on an unrelated throw from its own setup.
   const GUARDED: readonly [string, () => unknown, RegExp][] = [
     [
       'Intent.addDeploy',
-      () => nativeIntent().addDeploy(new LedgerV8.ContractDeploy(new LedgerV8.ContractState()) as never),
+      () => nativeIntent().addDeploy(new Foreign.ContractDeploy(new Foreign.ContractState()) as never),
       /expected instance of ContractDeploy/
     ],
-    ['new ChargedState', () => new LedgerV9.ChargedState(LedgerV8.StateValue.newNull() as never), /instance of StateValue/],
-    ['new ContractDeploy', () => new LedgerV9.ContractDeploy(new LedgerV8.ContractState() as never), /instance of ContractState/],
+    ['new ChargedState', () => new Native.ChargedState(Foreign.StateValue.newNull() as never), /instance of StateValue/],
+    ['new ContractDeploy', () => new Native.ContractDeploy(new Foreign.ContractState() as never), /instance of ContractState/],
     [
       'partitionTranscripts',
       () =>
-        LedgerV9.partitionTranscripts(
+        Native.partitionTranscripts(
           [
-            new LedgerV8.PreTranscript(
-              new LedgerV8.QueryContext(
-                new LedgerV8.ChargedState(LedgerV8.StateValue.newNull()),
-                LedgerV8.sampleContractAddress()
+            new Foreign.PreTranscript(
+              new Foreign.QueryContext(
+                new Foreign.ChargedState(Foreign.StateValue.newNull()),
+                Foreign.sampleContractAddress()
               ),
               []
             ) as never
           ],
-          LedgerV9.LedgerParameters.initialParameters()
+          Native.LedgerParameters.initialParameters()
         ),
       /Expected PreTranscript/
     ]
@@ -86,13 +103,13 @@ describe('a ledger handle from a second instantiation', () => {
     [
       'Transaction.fromParts',
       (w) =>
-        LedgerV9.Transaction.fromParts(NETWORK_ID, undefined, undefined, w === 'native' ? nativeIntent() : foreignIntent())
+        Native.Transaction.fromParts(NETWORK_ID, undefined, undefined, w === 'native' ? nativeIntent() : foreignIntent())
           .intents
     ],
     [
       'Transaction.fromPartsRandomized',
       (w) =>
-        LedgerV9.Transaction.fromPartsRandomized(
+        Native.Transaction.fromPartsRandomized(
           NETWORK_ID,
           undefined,
           undefined,
@@ -124,7 +141,7 @@ describe('a ledger handle from a second instantiation', () => {
       // read-back guard there would pass on the case it exists to catch.
       'Transaction.addIntent',
       (w) =>
-        LedgerV9.Transaction.fromParts(NETWORK_ID).addIntent(
+        Native.Transaction.fromParts(NETWORK_ID).addIntent(
           { tag: 'specific', value: 1 },
           w === 'native' ? nativeIntent() : foreignIntent()
         ).intents
@@ -132,7 +149,7 @@ describe('a ledger handle from a second instantiation', () => {
     [
       'Transaction.addZswapOffer',
       (w) =>
-        LedgerV9.Transaction.fromParts(NETWORK_ID).addZswapOffer(
+        Native.Transaction.fromParts(NETWORK_ID).addZswapOffer(
           { tag: 'guaranteedOnly' },
           w === 'native' ? nativeZswapOffer() : foreignZswapOffer()
         ).guaranteedOffer
@@ -158,13 +175,16 @@ describe('a ledger handle from a second instantiation', () => {
     // The parameter is simply unchecked. The descriptor lookup is this case's vacuity control:
     // assigning to a property a wasm-bindgen handle does not declare silently creates an own
     // property, so without it an upstream rename would leave this test green.
-    const tx = LedgerV9.Transaction.fromParts(NETWORK_ID, undefined, undefined, nativeIntent());
+    const tx = Native.Transaction.fromParts(NETWORK_ID, undefined, undefined, nativeIntent());
     const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(tx), 'guaranteedOffer')?.set;
     const before = tx.serialize();
+    const control = Native.Transaction.fromParts(NETWORK_ID, undefined, undefined, nativeIntent());
 
+    control.guaranteedOffer = nativeZswapOffer();
     tx.guaranteedOffer = nativeOffer() as never;
 
     expect(setter).toBeTypeOf('function');
+    expect(control.guaranteedOffer).toBeDefined();
     expect(tx.guaranteedOffer).toBeUndefined();
     expect(tx.serialize()).toEqual(before);
   });

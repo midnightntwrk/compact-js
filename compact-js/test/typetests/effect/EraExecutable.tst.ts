@@ -22,13 +22,19 @@ import type {
 } from '@midnightntwrk/ledger-v8';
 import type {
   ContractOperation as LedgerV9ContractOperation,
-  ContractState as LedgerV9ContractState
+  ContractState as LedgerV9ContractState,
+  MaintenanceUpdate as LedgerV9MaintenanceUpdate
 } from '@midnightntwrk/ledger-v9';
-import type { ContractOperation as LedgerV10ContractOperation } from '@midnightntwrk/ledger-v10';
+import type {
+  ContractOperation as LedgerV10ContractOperation,
+  ContractState as LedgerV10ContractState,
+  MaintenanceUpdate as LedgerV10MaintenanceUpdate
+} from '@midnightntwrk/ledger-v10';
 import type { Effect } from 'effect';
 import { describe, expect, it } from 'tstyche';
 
 import type * as V1_0_23 from '../../../src/effect/internal/runtime/v1_0_23.js';
+import type * as V2_0_23 from '../../../src/effect/internal/runtime/v2_0_23.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -44,7 +50,7 @@ import type * as V1_0_23 from '../../../src/effect/internal/runtime/v1_0_23.js';
  * first draft, which would have made every cross-contract call in the CLI unconstructable. The
  * CLI's own build caught it; these assertions catch it here, where the cause is.)
  *
- * Read as a pair, the two eras' entries state what #388 asks for: the same public API, with the
+ * Read together, the era entries state what #388 asks for: the same public API, with the
  * members an older era cannot support absent rather than present and failing.
  */
 type MaintenanceUpdateOf<E> = E extends {
@@ -61,49 +67,79 @@ describe('the era-pinned executables', () => {
     expect<V8Entry.ContractExecutable.ContractExecutable.ContractContext['contractState']>().type.not.toBe<
       V9Entry.ContractExecutable.ContractExecutable.ContractContext['contractState']
     >();
+    // Ledger 9 and 10 declare `ContractState` identically, so this cannot tell them apart; it does
+    // rule out ledger 8, `never` and `unknown`.
+    expect<
+      V10Entry.ContractExecutable.ContractExecutable.ContractContext['contractState']
+    >().type.toBe<LedgerV10ContractState>();
   });
 
-  it('offers cross-contract providers on ledger 9 only', () => {
+  it('offers cross-contract providers on every era after ledger 8', () => {
     // The capability gate, expressed in the type rather than in a runtime check. On 0.16 the
     // provider types derive to `never`, so the branch of `CircuitContext` that carries them cannot
-    // be constructed at all; on 0.22 they are real types.
+    // be constructed at all; on the 0.23 lines they are real types.
     // `CircuitContext` is a union: one branch carries no provider and at most a parent block hash,
     // the other carries both providers and a required one. The capability lives in the second
     // branch, so that is what to read — asserting against the whole union would pass on either era
-    // via the first branch.
-    type ProviderBranch<C> = Extract<C, { parentBlockHash: string }> extends { stateProvider: infer P } ? P : never;
-    type ModuleProviderBranch<C> =
-      Extract<C, { parentBlockHash: string }> extends { moduleProvider: infer P } ? P : never;
+    // via the first branch. A missing branch reads as `'no provider branch'`, not as `unknown`.
+    type ProvidingBranch<C> = [Extract<C, { parentBlockHash: string }>] extends [never]
+      ? 'no provider branch'
+      : Extract<C, { parentBlockHash: string }>;
+    type ProviderBranch<C> = ProvidingBranch<C> extends { stateProvider: infer P } ? P : ProvidingBranch<C>;
+    type ModuleProviderBranch<C> = ProvidingBranch<C> extends { moduleProvider: infer P } ? P : ProvidingBranch<C>;
 
     expect<ProviderBranch<V8Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>>().type.toBe<never>();
-    expect<
-      ProviderBranch<V9Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
-    >().type.not.toBe<never>();
     expect<
       ModuleProviderBranch<V8Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
     >().type.toBe<never>();
     expect<
+      ProviderBranch<V9Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
+    >().type.toBe<V1_0_23.ContractStateProvider>();
+    expect<
       ModuleProviderBranch<V9Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
-    >().type.not.toBe<never>();
+    >().type.toBe<V1_0_23.ContractModuleProvider>();
+    expect<
+      ProviderBranch<V10Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
+    >().type.toBe<V2_0_23.ContractStateProvider>();
+    expect<
+      ModuleProviderBranch<V10Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>>
+    >().type.toBe<V2_0_23.ContractModuleProvider>();
+
+    // The two 0.23 lines share most names, so the other `CompactRuntime.*` assertions here cannot
+    // tell them apart; this name differs, which is what ties each entry to its own line.
+    expect<V9Entry.CompactRuntime.ContractModuleProvider>().type.toBe<V1_0_23.ContractModuleProvider>();
+    expect<V10Entry.CompactRuntime.ContractModuleProvider>().type.toBe<V2_0_23.ContractModuleProvider>();
+    expect<V10Entry.CompactRuntime.ContractModuleProvider>().type.not.toBe<V1_0_23.ContractModuleProvider>();
   });
 
-  it('keeps each era\'s maintenance update on its own ledger', () => {
+  it('types each era\'s maintenance update as its own ledger\'s', () => {
     expect<V8Entry.ContractExecutable.ContractExecutable.MaintenanceResult['public']['maintenanceUpdate']>().type.not.toBe<
       V9Entry.ContractExecutable.ContractExecutable.MaintenanceResult['public']['maintenanceUpdate']
     >();
+    expect<
+      V9Entry.ContractExecutable.ContractExecutable.MaintenanceResult['public']['maintenanceUpdate']
+    >().type.toBe<LedgerV9MaintenanceUpdate>();
+    expect<
+      V10Entry.ContractExecutable.ContractExecutable.MaintenanceResult['public']['maintenanceUpdate']
+    >().type.toBe<LedgerV10MaintenanceUpdate>();
   });
 
   it('converts to the ledger package its era names', () => {
-    // Anchored on the ledger packages themselves rather than on each other, so this stays red if
-    // both entries drifted onto one era together.
-    //
-    // An earlier assertion here read `Awaited<ReturnType<…contractStateFromBytes>> extends never`
-    // and could not fail: `Effect` is not `PromiseLike`, so `Awaited<Effect<A, E, R>>` is the
-    // `Effect` itself and is never `never`. The two below do the work it was meant to.
+    // Anchored on the ledger packages themselves, so entries drifting onto one era together fail.
+    // As above, the ledger 9 and 10 anchors cannot tell those two eras apart.
     expect<ReturnType<typeof V8Entry.Ledger.fromRuntimeContractState>>().type.not.toBe<
       ReturnType<typeof V9Entry.Ledger.fromRuntimeContractState>
     >();
     expect<LedgerV8ContractState>().type.not.toBe<LedgerV9ContractState>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V8Entry.Ledger.fromRuntimeContractState>>
+    >().type.toBe<LedgerV8ContractState>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V9Entry.Ledger.fromRuntimeContractState>>
+    >().type.toBe<LedgerV9ContractState>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V10Entry.Ledger.fromRuntimeContractState>>
+    >().type.toBe<LedgerV10ContractState>();
     expect<
       Effect.Effect.Success<ReturnType<typeof V8Entry.Ledger.operationForCircuit>>
     >().type.toBe<LedgerV8ContractOperation>();
@@ -119,7 +155,7 @@ describe('the era-pinned executables', () => {
     // `ContractLog` used to take `LogEvent` from `effect/CompactRuntime.ts`, which resolves
     // `internal/runtime/current.ts` — the one era-varying type on this entry that was not derived
     // from a binding argument. Repointing `current.ts` at a later line would have left
-    // `ContractExecutable.CallResult.events` correctly on 0.22 while `ContractLog` decoded against
+    // `ContractExecutable.CallResult.events` correctly on its line while `ContractLog` decoded against
     // the new line: wrong precisely in a fork window, which is what an era-pinned entry is for.
     //
     // It is now era-*free* — the structural minimum the decoder reads — so it cannot follow a
@@ -130,8 +166,10 @@ describe('the era-pinned executables', () => {
     expect<V1_0_23.LogEvent>().type.toBeAssignableTo<V9Entry.ContractLog.LogEvent>();
 
     // And era precision survives decoding: `decode` is generic in the event it is given, so `raw`
-    // comes back as the 0.22 event that went in rather than widened to the structural minimum.
+    // comes back as the era's event that went in rather than widened to the structural minimum.
     expect<ReturnType<typeof V9Entry.ContractLog.decode<V1_0_23.LogEvent>>['raw']>().type.toBe<V1_0_23.LogEvent>();
+    expect<V2_0_23.LogEvent>().type.toBeAssignableTo<V10Entry.ContractLog.LogEvent>();
+    expect<ReturnType<typeof V10Entry.ContractLog.decode<V2_0_23.LogEvent>>['raw']>().type.toBe<V2_0_23.LogEvent>();
   });
 
   it('derives each call\'s partition inputs from its own era\'s query context', () => {
@@ -151,6 +189,12 @@ describe('the era-pinned executables', () => {
     expect<V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['block']>().type.not.toBe<never>();
     expect<V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['effects']>().type.not.toBe<never>();
     expect<V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['comIndices']>().type.not.toBe<never>();
+    expect<
+      V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['state']
+    >().type.not.toBe<never>();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['block']>().type.not.toBe<never>();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['effects']>().type.not.toBe<never>();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['comIndices']>().type.not.toBe<never>();
 
     // The pre- and post-execution states are the same type, so nothing above distinguishes them —
     // but they must *be* that type rather than having quietly widened. Tied to the era's own
@@ -160,6 +204,9 @@ describe('the era-pinned executables', () => {
     >();
     expect<V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['state']>().type.toBe<
       V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['contractState']
+    >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['state']>().type.toBe<
+      V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['contractState']
     >();
   });
 
@@ -184,6 +231,15 @@ describe('the era-pinned executables', () => {
     expect<V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['comIndices']>().type.toBe<
       Map<V9Entry.CompactRuntime.CoinCommitment, bigint>
     >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['block']>().type.toBe<
+      V10Entry.CompactRuntime.CallContext
+    >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['effects']>().type.toBe<
+      V10Entry.CompactRuntime.Effects
+    >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']['comIndices']>().type.toBe<
+      Map<V10Entry.CompactRuntime.CoinCommitment, bigint>
+    >();
 
     // And the group itself is nameable, so a consumer can declare the object it passes on to its
     // own re-partitioning helper rather than inlining the shape or reaching for the era package.
@@ -192,6 +248,9 @@ describe('the era-pinned executables', () => {
     >();
     expect<V9Entry.ContractExecutable.ContractExecutable.CallPartitionInputs>().type.toBe<
       V9Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']
+    >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.CallPartitionInputs>().type.toBe<
+      V10Entry.ContractExecutable.ContractExecutable.ContractCallPublic['partitionInputs']
     >();
   });
 
@@ -203,27 +262,37 @@ describe('the era-pinned executables', () => {
     expect<V9Entry.ContractExecutable.ContractExecutable.CallResult<any, any, any>['gasCosts']>().type.toBe<
       Record<string, V9Entry.CompactRuntime.RunningCost>
     >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.CallResult<any, any, any>['gasCosts']>().type.toBe<
+      Record<string, V10Entry.CompactRuntime.RunningCost>
+    >();
   });
 
-  it('takes the same query gas limit on both eras', () => {
+  it('takes the same query gas limit on every era', () => {
     // The limit goes the other way across the seam — in, not out — so it is declared era-free and
-    // both lines' `RunningCost` accepts it. Asserting the two entries name one type is what keeps
-    // it that way; an era-derived limit would make a consumer's cap era-specific for no reason.
+    // every line's `RunningCost` accepts it. Asserting the entries name one type is what keeps it
+    // that way; an era-derived limit would make a consumer's cap era-specific for no reason.
     expect<V8Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>['queryGasLimit']>().type.toBe<
       V8Entry.ContractExecutable.ContractExecutable.GasCost | undefined
     >();
     expect<V9Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>['queryGasLimit']>().type.toBe<
       V9Entry.ContractExecutable.ContractExecutable.GasCost | undefined
     >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.CircuitContext<unknown>['queryGasLimit']>().type.toBe<
+      V10Entry.ContractExecutable.ContractExecutable.GasCost | undefined
+    >();
     expect<V8Entry.ContractExecutable.ContractExecutable.GasCost>().type.toBe<
+      V9Entry.ContractExecutable.ContractExecutable.GasCost
+    >();
+    expect<V10Entry.ContractExecutable.ContractExecutable.GasCost>().type.toBe<
       V9Entry.ContractExecutable.ContractExecutable.GasCost
     >();
   });
 
-  it('exposes the maintenance surface on both eras', () => {
+  it('exposes the maintenance surface on every era', () => {
     // The other half of #388's requirement: what an older era *can* do is present, with the same
     // shape. `MaintenanceUpdateOf` resolves to the entry itself when the operation is there.
     expect<MaintenanceUpdateOf<typeof V8Entry>>().type.not.toBe<never>();
     expect<MaintenanceUpdateOf<typeof V9Entry>>().type.not.toBe<never>();
+    expect<MaintenanceUpdateOf<typeof V10Entry>>().type.not.toBe<never>();
   });
 });
