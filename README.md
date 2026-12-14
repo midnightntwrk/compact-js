@@ -1,50 +1,115 @@
 # Compact.js
 
-## Introduction
+A TypeScript execution environment for smart contracts compiled with the
+[Compact](https://docs.midnight.network/develop/reference/compact/) language.
 
-Compact.js provides a Typescript-based execution environment for smart contracts
-compiled with the [Compact](https://docs.midnight.network/develop/reference/compact/) language.
-When a Compact smart contract is compiled with `compactc`, part of the output includes:
+`compactc` compiles a `.compact` contract into a JavaScript executable, TypeScript declarations and
+ZK assets. Compact.js runs that executable, threads your private state through it, and turns each
+circuit call into a serialized `Intent` — ready for a higher-level tool such as Midnight.js to put on
+chain.
 
-1. A JavaScript file.
-2. A TypeScript [declaration file](https://www.typescriptlang.org/docs/handbook/2/type-declarations.html).
+> [!NOTE]
+> The JavaScript executable `compactc` emits is often called the contract's *runtime*. That is not
+> the package `@midnight-ntwrk/compact-runtime`, which is the shared library every such executable
+> imports.
 
-The JavaScript file contains:
+## Packages
 
-- The execution logic for each circuit in the source contract,
-- Logic for constructing the contract’s initial state,
-- Utilities for converting on-chain contract state into a JavaScript representation.
+| Package | What it is |
+| --- | --- |
+| [`@midnightntwrk/compact-js`](compact-js) | The execution environment: loads executables, runs circuits, converts state |
+| [`@midnightntwrk/compact-js-node`](compact-js-node) | Node-specific services — ZK assets and cross-contract resolution from the file system |
+| [`@midnightntwrk/compact-js-command`](compact-js-command) | The `deploy`, `circuit` and `maintain` commands, and the configuration file they read |
 
-Compact.js uses this file at run time to execute the circuits. The circuit execution results are
-then used by higher level tools and frameworks (such as Midnight.js) in order to create and submit
-transactions to the Midnight blockchain. At compile time, the types and utilities of Compact.js use
-the TypeScript declaration file and the definitions it contains, to map types that make working with
-the contract and its circuits more convenient, and TypeScript idiomatic.
+All three publish at the same version.
 
-> [!NOTE]  
-> The term _runtime_ is often used to describe the JavaScript executable for a contract. This is
-> distinct from the package `@midnight-ntwrk/compact-runtime`, which provides the utilities that each of
-> these JavaScript executables use.
+## Install
 
-## Release Process
+```bash
+npm install @midnightntwrk/compact-js @midnightntwrk/compact-js-node @midnightntwrk/compact-js-command
+```
 
-Releases are driven by [Changesets](https://github.com/changesets/changesets). Nothing is
-hand-versioned and no tag is pushed by hand.
+> [!IMPORTANT]
+> The scope is `@midnightntwrk` — no hyphen after `midnight`. The older `@midnight-ntwrk/compact-js*`
+> packages stop at `3.0.2` and are different packages; using both in one project loads two copies of
+> the library with no warning.
 
-1. **Every PR that ships a change carries a changeset** — run `yarn changeset`, pick the
-   semver bump, and write the summary a consumer will read. That summary becomes the
-   release note. CI fails a PR that changes a published package without one; use
-   `yarn changeset --empty` when nothing changes for consumers.
-2. **CD opens a "Version Packages" PR** on each push to `main`, applying the pending
-   changesets to the manifests and CHANGELOGs.
-3. **Merging that PR cuts the release** — CD publishes to npmjs, tags, and creates the
-   GitHub Releases, behind a reviewer gate.
+## A taste
 
-The three packages are a `fixed` group and always publish at the same version.
+Bind a compiled contract to your private state and witness implementations in a
+`contract.config.ts`:
 
-Two prerelease channels sit beside that, neither of which can take the `latest` dist-tag:
-**release candidates** (`X.Y.Z-rc.N`, under `rc`, graduated to the stable version) and
-**canaries** (`0.0.0-canary-<sha>`, under `canary`, built from a branch and discarded).
+```ts
+import { CompiledContract, type Contract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
+import { Contract as C_ } from './managed/counter/contract/index.js';
 
-Full detail, including both channels and how publishing is authenticated, is in
+type PrivateState = { count: number };
+type CounterContract = C_<PrivateState>;
+
+const witnesses: Contract.Contract.Witnesses<CounterContract> = {
+  private_increment: ({ privateState }) => [{ count: privateState.count + 1 }, []]
+};
+
+export default {
+  contractExecutable: CompiledContract.make<CounterContract>('CounterContract', C_).pipe(
+    CompiledContract.withWitnesses(witnesses),
+    CompiledContract.withCompiledFileAssets('./managed/counter'),
+    ContractExecutable.make
+  ),
+  createInitialPrivateState: () => ({ count: 0 }),
+  config: { keys: { coinPublic: '<your-zswap-public-key>' } }
+};
+```
+
+Then deploy it and call a circuit:
+
+```bash
+cptexec deploy --output-oc state.bin --output-ps counter.ps.json
+cptexec circuit --input state.bin --input-ps counter.ps.json <address> increment
+```
+
+[Getting started](docs/getting-started.md) walks through all of that, including how to make
+`cptexec` exist.
+
+## Documentation
+
+**Using it**
+
+- [Getting started](docs/getting-started.md) — compile, configure, deploy, call. Start here.
+- [Concepts](docs/concepts.md) — witnesses, private state, intents, eras, ZK assets.
+- [The contract configuration file](docs/contract-config.md) — every field, and how settings resolve.
+- [CLI reference](compact-js-command/README.md) — all four commands and every option.
+
+**Going deeper**
+
+- [Ledger eras and running two in one process](compact-js/README.md#ledger-eras)
+- [Contract log events](compact-js/README.md#contract-log-events)
+- [Cross-contract calls](compact-js-node/README.md#cross-contract-calls)
+
+**Contributing**
+
+- [Contributing](CONTRIBUTING.md) — DCO sign-off, PR process, coding standards.
+- [Releasing](docs/releasing.md) — how a change becomes a published version.
+- [Documentation plan](docs/documentation-plan.md) — what is written, what is planned, and why.
+
+## Releases
+
+Releases are driven by [Changesets](https://github.com/changesets/changesets). Every PR that ships a
+change carries one (`yarn changeset`); merging the generated "Version Packages" PR publishes.
+
+Full detail, including the release-candidate and canary channels, is in
 [`docs/releasing.md`](docs/releasing.md).
+
+## Building from source
+
+Requires Node.js >= 22 and Yarn 4.
+
+```bash
+yarn install
+yarn build
+yarn test
+```
+
+## License
+
+[Apache 2.0](LICENSE).
