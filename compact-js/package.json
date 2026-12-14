@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@effect/platform": "^0.97.0",
-    "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/compact-runtime-v1": "0.23.0",
     "@midnightntwrk/compact-runtime-v2": "0.23.0-rc.0",
     "@midnightntwrk/ledger-v10": "1.0.0-rc.0",
     "@midnightntwrk/ledger-v8": "^8.1.3",

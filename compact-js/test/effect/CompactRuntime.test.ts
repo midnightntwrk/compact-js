@@ -13,14 +13,21 @@
  * limitations under the License.
  */
 
-import { ContractState, encodeZswapLocalState, sampleContractAddress, versionString } from '@midnight-ntwrk/compact-runtime';
 import { CompactRuntime, ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
+import { ContractState, encodeZswapLocalState, sampleContractAddress, versionString } from '@midnightntwrk/compact-runtime-v1';
 import { Cause, Effect, Exit, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 describe('compact-runtime seam', () => {
   it('names the runtime line it binds', () => {
-    expect(CompactRuntime.line).toBe('0.22');
+    expect(CompactRuntime.line).toBe('0.23');
+  });
+
+  it('names the package it binds, which the line alone no longer identifies', () => {
+    // `compact-runtime-v1` and `-v2` are both line '0.23', so the line stopped being an identity.
+    // A half-swap to `-v2` keeps `line` correct and fails here.
+    expect(CompactRuntime.runtimePackage).toBe('@midnightntwrk/compact-runtime-v1');
+    expect(Ledger.era.runtimePackage).toBe(CompactRuntime.runtimePackage);
   });
 
   it('names the runtime line of the installed compact-runtime package', () => {

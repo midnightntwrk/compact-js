@@ -156,7 +156,10 @@ describeWithFixtures('two ledger eras in one process', () => {
 
   const runtimeFor = async (era: Era): Promise<RuntimeModule> =>
     isBound(era)
-      ? ((await import('@midnight-ntwrk/compact-runtime')) as unknown as RuntimeModule)
+      // The bound era's own package, read from the table rather than written here: ledger 9 moved
+      // from `@midnight-ntwrk/compact-runtime` to `@midnightntwrk/compact-runtime-v1`, and a
+      // literal would have gone on resolving the old line while claiming to be the host's.
+      ? ((await import(era.runtimePackage)) as unknown as RuntimeModule)
       : ((await import(
           join(scopeFor(era), 'node_modules', era.generatedRuntimeSpecifier, 'dist/index.js')
         )) as unknown as RuntimeModule);

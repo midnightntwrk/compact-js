@@ -19,7 +19,7 @@ import type { ContractState as LedgerV8ContractState } from '@midnightntwrk/ledg
 import type { ContractState as LedgerV9ContractState } from '@midnightntwrk/ledger-v9';
 import { describe, expect, it } from 'tstyche';
 
-import type * as V0_22 from '../../../src/effect/internal/runtime/v0_22.js';
+import type * as V1_0_23 from '../../../src/effect/internal/runtime/v1_0_23.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -109,11 +109,11 @@ describe('the era-pinned executables', () => {
 
     // This entry's own events still fit the decoder. (`internal/runtime/conformance.ts` asserts the
     // same for the binding; here it is stated at the entry a consumer actually imports.)
-    expect<V0_22.LogEvent>().type.toBeAssignableTo<V9Entry.ContractLog.LogEvent>();
+    expect<V1_0_23.LogEvent>().type.toBeAssignableTo<V9Entry.ContractLog.LogEvent>();
 
     // And era precision survives decoding: `decode` is generic in the event it is given, so `raw`
     // comes back as the 0.22 event that went in rather than widened to the structural minimum.
-    expect<ReturnType<typeof V9Entry.ContractLog.decode<V0_22.LogEvent>>['raw']>().type.toBe<V0_22.LogEvent>();
+    expect<ReturnType<typeof V9Entry.ContractLog.decode<V1_0_23.LogEvent>>['raw']>().type.toBe<V1_0_23.LogEvent>();
   });
 
   it('derives each call\'s partition inputs from its own era\'s query context', () => {

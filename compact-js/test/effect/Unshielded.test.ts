@@ -19,7 +19,6 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { describe, expect,it } from '@effect/vitest';
-import { ContractState, decodeRawTokenType, encodeRawTokenType, rawTokenType } from '@midnight-ntwrk/compact-runtime';
 import {
   CompiledContract,
   Contract,
@@ -27,6 +26,7 @@ import {
   ContractExecutableRuntime
 } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ContractState, decodeRawTokenType, encodeRawTokenType, rawTokenType } from '@midnightntwrk/compact-runtime-v1';
 import { ContractDeploy, ContractState as LedgerContractState } from '@midnightntwrk/ledger-v9';
 import { CoinPublicKey, ContractAddress, DomainSeparator } from '@midnightntwrk/platform-js';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';

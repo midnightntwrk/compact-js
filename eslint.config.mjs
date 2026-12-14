@@ -32,9 +32,11 @@ const LEDGER_SEAM_PATTERN = {
 };
 
 const RUNTIME_SEAM_PATTERN = {
-  // The compact-runtime line is era-paired with the ledger (0.22 with ledger 9, over
-  // onchain-runtime-v4), so it needs the same seam: a second era entry has to resolve a different
-  // runtime line, which it cannot do while call sites name the package. Both scope spellings, like
+  // The compact-runtime line is era-paired with the ledger (`compact-runtime-v1` at 0.23 with
+  // ledger 9, over onchain-runtime-v4), so it needs the same seam: a second era entry has to
+  // resolve a different runtime, which it cannot do while call sites name the package. Note that
+  // the line alone no longer identifies one — ledger 10's `-v2` is also 0.23 — which is why the
+  // patterns below are about package names rather than versions. Both scope spellings, like
   // the ledger seam above: `@midnightntwrk/compact-runtime` has been published since 2026-12-01,
   // and while this listed only the hyphenated one it was a second, unguarded name for the same
   // package.

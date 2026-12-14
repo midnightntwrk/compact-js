@@ -17,15 +17,15 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
+import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
+import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import {
   ChargedState,
   type ContractModuleProvider,
   ContractState,
   type ContractStateProvider,
   type Module
-} from '@midnight-ntwrk/compact-runtime';
-import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
-import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+} from '@midnightntwrk/compact-runtime-v1';
 import { ContractDeploy, ContractState as LedgerContractState, partitionTranscripts, PreTranscript } from '@midnightntwrk/ledger-v9';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';

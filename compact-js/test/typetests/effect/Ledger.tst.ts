@@ -13,10 +13,10 @@
  * limitations under the License.
  */
 
-import type { CostModel as RuntimeCostModel } from '@midnight-ntwrk/compact-runtime';
 import { type CompactRuntime, type ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
 import type * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import type * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
+import type { CostModel as RuntimeCostModel } from '@midnightntwrk/compact-runtime-v1';
 import type {
   ContractAction as LedgerV8ContractAction,
   DustActions as LedgerV8DustActions,
@@ -82,8 +82,8 @@ describe('Ledger facade type surface', () => {
         }
       | {
           readonly ledger: 9;
-          readonly runtime: '0.22';
-          readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
+          readonly runtime: '0.23';
+          readonly runtimePackage: '@midnightntwrk/compact-runtime-v1';
           readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
           readonly cmaSignatureKindsDescription: string;
           readonly defaultCmaSignatureKind: SignatureKind;
@@ -103,13 +103,16 @@ describe('Ledger facade type surface', () => {
     // `Era` is the union of per-major descriptors and `runtime` is an `EraPairing` lookup on the
     // major, so a binding cannot declare ledger 9 alongside another era's line. With two eras bound
     // the union is no longer a singleton, which is what makes the negative case below able to fail.
-    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.22' | '0.23'>();
+    // Three bound majors, **two** lines: ledger 9 and ledger 10 both reach `'0.23'`. That collapse
+    // is the whole reason `runtimePackage` exists, and asserting the collapsed union here is what
+    // stops the line being mistaken for an identity again.
+    expect<Ledger.Era['runtime']>().type.toBe<'0.16' | '0.23'>();
   });
 
   it('fixes the runtime package from the ledger major too', () => {
     // The second lookup, and the one that still discriminates when two majors share a line.
     expect<Ledger.Era['runtimePackage']>().type.toBe<
-      'compact-runtime-ledger8' | '@midnight-ntwrk/compact-runtime' | '@midnightntwrk/compact-runtime-v2'
+      'compact-runtime-ledger8' | '@midnightntwrk/compact-runtime-v1' | '@midnightntwrk/compact-runtime-v2'
     >();
   });
 
@@ -133,7 +136,7 @@ describe('Ledger facade type surface', () => {
 
     expect<{
       readonly ledger: 8;
-      readonly runtime: '0.22';
+      readonly runtime: '0.23';
       readonly runtimePackage: 'compact-runtime-ledger8';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
@@ -175,7 +178,7 @@ describe('Ledger facade type surface', () => {
   it('exposes the paired compact-runtime line as a literal too', () => {
     // Same reason as the era major above: the pairing is a compile-time fact, so a binding that
     // declares a line with no corresponding runtime binding fails the build.
-    expect(Ledger.era.runtime).type.toBe<'0.22'>();
+    expect(Ledger.era.runtime).type.toBe<'0.23'>();
   });
 
   it('re-exports ledger type-only names as the ledger package\'s own types', () => {

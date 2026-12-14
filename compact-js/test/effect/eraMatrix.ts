@@ -69,11 +69,13 @@ export const ERAS: readonly Era[] = [
     ledger: 9,
     entry: 'v9/effect.js',
     ledgerPackage: '@midnightntwrk/ledger-v9',
-    runtimePackage: '@midnight-ntwrk/compact-runtime',
+    runtimePackage: '@midnightntwrk/compact-runtime-v1',
     onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v4',
-    runtimeLine: '0.22',
+    // Shared with `compact-runtime-v2`, ledger 10's line. `runtimePackage` is what tells the two
+    // apart; see `EraRuntimePackage` in `internal/era.ts`.
+    runtimeLine: '0.23',
     fixtureDir: 'managed/counter',
-    generatedRuntimeSpecifier: '@midnight-ntwrk/compact-runtime',
+    generatedRuntimeSpecifier: '@midnightntwrk/compact-runtime-v1',
     additionalScopeDependencies: []
   },
   {
@@ -82,8 +84,7 @@ export const ERAS: readonly Era[] = [
     ledgerPackage: '@midnightntwrk/ledger-v10',
     runtimePackage: '@midnightntwrk/compact-runtime-v2',
     onchainRuntimePackage: '@midnightntwrk/onchain-runtime-v5',
-    // Shared with `compact-runtime-v1`, ledger 9's line once it adopts the republished package.
-    // `runtimePackage` is what tells the two apart; see `EraRuntimePackage` in `internal/era.ts`.
+    // Shared with `compact-runtime-v1`, ledger 9's line. See the note there.
     runtimeLine: '0.23',
     fixtureDir: 'managed-v10/counter',
     generatedRuntimeSpecifier: '@midnightntwrk/compact-runtime-v2',

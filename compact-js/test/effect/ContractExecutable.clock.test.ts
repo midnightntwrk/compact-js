@@ -17,9 +17,9 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
-import { ContractState } from '@midnight-ntwrk/compact-runtime';
 import { CompiledContract, Contract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ContractState } from '@midnightntwrk/compact-runtime-v1';
 import { ContractDeploy, ContractState as LedgerContractState } from '@midnightntwrk/ledger-v9';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
