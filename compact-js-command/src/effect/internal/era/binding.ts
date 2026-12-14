@@ -121,7 +121,13 @@ export interface CommandLedger {
     input: never,
     output: never,
     communicationCommitmentRand: never,
-    keyLocation: never
+    keyLocation: never,
+    // Ledger 10 and later take the proofs the call's circuit verified in-circuit. Declared optional
+    // so the earlier ledgers' ten-parameter constructors still satisfy this shape — a constructor
+    // may always take fewer parameters than the signature it is checked against. The handler passes
+    // it only when there is something to pass, so an era that does not accept it is never handed a
+    // trailing argument at all.
+    innerProofs?: never
   ) => unknown;
   readonly ContractDeploy: new (contractState: never) => unknown;
 
@@ -236,6 +242,12 @@ export interface CommandContractCall {
     readonly output: unknown;
     readonly privateTranscriptOutputs: readonly unknown[];
     readonly zswapLocalState: unknown;
+    /**
+     * The proofs the call's circuit verified in-circuit. Typed concretely rather than as `unknown`
+     * because the handler branches on its length to decide whether the era's constructor is handed
+     * an eleventh argument at all. Empty on an era with no `inner_proof` instruction.
+     */
+    readonly innerProofs: readonly Uint8Array[];
   };
   readonly communicationCommitment: Option.Option<{ readonly commCommRand: unknown }>;
 }

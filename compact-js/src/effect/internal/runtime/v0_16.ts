@@ -70,7 +70,7 @@ import {
   type SigningKey
 } from 'compact-runtime-ledger8';
 
-import { type RuntimeLine } from '../era.js';
+import { type RuntimeLine, type RuntimePackage } from '../era.js';
 import { type CallProofDataView, type ExecutionContextParams, type ExecutionView } from './execution.js';
 
 // `CallContext`, `Effects` and `CoinCommitment` are the types of the partition inputs
@@ -142,6 +142,14 @@ export type ContractMaintenanceAuthority = RuntimeContractMaintenanceAuthority;
  * @category era
  */
 export const line = '0.16' satisfies RuntimeLine;
+
+/**
+ * The package this binding imports: the npm alias the 0.16 line is installed under, so one tree can
+ * hold it alongside every other era's runtime.
+ *
+ * @category era
+ */
+export const runtimePackage = 'compact-runtime-ledger8' as const satisfies RuntimePackage;
 
 /**
  * Samples a fresh signing key in this line's native representation.

@@ -42,9 +42,9 @@ into JavaScript. Compact.js loads this file and calls into it.
 > [!IMPORTANT]
 > **"Runtime" means two different things in this project, and the distinction matters.**
 > The *contract executable* above is often loosely called the contract's "runtime". It is not the
-> package `@midnight-ntwrk/compact-runtime`, which is the shared library every generated executable
-> imports. When this documentation says "runtime line" or "compact-runtime 0.22", it means the
-> package.
+> compact-runtime package — `@midnightntwrk/compact-runtime-v1` for ledger 9, `-v2` for ledger 10,
+> `@midnight-ntwrk/compact-runtime` for ledger 8 — which is the shared library every generated
+> executable imports. When this documentation says "runtime line", it means that package.
 
 ### ZK assets
 
@@ -150,7 +150,8 @@ together:
 | Era | Ledger | compact-runtime | Contract events | Cross-contract calls |
 | --- | --- | --- | --- | --- |
 | 8 | ledger 8 | 0.16 | No | No |
-| 9 | ledger 9 | 0.22 | Yes | Yes |
+| 9 | ledger 9 | `compact-runtime-v1` 0.23 | Yes | Yes |
+| 10 | ledger 10 | `compact-runtime-v2` 0.23 | Yes | Yes |
 
 An era decides how state is encoded, what an intent looks like, and which features exist at all.
 Every invocation has one, and — this is the part that surprises people — **it is chosen twice**:

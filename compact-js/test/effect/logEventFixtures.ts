@@ -85,7 +85,7 @@
  * these fixtures are authored to the corrected layout but that e2e cross-check has not yet been run.
  */
 
-import type { LogEvent } from '@midnight-ntwrk/compact-runtime';
+import type { LogEvent } from '@midnightntwrk/compact-runtime-v1';
 
 /** The `data` member of a {@link LogEvent} (an `EncodedStateValue` from the onchain runtime). */
 export type LogEventData = LogEvent['data'];

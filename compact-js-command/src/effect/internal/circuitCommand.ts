@@ -67,6 +67,26 @@ const readJsonFile = (
 export type Options = Command.Command.ParseConfig<typeof Options>;
 
 /**
+ * The trailing `ContractCallPrototype` argument carrying the proofs a call's circuit verified
+ * in-circuit — either a one-element tuple or nothing at all.
+ *
+ * @remarks
+ * Ledger 10 added an eleventh constructor parameter for these; ledger 8 and 9 have ten. Spreading
+ * the result means an era that does not accept them is never handed a trailing argument, so the
+ * empty case produces a call byte-identical to the one made before inner proofs existed, on every
+ * era. Relying on "a JavaScript constructor ignores extra arguments" would work today across three
+ * wasm-bindgen builds, which is a weaker thing to depend on than simply not passing it.
+ *
+ * Never filtered: an `inner_proof` whose guard was false still contributes an entry, which may be
+ * empty, and the ledger matches entries to instructions by position.
+ *
+ * @internal
+ */
+export const innerProofArgs = (
+  innerProofs: readonly Uint8Array[]
+): readonly [] | readonly [readonly Uint8Array[]] => (innerProofs.length === 0 ? [] : [innerProofs]);
+
+/**
  * A placeholder block hash for the cross-contract state provider. A {@link
  * FileSystemContractStateProvider} resolves state purely by address and ignores the block hash,
  * but the runtime requires one to be present when a state provider is supplied.
@@ -324,7 +344,8 @@ export const makeHandler: (
                 contractAddress: call.contractAddress,
                 circuitId: call.circuitId,
                 verifierKeyHash: ContractKeyLocation.hashVerifierKey(callOperation.verifierKey)
-              }) as never
+              }) as never,
+              ...(innerProofArgs(call.private.innerProofs) as readonly never[])
             ) as never)
           );
           // Record callee states only; the root's updated state is handled by `--output-oc`.

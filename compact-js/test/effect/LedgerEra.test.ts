@@ -16,16 +16,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import {
-  ContractState as RuntimeV0_22ContractState,
-  CostModel as RuntimeV0_22CostModel
-} from '@midnight-ntwrk/compact-runtime';
 import * as rootEntry from '@midnightntwrk/compact-js';
 import * as effectEntry from '@midnightntwrk/compact-js/effect';
 import { Ledger } from '@midnightntwrk/compact-js/effect';
 import * as v8EffectEntry from '@midnightntwrk/compact-js/v8/effect';
 import * as v9Entry from '@midnightntwrk/compact-js/v9';
 import * as v9EffectEntry from '@midnightntwrk/compact-js/v9/effect';
+import * as v10Entry from '@midnightntwrk/compact-js/v10';
+import * as v10EffectEntry from '@midnightntwrk/compact-js/v10/effect';
+import {
+  ContractState as RuntimeV0_22ContractState,
+  CostModel as RuntimeV0_22CostModel
+} from '@midnightntwrk/compact-runtime-v1';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
 import { ContractState, LedgerParameters } from '@midnightntwrk/ledger-v9';
@@ -141,7 +143,7 @@ describe('era-pinned entries', () => {
     // identity asserted below shows the two still agree on the era today.
     expect((v9EffectEntry as typeof effectEntry).Ledger).not.toBe(effectEntry.Ledger);
     expect((v9EffectEntry as typeof effectEntry).Ledger.era.ledger).toBe(9);
-    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.22');
+    expect((v9EffectEntry as typeof effectEntry).Ledger.era.runtime).toBe('0.23');
   });
 
   it('`/v9/effect` resolves the ledger 9 package', () => {
@@ -159,8 +161,51 @@ describe('era-pinned entries', () => {
     // member that makes a WASM rejection a typed failure rather than a defect was missing from the
     // era-pinned paths while the unsuffixed entry had it. One function object across both seams and
     // both eras — identity, not just presence, because a second copy would drift.
-    for (const entry of [effectEntry, v9EffectEntry, v8EffectEntry]) {
+    for (const entry of [effectEntry, v9EffectEntry, v8EffectEntry, v10EffectEntry]) {
       expect(entry.CompactRuntime.tryRuntime).toBe(entry.Ledger.tryConvert);
+    }
+  });
+});
+
+describe('the ledger 10 entry', () => {
+  it('pins ledger 10 and its paired compact-runtime-v2 line', () => {
+    // The line alone no longer identifies the pair — ledger 9 reaches `'0.23'` too, under
+    // `compact-runtime-v1` — so the package is what this asserts the era on.
+    expect(v10EffectEntry.Ledger.era.ledger).toBe(10);
+    expect(v10EffectEntry.Ledger.era.runtime).toBe('0.23');
+    expect(v10EffectEntry.Ledger.era.runtimePackage).toBe('@midnightntwrk/compact-runtime-v2');
+    expect(v10EffectEntry.CompactRuntime.line).toBe('0.23');
+    expect(v10EffectEntry.CompactRuntime.runtimePackage).toBe('@midnightntwrk/compact-runtime-v2');
+  });
+
+  it('binds the seam to the ledger 10 package', () => {
+    // Identity, not shape, for the reason the ledger 9 case gives: `instanceof` and the ledger's
+    // own internal casts fail across two copies of the same class.
+    expect(v10EffectEntry.Ledger.ContractState).toBe(LedgerV10.ContractState);
+    expect(v10EffectEntry.Ledger.ContractState).not.toBe(ContractState);
+  });
+
+  it('holds keys at every operation version the era can carry', () => {
+    expect(versionsOf(v10EffectEntry.Ledger)).toEqual(['v3', 'v4', 'v5']);
+  });
+
+  it('`/v10` mirrors `/v10/effect`, not the unsuffixed root', () => {
+    expect(Object.keys(v10Entry).sort()).toEqual(Object.keys(v10EffectEntry).sort());
+    expect(v10Entry.Ledger).toBe(v10EffectEntry.Ledger);
+    expect(v10Entry.Ledger).not.toBe(effectEntry.Ledger);
+  });
+
+  it('emits contract events, which ledger 10 can', () => {
+    const keys = Object.keys(v10EffectEntry);
+    for (const name of CONTRACT_EVENT_EXPORTS) {
+      expect(keys).toContain(name);
+    }
+  });
+
+  it('exposes every era-free module, so era-agnostic code compiles against any entry', () => {
+    const keys = new Set(Object.keys(v10EffectEntry));
+    for (const name of Object.keys(eraFreeSurface)) {
+      expect(keys).toContain(name);
     }
   });
 });
@@ -248,6 +293,15 @@ describe('the ledger 10 binding', () => {
     expect(V10.CostModel).toBe(LedgerV10.CostModel);
   });
 
+  it('takes an eleventh constructor argument for inner proofs, which ledger 9 does not', () => {
+    // Why the CLI spreads the inner proofs in rather than passing them unconditionally: the two
+    // constructors genuinely differ in arity, so an era 9 call must still be made with ten
+    // arguments. Pinned here because a ledger that changed this signature would otherwise be
+    // caught only by a chain rejection.
+    expect(LedgerV10.ContractCallPrototype.length).toBe(11);
+    expect(LedgerV9.ContractCallPrototype.length).toBe(10);
+  });
+
   it('does not interoperate with the bound 0.22 runtime, which is why it pairs with a new line', () => {
     // The evidence behind `EraPairing`'s 10 entry, and the reason era 10 cannot simply reuse the
     // 0.22 binding: the two speak different `ContractState` headers, so `fromRuntimeContractState`
@@ -258,19 +312,22 @@ describe('the ledger 10 binding', () => {
     expect(() => LedgerV10.ContractState.deserialize(runtimeBytes)).toThrow(/contract-state\[v9\]/);
   });
 
-  it('inserts at the newest version a released compactc actually emits', () => {
-    // Not `'v5'`, the slot ledger 10 adds: that one holds `verifier-key[v8]` and no released
-    // compactc emits one (0.37 targets ledger 9), so inserting there would reject every artifact
-    // that exists. Both halves are asserted, because the first alone would also pass if `'v5'`
-    // silently accepted a v7 key.
-    expect(V10.makeContractOperationVersion().version).toBe('v4');
-    expect(() => V10.makeVersionedVerifierKey(V7_VERIFIER_KEY)).not.toThrow();
-    expect(() => new LedgerV10.ContractOperationVersionedVerifierKey('v5', V7_VERIFIER_KEY)).toThrow(
+  it('inserts at the v5 slot, the one a ledger 10 compactc emits into', () => {
+    // compactc 0.38.0-rc.0 with `--feature-ledger-10` emits `verifier-key[v8]`, which is the `'v5'`
+    // slot — so `'v4'` (ledger 9's slot, `verifier-key[v7]`) would reject every ledger 10 artifact
+    // at `makeVersionedVerifierKey`.
+    //
+    // Asserted through the tag the ledger demands rather than against a compiled ledger 10 key,
+    // because era 10 fixtures are not built yet (#62). The mapping is the half that was wrong, and
+    // it is pinned here in both directions: `'v5'` wants v8, and a real v7 key is now refused.
+    expect(V10.makeContractOperationVersion().version).toBe('v5');
+    expect(() => new LedgerV10.ContractOperationVersionedVerifierKey('v5', new Uint8Array(8))).toThrow(
       /verifier-key\[v8\]/
     );
+    expect(() => V10.makeVersionedVerifierKey(V7_VERIFIER_KEY)).toThrow(/verifier-key\[v8\]/);
   });
 
-  it('enumerates the v5 slot it can hold a key at even though nothing emits one yet', () => {
+  it('enumerates every slot it can hold a key at, not only the one it inserts into', () => {
     // `contractOperationVersionOf` searches this list, and a removal that names a version the
     // contract does not hold fails the whole maintenance update on chain (#111) — so the list has
     // to be the era's real version space, not the subset currently reachable from a compiler.

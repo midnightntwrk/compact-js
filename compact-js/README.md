@@ -42,9 +42,13 @@ own version: `@midnightntwrk/compact-js/v9` (and `/v9/effect`) targets **ledger 
 
 | Entry | Ledger era | compact-runtime | Surface |
 | --- | --- | --- | --- |
-| `.` / `./effect` | the build's bound era (ledger 9 today) | 0.22 | Full |
-| `/v9` / `/v9/effect` | ledger 9 | 0.22 | Full |
-| `/v8` / `/v8/effect` | ledger 8 | 0.16 | Full, less contract events |
+| `.` / `./effect` | the build's bound era (ledger 9 today) | `compact-runtime-v1` 0.23 | Full |
+| `/v9` / `/v9/effect` | ledger 9 | `compact-runtime-v1` 0.23 | Full |
+| `/v8` / `/v8/effect` | ledger 8 | 0.16 | `Ledger` and `CompactRuntime` seams only |
+
+The package is named as well as the line because the line no longer identifies one on its own:
+ledger 10's `compact-runtime-v2` is also 0.23. `Ledger.era.runtimePackage` is what tells them
+apart.
 
 The bound era is inspectable at run time via `Ledger.era`, from any entry.
 

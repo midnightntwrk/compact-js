@@ -75,6 +75,24 @@ export interface CallProofDataView<QueryContext, AlignedValue, Op, EncodedZswapL
   readonly zswapLocalState: EncodedZswapLocalState;
   /** Present only when this call was a cross-contract sub-call, so never on ledger 8. */
   readonly commCommData?: CommunicationCommitmentData | undefined;
+  /**
+   * The proofs this call's circuit verified in-circuit, one per `inner_proof` instruction in
+   * instruction order, each the raw proof bytes.
+   *
+   * @remarks
+   * Present only on a line whose `PartialProofData` reports them — compact-runtime-v2 and later.
+   * Older lines have no such instruction, so the member is absent rather than empty, in keeping
+   * with how this codebase gates a capability an era does not have.
+   *
+   * `Uint8Array` rather than a seam type: the ledger takes these as raw bytes
+   * (`ContractCallPrototype`'s `inner_proofs`) and the runtime produces them as raw bytes, so
+   * nothing here varies by era beyond whether they exist at all.
+   *
+   * An instruction whose guard was false still takes an entry, which may be empty — so the array's
+   * length tracks instructions, not successful verifications, and it must be passed through
+   * unfiltered.
+   */
+  readonly innerProofs?: readonly Uint8Array[] | undefined;
 }
 
 /**

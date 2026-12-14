@@ -131,10 +131,11 @@ const unloadable = (modulePath: string, address: string): Error | 'absent' | und
  * unsupported implementation. A module that is there but cannot be loaded, such as a link whose
  * target was removed, fails the load instead, naming the path.
  *
- * A generated module imports `@midnight-ntwrk/compact-runtime` by bare specifier, and Node resolves
- * that from the module's real path. A module copied outside the project therefore cannot load, and
- * one inside another project loads a second copy of the runtime. Keep `baseFolderPath` inside the
- * project, or fill it with symlinks to compiled directories there.
+ * A generated module imports its compact-runtime by bare specifier — which package depends on the
+ * compactc that emitted it — and Node resolves that from the module's real path. A module copied
+ * outside the project therefore cannot load, and one inside another project loads a second copy of
+ * the runtime. Keep `baseFolderPath` inside the project, or fill it with symlinks to compiled
+ * directories there.
  *
  * @param baseFolderPath The folder holding one managed contract directory per address.
  * @param options The on-disk layout and the era; see {@link Options}.

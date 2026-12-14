@@ -1,14 +1,21 @@
 # Eras
 
 An **era** is a ledger generation together with the compact-runtime line paired with it. They move
-as a unit: ledger 9 goes with compact-runtime 0.22, ledger 8 with 0.16.
+as a unit.
 
 | Era | Ledger | compact-runtime | Contract events | Cross-contract calls |
 | --- | --- | --- | --- | --- |
-| 8 | ledger 8 | 0.16 | No | No |
-| 9 | ledger 9 | 0.22 | Yes | Yes |
+| 8 | ledger 8 | `@midnight-ntwrk/compact-runtime` 0.16 | No | No |
+| 9 | ledger 9 | `@midnightntwrk/compact-runtime-v1` 0.23 | Yes | Yes |
+| 10 | ledger 10 | `@midnightntwrk/compact-runtime-v2` 0.23 | Yes | Yes |
 
 An era decides how state is encoded, what an intent looks like, and which features exist at all.
+
+> [!IMPORTANT]
+> **The line does not identify an era on its own.** Eras 9 and 10 are both `0.23` — the runtime was
+> republished under versioned names, so the *package* is what tells them apart.
+> `Ledger.era.runtimePackage` is the member to read; `Ledger.era.runtime` is the line
+> `checkRuntimeVersion` compares.
 
 ## Choosing one
 
@@ -17,9 +24,12 @@ The version suffix on an entry names the **ledger era** it targets, not the pack
 
 | Entry | Ledger era | compact-runtime | Surface |
 | --- | --- | --- | --- |
-| `.` / `./effect` | the build's bound era (ledger 9 today) | 0.22 | Full |
-| `/v9` / `/v9/effect` | ledger 9 | 0.22 | Full |
+| `.` / `./effect` | the build's bound era (ledger 9 today) | `compact-runtime-v1` 0.23 | Full |
+| `/v10` / `/v10/effect` | ledger 10 | `compact-runtime-v2` 0.23 | Full |
+| `/v9` / `/v9/effect` | ledger 9 | `compact-runtime-v1` 0.23 | Full |
 | `/v8` / `/v8/effect` | ledger 8 | 0.16 | Full, less contract events |
+
+The CLI's `--ledger-era` selects between **8 and 9** only; ledger 10 is a library entry for now.
 
 The bound era is inspectable at run time as `Ledger.era`, from any entry.
 
