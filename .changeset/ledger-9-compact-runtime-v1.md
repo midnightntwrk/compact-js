@@ -40,6 +40,14 @@ have to be recompiled, `Ledger.era.runtime` changes value from `'0.22'` to `'0.2
 `@midnight-ntwrk/compact-runtime` is no longer installed — so anything that reached it transitively
 through compact-js loses it.
 
+**Era 10's CI leg is switched on.** It was scaffolded and excluded from the matrix because no
+compactc targeted the era; 0.38's `--feature-ledger-10` does, and this change brings that compiler
+in. The leg builds the era's fixtures and runs a ledger 10 contract end to end through
+`/v10/effect` — deploy, circuit, and the state conversions — rather than only checking the
+artifacts exist. It needs **no resolution scope**, because a ledger 10 artifact names
+`@midnightntwrk/compact-runtime-v2` itself; that answers #60, which had been left open pending
+evidence.
+
 The old `@midnight-ntwrk/compact-runtime` dependency is dropped from all three packages. Era 8 is
 untouched — it keeps its own 0.16 line under the `compact-runtime-ledger8` alias, and its compactc
 still emits the unsuffixed specifier, so the resolution-scope recipe for ledger 8 is unchanged.

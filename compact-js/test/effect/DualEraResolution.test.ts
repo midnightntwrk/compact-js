@@ -196,6 +196,30 @@ describeWithFixtures('two ledger eras in one process', () => {
       }
     ],
     [
+      // Ledger 10 shares ledger 9's call-tree convention: `compact-runtime-v2` succeeds `-v1` with
+      // `createCircuitContext`'s options shape unchanged, so the two drivers are the same body. A
+      // separate entry rather than a shared one, because the table is the one place that records
+      // the convention *is* the same — a future era that diverges adds its own here and nothing
+      // silently inherits the wrong one.
+      10,
+      async (runtime, counter) => {
+        const contract = new counter.Contract(witnesses);
+        const initial = await contract.initialState({
+          initialPrivateState: { count: 0 },
+          initialZswapLocalState: runtime.emptyZswapLocalState(coinPublicKey)
+        });
+        return contract.provableCircuits.increment!(
+          (runtime.createCircuitContext as (options: unknown) => unknown)({
+            circuitId: 'increment',
+            contractAddress: runtime.sampleContractAddress(),
+            coinPublicKeyOrZswapState: runtime.emptyZswapLocalState(coinPublicKey),
+            contractState: initial.currentContractState,
+            privateState: initial.currentPrivateState
+          }) as never
+        );
+      }
+    ],
+    [
       // Call-tree model: one options object.
       9,
       async (runtime, counter) => {

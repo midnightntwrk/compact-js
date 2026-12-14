@@ -16,11 +16,15 @@
 import { resolve } from 'node:path';
 
 /**
- * The one place era 10's readiness is declared; the rest of `test/era10/` reads it. Unset because
- * no compactc targets ledger 10 yet (#62), which is why the suites here skip. See CLAUDE.md's
- * "To add a new era", step 8, for what setting it entails.
+ * The one place era 10's readiness is declared; the rest of `test/era10/` reads it. Set now that
+ * compactc 0.38 targets the era: `--feature-ledger-10` emits contracts importing
+ * `@midnightntwrk/compact-runtime-v2` and verifier keys tagged `verifier-key[v8]`, which is the
+ * `'v5'` slot ledger 10 holds keys at.
+ *
+ * Still an RC, as the runtime it pairs with was until recently. See CLAUDE.md's "To add a new era",
+ * step 8.
  */
-export const COMPACTC_VERSION: string | undefined = undefined;
+export const COMPACTC_VERSION: string | undefined = '0.38.0-rc.0';
 
 /** Whether a compactc targeting ledger 10 has been pinned, and so whether the era is live. */
 export const IS_SHIPPED: boolean = COMPACTC_VERSION !== undefined;
