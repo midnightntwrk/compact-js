@@ -303,19 +303,22 @@ describe('the ledger 10 binding', () => {
     expect(() => LedgerV10.ContractState.deserialize(runtimeBytes)).toThrow(/contract-state\[v9\]/);
   });
 
-  it('inserts at the newest version a released compactc actually emits', () => {
-    // Not `'v5'`, the slot ledger 10 adds: that one holds `verifier-key[v8]` and no released
-    // compactc emits one (0.37 targets ledger 9), so inserting there would reject every artifact
-    // that exists. Both halves are asserted, because the first alone would also pass if `'v5'`
-    // silently accepted a v7 key.
-    expect(V10.makeContractOperationVersion().version).toBe('v4');
-    expect(() => V10.makeVersionedVerifierKey(V7_VERIFIER_KEY)).not.toThrow();
-    expect(() => new LedgerV10.ContractOperationVersionedVerifierKey('v5', V7_VERIFIER_KEY)).toThrow(
+  it('inserts at the v5 slot, the one a ledger 10 compactc emits into', () => {
+    // compactc 0.38.0-rc.0 with `--feature-ledger-10` emits `verifier-key[v8]`, which is the `'v5'`
+    // slot — so `'v4'` (ledger 9's slot, `verifier-key[v7]`) would reject every ledger 10 artifact
+    // at `makeVersionedVerifierKey`.
+    //
+    // Asserted through the tag the ledger demands rather than against a compiled ledger 10 key,
+    // because era 10 fixtures are not built yet (#62). The mapping is the half that was wrong, and
+    // it is pinned here in both directions: `'v5'` wants v8, and a real v7 key is now refused.
+    expect(V10.makeContractOperationVersion().version).toBe('v5');
+    expect(() => new LedgerV10.ContractOperationVersionedVerifierKey('v5', new Uint8Array(8))).toThrow(
       /verifier-key\[v8\]/
     );
+    expect(() => V10.makeVersionedVerifierKey(V7_VERIFIER_KEY)).toThrow(/verifier-key\[v8\]/);
   });
 
-  it('enumerates the v5 slot it can hold a key at even though nothing emits one yet', () => {
+  it('enumerates every slot it can hold a key at, not only the one it inserts into', () => {
     // `contractOperationVersionOf` searches this list, and a removal that names a version the
     // contract does not hold fails the whole maintenance update on chain (#111) — so the list has
     // to be the era's real version space, not the subset currently reachable from a compiler.

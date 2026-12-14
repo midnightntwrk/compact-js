@@ -23,8 +23,24 @@ ledger 10 artifact asks for `@midnightntwrk/compact-runtime-v2` by name and reso
 wherever it sits. The nested-`node_modules` or bundler-alias recipe is still required for ledger 8,
 whose compactc emits the unsuffixed specifier, and is still pinned by the resolution test suites.
 
+Verifier keys are held at ledger 10's new `'v5'` slot, the one carrying `verifier-key[v8]` headers.
+That is the slot compactc `0.38.0-rc.0 --feature-ledger-10` emits into, so it is the only version a
+ledger 10 artifact can be held at; ledger 9's `'v4'` slot (`verifier-key[v7]`) rejects them
+outright. The entry still *recognises* keys held at the two older slots, which is what
+`contractOperationVersionOf` needs in order to name the right version when a maintenance update
+removes one.
+
 Both new dependencies are release candidates at this version (`compact-runtime-v2@0.23.0-rc.0` over
 `onchain-runtime-v5@5.0.0-rc.0`), so `/v10` should be treated as provisional until they go GA.
 
-Not included: the CLI's `--ledger-era 10`, which still selects 8 or 9, and the ledger 10 test
-fixtures, which await a GA compactc targeting the era.
+**This is a library entry only — the commands cannot yet drive ledger 10.** Not included:
+
+- The CLI's `--ledger-era 10`, which still selects 8 or 9.
+- `compact-js-command`'s zswap local state codec. `EncodedZswapLocalStateSchema` still requires the
+  `currentIndex` and `mt_index` fields that compact-runtime-v2 no longer produces, so a ledger 10
+  zswap state cannot round-trip through the commands until #143 makes that schema an era argument.
+- Inner proofs. Ledger 10's `ContractCallPrototype` takes the proofs a call verifies in-circuit, and
+  compact-runtime-v2 reports them on its proof data, but neither is surfaced on `ContractCallPrivate`
+  nor passed when a call is assembled. The argument is optional, so a circuit using `inner_proof`
+  produces a call that builds and is then missing them — ordinary circuits are unaffected.
+- The ledger 10 test fixtures, which await a GA compactc targeting the era.
