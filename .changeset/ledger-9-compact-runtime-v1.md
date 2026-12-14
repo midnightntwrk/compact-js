@@ -1,7 +1,7 @@
 ---
-'@midnightntwrk/compact-js': minor
-'@midnightntwrk/compact-js-command': minor
-'@midnightntwrk/compact-js-node': minor
+'@midnightntwrk/compact-js': major
+'@midnightntwrk/compact-js-command': major
+'@midnightntwrk/compact-js-node': major
 ---
 
 feat: move ledger 9 to `@midnightntwrk/compact-runtime-v1` (line 0.23)
@@ -20,15 +20,25 @@ lines — which the type tests now assert, so the line cannot quietly be mistake
 Consumers reading `Ledger.era.runtime` will see `'0.23'` where they saw `'0.22'`. Anything that needs
 to tell the two 0.23 lines apart must read `runtimePackage`.
 
-**Contracts compiled for ledger 9 must be recompiled.** `checkRuntimeVersion` hard-fails across
-minors, so an artifact emitted by compactc 0.37 — which opens with `@midnight-ntwrk/compact-runtime`
-and asserts `0.22.0` — is rejected by the 0.23 runtime. compactc 0.38 emits
-`@midnightntwrk/compact-runtime-v1` and asserts `0.23.0-rc.0`, which the GA runtime accepts. The
-repository's own ledger 9 fixtures are rebuilt on 0.38.0-rc.0, and `COMPACTC_VERSION` moves with
-them.
+**Contracts compiled for ledger 9 must be recompiled.** Not because the new runtime rejects them —
+it never sees them. An artifact emitted by compactc 0.37 opens with
+`@midnight-ntwrk/compact-runtime`, and compact-js no longer installs or binds that package, so the
+artifact resolves whatever copy the consumer's own project happens to have, or fails to resolve at
+all. Where one is present it may well execute, and then diverge from the facade: the two are
+separate module instances, and a tree holding a second `onchain-runtime-v4` surfaces that as
+`ContractConfigurationError: Failed to set the maintenance authority on the given contract state`.
+
+compactc 0.38 emits `@midnightntwrk/compact-runtime-v1` and asserts `0.23.0-rc.0`, which the GA
+runtime accepts. The repository's own ledger 9 fixtures are rebuilt on 0.38.0-rc.0, and
+`COMPACTC_VERSION` moves with them.
 
 Verifier keys are unaffected: 0.38 still emits `verifier-key[v7]` for ledger 9, so the era's
 operation version stays `'v4'` and existing deployments keep resolving.
+
+**Why major rather than minor.** Three things break for an existing consumer: ledger 9 artifacts
+have to be recompiled, `Ledger.era.runtime` changes value from `'0.22'` to `'0.23'`, and
+`@midnight-ntwrk/compact-runtime` is no longer installed — so anything that reached it transitively
+through compact-js loses it.
 
 The old `@midnight-ntwrk/compact-runtime` dependency is dropped from all three packages. Era 8 is
 untouched — it keeps its own 0.16 line under the `compact-runtime-ledger8` alias, and its compactc

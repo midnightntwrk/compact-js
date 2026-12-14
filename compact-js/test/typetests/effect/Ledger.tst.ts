@@ -128,7 +128,7 @@ describe('Ledger facade type surface', () => {
     expect<{
       readonly ledger: 9;
       readonly runtime: '0.16';
-      readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
+      readonly runtimePackage: '@midnightntwrk/compact-runtime-v1';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
       readonly defaultCmaSignatureKind: SignatureKind;
@@ -152,7 +152,7 @@ describe('Ledger facade type surface', () => {
     expect<{
       readonly ledger: 10;
       readonly runtime: '0.23';
-      readonly runtimePackage: '@midnight-ntwrk/compact-runtime';
+      readonly runtimePackage: '@midnightntwrk/compact-runtime-v1';
       readonly supportsCmaSignatureKind: (kind: SignatureKind) => boolean;
       readonly cmaSignatureKindsDescription: string;
       readonly defaultCmaSignatureKind: SignatureKind;

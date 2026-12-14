@@ -46,9 +46,13 @@ The bound era is inspectable at run time via `Ledger.era`, from any entry.
 
 | Entry | Ledger era | compact-runtime | Surface |
 | --- | --- | --- | --- |
-| `.` / `./effect` | the build's bound era (ledger 9 today) | 0.22 | Full |
-| `/v9` / `/v9/effect` | ledger 9 | 0.22 | Full |
+| `.` / `./effect` | the build's bound era (ledger 9 today) | `compact-runtime-v1` 0.23 | Full |
+| `/v9` / `/v9/effect` | ledger 9 | `compact-runtime-v1` 0.23 | Full |
 | `/v8` / `/v8/effect` | ledger 8 | 0.16 | `Ledger` and `CompactRuntime` seams only |
+
+The package is named as well as the line because the line no longer identifies one on its own:
+ledger 10's `compact-runtime-v2` is also 0.23. `Ledger.era.runtimePackage` is what tells them
+apart.
 
 `/v8/effect` binds ledger 8 directly rather than following the package's bound era, so the two
 era facades can be live in one process.
@@ -63,20 +67,26 @@ era facades can be live in one process.
 This works, and it is mostly not a compact-js concern — which is the important thing to understand
 before designing around it.
 
-Every contract `compactc` emits begins with the same two lines, differing only in the version:
+Every contract `compactc` emits begins with the same two lines, naming the runtime it was compiled
+against. A ledger 8 artifact opens with:
 
 ```js
 import * as __compactRuntime from '@midnight-ntwrk/compact-runtime';
 __compactRuntime.checkRuntimeVersion('0.16.0');
 ```
 
-That is a **bare specifier in generated code**, and `checkRuntimeVersion` refuses any other minor
-version. So a contract's era is decided by *how that specifier resolves where the contract file
-lives* — not by which compact-js entry your application imported. Importing `/v8/effect` cannot
+From compactc 0.38 the specifier carries the runtime's package major instead —
+`@midnightntwrk/compact-runtime-v1` for ledger 9, `-v2` for ledger 10 — which is what removes the
+need for a scope on those eras: each artifact asks for its own runtime by name.
+
+Either way it is a **bare specifier in generated code**, and `checkRuntimeVersion` refuses any other
+minor version. So a contract's era is decided by *how that specifier resolves where the contract
+file lives* — not by which compact-js entry your application imported. Importing `/v8/effect` cannot
 change it, because an entry point has no reach into generated code's imports.
 
-The pattern, therefore: give each era's contracts a **resolution scope** whose
-`@midnight-ntwrk/compact-runtime` is that era's line. Any of these does it:
+This still matters for **ledger 8**, whose compactc emits the unsuffixed name. The pattern: give
+those contracts a **resolution scope** whose `@midnight-ntwrk/compact-runtime` is the 0.16 line.
+Any of these does it:
 
 - a nested `node_modules` beside that era's artifacts (Node resolves bare specifiers by walking up
   from the importing file);
