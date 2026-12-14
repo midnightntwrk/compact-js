@@ -20,10 +20,10 @@
  * by editing call sites (midnight-sdk#387). ESLint enforces this (`no-restricted-imports`); tests
  * are exempt by design, since some must compare ledger module identity.
  *
- * Nothing points at this binding yet, and no era 10 facade or `/v10` entry exists: the era's
- * compact-runtime half is unpublished (see `EraPairing` in `internal/era.ts`), and
- * `makeConversions` takes both halves. `conformance.ts` checks this module on every build
- * regardless, which is what lets the ledger half be finished ahead of the runtime half.
+ * Reached through `internal/era/v10Ledger.ts`, which pairs it with `internal/runtime/v2_0_23.ts` —
+ * the era's compact-runtime half — and is what `/v10/effect` binds. `conformance.ts` checks this
+ * module on every build whether or not anything points at it, which is what let the ledger half be
+ * finished ahead of the runtime half.
  */
 import {
   ContractOperationVersion,
@@ -115,13 +115,12 @@ export { CostModel };
  * The contract operation (verifier key) version this era's ledger expects. Defined once so an era
  * bump is a one-line edit; both constructors below read it from here.
  *
- * Still `'v4'` — the slot for ZKIR v3 (`verifier-key[v7]`) keys — rather than the `'v5'` slot
- * ledger 10 adds, because `'v5'` holds `verifier-key[v8]` and no released compactc emits one: 0.37,
- * the newest, targets ledger 9. Inserting at `'v5'` today would reject every real artifact at
- * {@link makeVersionedVerifierKey}. Revisit when the ledger 10 compactc lands
- * (midnightntwrk/compact-js#62).
+ * `'v5'` — the slot ledger 10 adds, holding `verifier-key[v8]` keys. compactc 0.38.0-rc.0 with
+ * `--feature-ledger-10` emits exactly that tag, so this is the only version a ledger 10 artifact
+ * can be held at: at `'v4'` (the ledger 9 slot, `verifier-key[v7]`) every one of them is rejected
+ * by {@link makeVersionedVerifierKey} with `expected header tag 'midnight:verifier-key[v7]:'`.
  */
-const CONTRACT_OPERATION_VERSION = 'v4';
+const CONTRACT_OPERATION_VERSION = 'v5';
 
 /**
  * Every version this era can hold a key at — `'v3'` for ZKIR v2 (`verifier-key[v6]`) keys, `'v4'`
@@ -156,9 +155,10 @@ const CMA_SIGNATURE_KINDS: ReadonlySet<SignatureKind> = new Set(['schnorr', 'ecd
 /** The ledger 10 {@link Era} descriptor. @category era */
 export const era = {
   ledger: 10,
-  // Fixed by the major through `EraPairing`, whose note carries what is verified about the pairing
-  // and what is still provisional about the line number.
+  // Both fixed by the major, through `EraPairing` and `EraRuntimePackage`. The line is shared with
+  // ledger 9's adopted runtime; the package is what tells the two apart.
   runtime: '0.23',
+  runtimePackage: '@midnightntwrk/compact-runtime-v2',
   supportsCmaSignatureKind: (kind: SignatureKind) => CMA_SIGNATURE_KINDS.has(kind),
   cmaSignatureKindsDescription: [...CMA_SIGNATURE_KINDS].join(', '),
   defaultCmaSignatureKind: 'schnorr'

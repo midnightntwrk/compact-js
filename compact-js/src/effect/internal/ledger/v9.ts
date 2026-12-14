@@ -151,6 +151,7 @@ export const era = {
   // read from the runtime seam so this binding stays the single description of the era, and so the
   // two seams do not import each other; `CompactRuntime.test.ts` checks they agree.
   runtime: '0.22',
+  runtimePackage: '@midnight-ntwrk/compact-runtime',
   supportsCmaSignatureKind: (kind: SignatureKind) => CMA_SIGNATURE_KINDS.has(kind),
   cmaSignatureKindsDescription: [...CMA_SIGNATURE_KINDS].join(', '),
   defaultCmaSignatureKind: 'schnorr'

@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ERAS, GENERATED_RUNTIME_SPECIFIER, SCOPED_ERAS } from './eraMatrix.js';
+import { ERAS, SCOPED_ERAS } from './eraMatrix.js';
 
 /**
  * **Two ledger eras under the yarn PnP linker** — the second half of #388's first acceptance
@@ -189,17 +189,17 @@ describe('two ledger eras under the yarn PnP linker', () => {
     // `node_modules` linker this redirects the generated contract's bare specifier onto the era's
     // line; under PnP it is not consulted at all.
     const scope = join(project, `scope-${era.ledger}`);
-    const scopedModules = join(scope, 'node_modules', dirname(GENERATED_RUNTIME_SPECIFIER));
+    const scopedModules = join(scope, 'node_modules', dirname(era.generatedRuntimeSpecifier));
     mkdirSync(scopedModules, { recursive: true });
     symlinkSync(
       resolve(MONOREPO_ROOT, 'node_modules', era.runtimePackage),
-      join(scope, 'node_modules', GENERATED_RUNTIME_SPECIFIER)
+      join(scope, 'node_modules', era.generatedRuntimeSpecifier)
     );
     writeFileSync(join(scope, 'package.json'), JSON.stringify({ type: 'module' }));
     // Stands in for a generated contract, which opens with exactly this import.
     writeFileSync(
       join(scope, 'contract.mjs'),
-      `import * as rt from '${GENERATED_RUNTIME_SPECIFIER}';\nexport default rt;\n`
+      `import * as rt from '${era.generatedRuntimeSpecifier}';\nexport default rt;\n`
     );
 
     const output = runUnderPnp(
