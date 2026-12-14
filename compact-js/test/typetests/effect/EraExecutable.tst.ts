@@ -15,8 +15,17 @@
 
 import type * as V8Entry from '@midnightntwrk/compact-js/v8/effect';
 import type * as V9Entry from '@midnightntwrk/compact-js/v9/effect';
-import type { ContractState as LedgerV8ContractState } from '@midnightntwrk/ledger-v8';
-import type { ContractState as LedgerV9ContractState } from '@midnightntwrk/ledger-v9';
+import type * as V10Entry from '@midnightntwrk/compact-js/v10/effect';
+import type {
+  ContractOperation as LedgerV8ContractOperation,
+  ContractState as LedgerV8ContractState
+} from '@midnightntwrk/ledger-v8';
+import type {
+  ContractOperation as LedgerV9ContractOperation,
+  ContractState as LedgerV9ContractState
+} from '@midnightntwrk/ledger-v9';
+import type { ContractOperation as LedgerV10ContractOperation } from '@midnightntwrk/ledger-v10';
+import type { Effect } from 'effect';
 import { describe, expect, it } from 'tstyche';
 
 import type * as V1_0_23 from '../../../src/effect/internal/runtime/v1_0_23.js';
@@ -95,6 +104,15 @@ describe('the era-pinned executables', () => {
       ReturnType<typeof V9Entry.Ledger.fromRuntimeContractState>
     >();
     expect<LedgerV8ContractState>().type.not.toBe<LedgerV9ContractState>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V8Entry.Ledger.operationForCircuit>>
+    >().type.toBe<LedgerV8ContractOperation>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V9Entry.Ledger.operationForCircuit>>
+    >().type.toBe<LedgerV9ContractOperation>();
+    expect<
+      Effect.Effect.Success<ReturnType<typeof V10Entry.Ledger.operationForCircuit>>
+    >().type.toBe<LedgerV10ContractOperation>();
   });
 
   it('decodes its own era\'s events, and does not lose their type', () => {

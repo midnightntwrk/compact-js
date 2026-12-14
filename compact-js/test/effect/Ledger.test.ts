@@ -22,6 +22,7 @@ import {
   QueryContext as RuntimeQueryContext,
   StateValue as RuntimeStateValue
 } from '@midnightntwrk/compact-runtime-v1';
+import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import { Cause, Effect, Exit, Option } from 'effect';
 
 const ADDRESS = '0a2d0e34db258f640dc2ec410fb0e4eea9cd6f9661ba6a86f0c35a708e1b811a';
@@ -63,27 +64,47 @@ describe('Ledger.operationForCircuit', () => {
     expect((error as ContractRuntimeError.ContractRuntimeError).message).toContain(ADDRESS);
   });
 
-  it('fails in the error channel, not as a defect, when the ledger rejects the state', () => {
-    // A state built against a different WASM instantiation fails `_assertClass` by *throwing*
-    // ('expected instance of ContractState'), which this function's docblock promises not to let
-    // surface as an opaque native fault. The call is evaluated while the caller's `Effect.gen`
-    // body runs, so an unwrapped throw is a defect: it escapes both the handler's terminating
-    // `mapError` and the CLI's `catchAll`. `Cause.failureOption` is the assertion that separates
-    // the two — a `Die` yields `None` here even though the exit is still a failure.
-    const foreignState = {
+  // Evaluated inside the caller's `Effect.gen`, so an unwrapped throw would be a defect escaping
+  // the CLI's `catchAll`; `Cause.failureOption` is `None` for a `Die`, which is what tells them apart.
+  const failureOf = (state: Ledger.ContractState) => {
+    const exit = Effect.runSyncExit(
+      Effect.gen(function* () {
+        return yield* Ledger.operationForCircuit(state, 'increment', ADDRESS);
+      })
+    );
+    return Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause)) : undefined;
+  };
+
+  it('fails in the error channel, not as a defect, when the state is not this era\'s', () => {
+    const foreignState = new LedgerV8.ContractState();
+    foreignState.setOperation('increment', new LedgerV8.ContractOperation());
+
+    const failure = failureOf(foreignState as unknown as Ledger.ContractState);
+
+    expect(ContractRuntimeError.isRuntimeError(failure)).toBe(true);
+    expect((failure as ContractRuntimeError.ContractRuntimeError).message).toMatch(
+      new RegExp(`is not ledger ${Ledger.era.ledger}'s`)
+    );
+  });
+
+  const revokedState = () => {
+    const { proxy, revoke } = Proxy.revocable(new Ledger.ContractState(), {});
+    revoke();
+    return proxy;
+  };
+  const throwingState = () =>
+    Object.assign(Object.create(Ledger.ContractState.prototype) as Ledger.ContractState, {
       operation: () => {
         throw new Error('expected instance of ContractState');
       }
-    } as unknown as Ledger.ContractState;
+    });
 
-    const exit = Effect.runSyncExit(
-      Effect.gen(function* () {
-        return yield* Ledger.operationForCircuit(foreignState, 'increment', ADDRESS);
-      })
-    );
+  it.each([
+    ['the class check throws', revokedState],
+    ['the ledger throws', throwingState]
+  ])('fails in the error channel, not as a defect, when %s', (_case, state) => {
+    const failure = failureOf(state());
 
-    expect(Exit.isFailure(exit)).toBe(true);
-    const failure = Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause)) : undefined;
     expect(ContractRuntimeError.isRuntimeError(failure)).toBe(true);
     expect((failure as ContractRuntimeError.ContractRuntimeError).message).toContain('increment');
   });

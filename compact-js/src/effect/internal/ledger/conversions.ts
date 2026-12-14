@@ -14,12 +14,12 @@
  */
 
 import { type SigningKey as PlatformSigningKey } from '@midnightntwrk/platform-js/effect/SigningKey';
-import { type Effect, Either } from 'effect';
+import { Effect, Either } from 'effect';
 
 import * as ContractConfigurationError from '../../ContractConfigurationError.js';
-import type * as ContractRuntimeError from '../../ContractRuntimeError.js';
+import * as ContractRuntimeError from '../../ContractRuntimeError.js';
 import { tryBoundary as tryConvert } from '../boundary.js';
-import { type RuntimeLine } from '../era.js';
+import { type LedgerMajor, type RuntimeLine } from '../era.js';
 
 /**
  * The runtime↔ledger conversions, as a **factory over an era pair** rather than a module bound to
@@ -111,6 +111,47 @@ export interface Serializable {
  * @category combinators
  */
 export { tryConvert };
+
+/**
+ * Builds an era's `operationForCircuit` over that era's ledger binding and its `ContractState` class.
+ *
+ * @remarks
+ * The class check is the point: a state from another era, or another copy of the ledger package,
+ * answers `operation()` with *its* `ContractOperation`, which then fails much later at an unrelated
+ * ledger class check. The two ledgers' `ContractState` types are mutually assignable, so only this
+ * check can catch it.
+ *
+ * @category constructors
+ */
+export const makeOperationForCircuit =
+  <S extends { operation(circuitId: string): unknown }>(ledger: {
+    readonly ContractState: new () => S;
+    readonly era: { readonly ledger: LedgerMajor };
+  }) =>
+  (
+    contractState: S,
+    circuitId: string,
+    contractAddress: string
+  ): Effect.Effect<NonNullable<ReturnType<S['operation']>>, ContractRuntimeError.ContractRuntimeError> =>
+    // The class check is inside the boundary too: `instanceof` throws on a revoked proxy.
+    tryConvert(`Unexpected error resolving the operation for circuit '${circuitId}' on '${contractAddress}'`, () =>
+      contractState instanceof ledger.ContractState
+        ? { own: true as const, operation: contractState.operation(circuitId) }
+        : { own: false as const }
+    ).pipe(
+      Effect.flatMap((lookup) =>
+        !lookup.own
+          ? ContractRuntimeError.make(
+              `Contract state for '${contractAddress}' is not ledger ${ledger.era.ledger}'s, so it cannot resolve ` +
+                `circuit '${circuitId}': it comes from another ledger era, or another copy of the ledger package.`
+            )
+          : lookup.operation === undefined || lookup.operation === null
+            ? ContractRuntimeError.make(
+                `Contract state for '${contractAddress}' has no operation for circuit '${circuitId}'.`
+              )
+            : Effect.succeed(lookup.operation as NonNullable<ReturnType<S['operation']>>)
+      )
+    );
 
 /**
  * Builds the runtime↔ledger conversions for one era pair.

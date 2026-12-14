@@ -32,18 +32,16 @@
  * per era rather than one parameterised module.
  *
  * This docblock carries no internal-marker JSDoc tag. A module docblock attaches to the file's
- * first statement — here the `effect` import — so under `stripInternal` the marker deleted that
- * import from the emitted typings while every conversion below went on returning an
- * `Effect.Effect<…>`, leaving the published `.d.ts` naming a namespace it no longer imports.
+ * first statement, an import, so under `stripInternal` the marker deletes that import from the
+ * emitted typings while the declarations below go on naming it. When it was the `effect` import,
+ * the published `.d.ts` was left naming an `Effect` namespace it no longer imported.
  * This is the `Ledger` of `/v8/effect`, so the damage landed on a headline entry. Privacy
  * comes from `package.json` `exports` blocking `./effect/internal/*` instead. See
  * `internal/boundary.ts` for why this note does not spell the tag out.
  */
-import { Effect } from 'effect';
 
-import * as ContractRuntimeError from '../../ContractRuntimeError.js';
 import { makeComposition } from '../ledger/composition.js';
-import { makeConversions, tryConvert } from '../ledger/conversions.js';
+import { makeConversions, makeOperationForCircuit } from '../ledger/conversions.js';
 import * as V8 from '../ledger/v8.js';
 import * as V0_16 from '../runtime/v0_16.js';
 
@@ -94,30 +92,12 @@ export const fromRuntimeQueryContext = conversions.fromRuntimeQueryContext;
 export const fromPlatformSigningKey = conversions.fromPlatformSigningKey;
 
 /**
- * Resolves the `ContractOperation` for a circuit from a ledger 8 contract state, failing if absent.
+ * Resolves the `ContractOperation` for a circuit from a ledger 8 contract state, failing if it is
+ * absent or the state is not ledger 8's.
  *
  * @category conversions
  */
-export const operationForCircuit: (
-  contractState: V8.ContractState,
-  circuitId: string,
-  contractAddress: string
-) => Effect.Effect<V8.ContractOperation, ContractRuntimeError.ContractRuntimeError> = (
-  state,
-  circuitId,
-  contractAddress
-) =>
-  tryConvert(`Unexpected error resolving the operation for circuit '${circuitId}' on '${contractAddress}'`, () =>
-    state.operation(circuitId)
-  ).pipe(
-    Effect.flatMap((operation) =>
-      operation === undefined
-        ? ContractRuntimeError.make(
-            `Contract state for '${contractAddress}' has no operation for circuit '${circuitId}'.`
-          )
-        : Effect.succeed(operation)
-    )
-  );
+export const operationForCircuit = makeOperationForCircuit(V8);
 
 /** Composes a ledger 8 transaction from its parts, failing if the ledger discarded one. @category composition */
 export const transactionFromParts = composition.transactionFromParts;

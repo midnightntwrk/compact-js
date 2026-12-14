@@ -13,13 +13,19 @@
  * limitations under the License.
  */
 
-// Pins *upstream* behaviour, not compact-js's: wasm-bindgen guards most entry points with
-// `_assertClass`, but a handful take `JsValue` and discard the failed downcast, so a foreign handle
-// reads back as absent. The condition is dual instantiation, not era mismatch — two copies of the
-// *same* version behave identically. When an `UNGUARDED` case starts throwing, move it to `GUARDED`.
+// Pins *upstream* behaviour, and what the era facades inherit of it: wasm-bindgen guards most
+// entry points with `_assertClass`, but a handful take `JsValue` and discard the failed downcast,
+// so a foreign handle reads back as absent. The condition is dual instantiation, not era mismatch —
+// two copies of the *same* version behave identically. When an `UNGUARDED` case starts throwing,
+// move it to `GUARDED`.
 
+
+import { type ContractRuntimeError, Ledger as V9Ledger } from '@midnightntwrk/compact-js/v9/effect';
+import { Ledger as V10Ledger } from '@midnightntwrk/compact-js/v10/effect';
 import * as LedgerV8 from '@midnightntwrk/ledger-v8';
 import * as LedgerV9 from '@midnightntwrk/ledger-v9';
+import * as LedgerV10 from '@midnightntwrk/ledger-v10';
+import { Effect, Either, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import { unprovenZswapOffer } from './ledgerFixtures.js';
@@ -161,5 +167,39 @@ describe('a ledger handle from a second instantiation', () => {
     expect(setter).toBeTypeOf('function');
     expect(tx.guaranteedOffer).toBeUndefined();
     expect(tx.serialize()).toEqual(before);
+  });
+});
+
+// What `era.ts` says of `ContractState`, whose two declarations are mutually assignable, so only
+// the run time can tell them apart: by the serialized header, or by `operationForCircuit`'s guard.
+const asLedger9 = (ledger: object) => ledger as typeof LedgerV9;
+const asFacade10 = (facade: object) => facade as typeof V10Ledger;
+
+describe.each([
+  { from: 9, to: 10, Foreign: LedgerV9, Native: asLedger9(LedgerV10), facade: V10Ledger },
+  { from: 10, to: 9, Foreign: asLedger9(LedgerV10), Native: LedgerV9, facade: asFacade10(V9Ledger) }
+])('a ledger $from contract state given to the ledger $to facade', ({ to, Foreign, Native, facade }) => {
+  const stateOf = (ledger: typeof LedgerV9) => {
+    const state = new ledger.ContractState();
+    state.setOperation('increment', new ledger.ContractOperation());
+    return state;
+  };
+  const failureOf = <A>(effect: Effect.Effect<A, ContractRuntimeError.ContractRuntimeError>) =>
+    Either.getLeft(Effect.runSync(Effect.either(effect))).pipe(Option.getOrUndefined);
+
+  it('is rejected by toRuntimeContractState, at the serialized header', () => {
+    expect(failureOf(facade.toRuntimeContractState(stateOf(Native)))).toBeUndefined();
+    expect(String(failureOf(facade.toRuntimeContractState(stateOf(Foreign)))?.cause)).toMatch(
+      /expected header tag 'midnight:contract-state\[v\d+\]:'/
+    );
+  });
+
+  it('is rejected by operationForCircuit, before it can hand back the foreign era\'s operation', () => {
+    expect(Effect.runSync(facade.operationForCircuit(stateOf(Native), 'increment', '00'))).toBeInstanceOf(
+      Native.ContractOperation
+    );
+    expect(failureOf(facade.operationForCircuit(stateOf(Foreign), 'increment', '00'))?.message).toMatch(
+      new RegExp(`is not ledger ${to}'s`)
+    );
   });
 });
