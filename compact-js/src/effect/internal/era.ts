@@ -31,9 +31,14 @@ declare const eraBrand: unique symbol;
  * Tags a ledger type with the era it came from, so two eras' copies stop being interchangeable.
  *
  * @remarks
- * Only `CostModel` needs this — every other name is already nominally era-bound by an upstream
- * private `type_`. The brand is **optional**, so raw ledger values still flow in unchanged; that is
- * also its limit, since it means an unbranded value — compact-runtime's identical `CostModel`, say —
+ * Only `CostModel` is branded. `Transaction` and the handles a ledger drops silently (`Intent`, the
+ * offers, `DustActions`) are era-distinct upstream, through a private `type_`. Most other names,
+ * `ContractState` among them, are mutually assignable across ledger 9 and 10; the run time rejects
+ * those at a class check, the serialized header, or `operationForCircuit`'s guard
+ * (`LedgerDualInstantiation.test.ts`).
+ *
+ * The brand is **optional**, so raw ledger values still flow in unchanged; that is also its limit,
+ * since it means an unbranded value — compact-runtime's identical `CostModel`, say —
  * still satisfies `Transaction.prove`'s own parameter. What actually rejects that one is
  * `Ledger.proveTransaction`, at run time (midnightntwrk/compact-js#66). One shared symbol, declared
  * here, is what makes two eras comparable.

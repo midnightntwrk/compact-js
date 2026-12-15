@@ -98,7 +98,7 @@ export {
  * This era's `CostModel`, branded with its ledger major.
  *
  * @remarks
- * The one name here with no nominal separation of its own, so without a brand a consumer holding
+ * Branded (see `EraBranded`) because without it a consumer holding
  * both entries can cross the eras. Branding is a *cast*, not a wrapper: the value stays the
  * ledger's own class object, which `LedgerEra.test.ts` asserts by identity. It must also be the
  * ledger's rather than onchain-runtime's identical one, kept off that seam by its conformance.

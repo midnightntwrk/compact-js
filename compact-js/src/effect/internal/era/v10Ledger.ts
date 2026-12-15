@@ -27,14 +27,12 @@
  *
  * This docblock carries no internal-marker JSDoc tag, for the reason `v9Ledger.ts` records: a
  * module docblock attaches to the file's first statement, so under `stripInternal` the marker
- * would delete the `effect` import while every conversion below went on returning an
- * `Effect.Effect<…>`. Privacy comes from `package.json` `exports` blocking `./effect/internal/*`.
+ * would delete that import while the declarations below went on naming it. Privacy comes from
+ * `package.json` `exports` blocking `./effect/internal/*`.
  */
-import { Effect } from 'effect';
 
-import * as ContractRuntimeError from '../../ContractRuntimeError.js';
 import { makeComposition } from '../ledger/composition.js';
-import { makeConversions, tryConvert } from '../ledger/conversions.js';
+import { makeConversions, makeOperationForCircuit } from '../ledger/conversions.js';
 import * as V10 from '../ledger/v10.js';
 import * as V2_0_23 from '../runtime/v2_0_23.js';
 
@@ -81,30 +79,12 @@ export const fromRuntimeQueryContext = conversions.fromRuntimeQueryContext;
 export const fromPlatformSigningKey = conversions.fromPlatformSigningKey;
 
 /**
- * Resolves the `ContractOperation` for a circuit from a ledger 10 contract state, failing if absent.
+ * Resolves the `ContractOperation` for a circuit from a ledger 10 contract state, failing if it is
+ * absent or the state is not ledger 10's.
  *
  * @category conversions
  */
-export const operationForCircuit: (
-  contractState: V10.ContractState,
-  circuitId: string,
-  contractAddress: string
-) => Effect.Effect<V10.ContractOperation, ContractRuntimeError.ContractRuntimeError> = (
-  state,
-  circuitId,
-  contractAddress
-) =>
-  tryConvert(`Unexpected error resolving the operation for circuit '${circuitId}' on '${contractAddress}'`, () =>
-    state.operation(circuitId)
-  ).pipe(
-    Effect.flatMap((operation) =>
-      operation === undefined
-        ? ContractRuntimeError.make(
-            `Contract state for '${contractAddress}' has no operation for circuit '${circuitId}'.`
-          )
-        : Effect.succeed(operation)
-    )
-  );
+export const operationForCircuit = makeOperationForCircuit(V10);
 
 /** Composes a ledger 10 transaction from its parts, failing if the ledger discarded one. @category composition */
 export const transactionFromParts = composition.transactionFromParts;

@@ -203,8 +203,8 @@ type _V10UnshieldedOfferFundsItsFallibleSlot = Assert<
   >
 >;
 
-// Asserted FALSE: `CostModel` is the only name with no nominal separation of its own, so dropping
-// any binding's brand — or giving two of them the same major — would silently make those eras'
+// Asserted FALSE: `CostModel` is the one name kept apart by a brand rather than upstream, so
+// dropping any binding's brand — or giving two of them the same major — would silently make those eras'
 // interchangeable again. Pairwise, since `Extends` is not transitive across a union.
 type _CostModelIsEraDistinct = Assert<
   Extends<

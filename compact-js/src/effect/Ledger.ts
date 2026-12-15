@@ -32,7 +32,6 @@
  * a packaging-level fact — one era per build artifact — not a runtime dependency to vary per
  * effect. Downstream multi-era consumers select between era-scoped entries instead.
  */
-import { Effect } from 'effect';
 
 // Type-only: this module is where the two era-paired halves meet, so it is where a mismatched pair
 // would first misbehave — `_SeamsArePaired` below reads the runtime line from here. The conversions
@@ -42,7 +41,7 @@ import type * as CompactRuntime from './CompactRuntime.js';
 import * as ContractRuntimeError from './ContractRuntimeError.js';
 import { type EraPairing } from './internal/era.js';
 import { makeComposition } from './internal/ledger/composition.js';
-import { makeConversions, tryConvert } from './internal/ledger/conversions.js';
+import { makeConversions, makeOperationForCircuit } from './internal/ledger/conversions.js';
 import * as CurrentEra from './internal/ledger/current.js';
 import * as CurrentRuntime from './internal/runtime/current.js';
 import type { Assert, Extends } from './internal/typeAssertions.js';
@@ -133,43 +132,12 @@ export const fromPlatformSigningKey = conversions.fromPlatformSigningKey;
 
 /**
  * Resolves the `ContractOperation` for a circuit from a contract's ledger state, failing with a
- * {@link ContractRuntimeError.ContractRuntimeError} if absent. A state with no operation for the
- * requested circuit (e.g. a state file for the wrong contract) would otherwise be cast from
- * `undefined` and surface as an opaque native fault.
- *
- * Era-independent, so it stays here rather than in the conversions factory: it reads the era's own
- * `ContractState` and needs no second binding.
- *
- * @remarks
- * Both of the ways a bad state file fails here are held in the error channel. `operation()`
- * returning `undefined` is the wrong-contract case; `operation()` *throwing* is the
- * wrong-WASM-instance case (`expected instance of ContractState`), and since this function's
- * result is built while the caller's `Effect.gen` body runs, an unwrapped throw would be a defect
- * that escapes the caller's `catchAll` entirely — the opaque fault this function exists to
- * prevent.
+ * {@link ContractRuntimeError.ContractRuntimeError} if it is absent (e.g. a state file for the
+ * wrong contract) or the state is not this era's, rather than as an opaque native fault later.
  *
  * @category conversions
  */
-export const operationForCircuit: (
-  contractState: CurrentEra.ContractState,
-  circuitId: string,
-  contractAddress: string
-) => Effect.Effect<CurrentEra.ContractOperation, ContractRuntimeError.ContractRuntimeError> = (
-  state,
-  circuitId,
-  contractAddress
-) =>
-  tryConvert(`Unexpected error resolving the operation for circuit '${circuitId}' on '${contractAddress}'`, () =>
-    state.operation(circuitId)
-  ).pipe(
-    Effect.flatMap((operation) =>
-      operation === undefined
-        ? ContractRuntimeError.make(
-            `Contract state for '${contractAddress}' has no operation for circuit '${circuitId}'.`
-          )
-        : Effect.succeed(operation)
-    )
-  );
+export const operationForCircuit = makeOperationForCircuit(CurrentEra);
 
 /**
  * Composes a transaction from its parts, failing if the ledger discarded one.
