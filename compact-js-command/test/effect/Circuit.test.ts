@@ -18,9 +18,9 @@ import { resolve } from 'node:path';
 import { Command } from '@effect/cli';
 import { FileSystem } from '@effect/platform';
 import { describe, it } from '@effect/vitest';
-import { encodeZswapLocalState } from '@midnight-ntwrk/compact-runtime';
 import { Ledger } from '@midnightntwrk/compact-js/effect';
 import { circuitCommand } from '@midnightntwrk/compact-js-command/effect';
+import { encodeZswapLocalState } from '@midnightntwrk/compact-runtime-v1';
 import {
   Intent,
   LedgerParameters,
@@ -39,9 +39,9 @@ import { testLayer } from './testLayer.js';
 // Wrap `encodeZswapLocalState` so it delegates to the real implementation by default; one test
 // below overrides a single call. The compact-runtime seam re-exports this binding, so mocking the
 // package reaches `CompactRuntime.encodeZswapLocalState` inside the command handler too.
-vi.mock('@midnight-ntwrk/compact-runtime', async (importActual) => {
+vi.mock('@midnightntwrk/compact-runtime-v1', async (importActual) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-  const actual = await importActual<typeof import('@midnight-ntwrk/compact-runtime')>();
+  const actual = await importActual<typeof import('@midnightntwrk/compact-runtime-v1')>();
   return { ...actual, encodeZswapLocalState: vi.fn(actual.encodeZswapLocalState) };
 });
 
@@ -77,7 +77,7 @@ const COUNTER_OUTPUT_EVENTS_FILEPATH = resolve(import.meta.dirname, '../contract
 const COUNTER_INPUT_ZSWAP_FILEPATH = resolve(import.meta.dirname, '../contract/counter/input_circuit_zswap.json');
 const COUNTER_NULL_PS_FILEPATH = resolve(import.meta.dirname, '../contract/counter/null_circuit_ps.json');
 
-// Passes `EncodedZswapLocalStateSchema` — which validates shape only — and is then rejected by the
+// Passes the era's zswap schema — which validates shape only — and is then rejected by the
 // runtime, which requires a 32-byte coin public key. This is the shape of a hand-edited or
 // cross-network state file.
 const SHORT_KEY_ZSWAP_LOCAL_STATE = {

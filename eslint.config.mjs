@@ -32,11 +32,14 @@ const LEDGER_SEAM_PATTERN = {
 };
 
 const RUNTIME_SEAM_PATTERN = {
-  // The compact-runtime line is era-paired with the ledger (0.22 with ledger 9, over
-  // onchain-runtime-v4), so it needs the same seam: a second era entry has to resolve a different
-  // runtime line, which it cannot do while call sites name the package. Only the hyphenated scope
-  // is listed because, unlike the ledger packages above, no `@midnightntwrk/compact-runtime` is
-  // published — add the second spelling here if one ever is.
+  // The compact-runtime line is era-paired with the ledger (`compact-runtime-v1` at 0.23 with
+  // ledger 9, over onchain-runtime-v4), so it needs the same seam: a second era entry has to
+  // resolve a different runtime, which it cannot do while call sites name the package. Note that
+  // the line alone no longer identifies one — ledger 10's `-v2` is also 0.23 — which is why the
+  // patterns below are about package names rather than versions. Both scope spellings, like
+  // the ledger seam above: `@midnightntwrk/compact-runtime` has been published since 2026-12-01,
+  // and while this listed only the hyphenated one it was a second, unguarded name for the same
+  // package.
   //
   // `compact-runtime-ledger8` is the npm alias the ledger 8 era's 0.16 line is installed under, so
   // one tree can hold both lines. It needs listing explicitly: the alias shares no prefix with the
@@ -45,6 +48,14 @@ const RUNTIME_SEAM_PATTERN = {
   group: [
     '@midnight-ntwrk/compact-runtime',
     '@midnight-ntwrk/compact-runtime/**',
+    '@midnightntwrk/compact-runtime',
+    '@midnightntwrk/compact-runtime/**',
+    // The versioned republication: `-v1` is ledger 9's line and `-v2` is ledger 10's, and the
+    // entries above match neither, a suffixed name sharing no exact spelling with them.
+    '@midnight-ntwrk/compact-runtime-v*',
+    '@midnight-ntwrk/compact-runtime-v*/**',
+    '@midnightntwrk/compact-runtime-v*',
+    '@midnightntwrk/compact-runtime-v*/**',
     'compact-runtime-ledger8',
     'compact-runtime-ledger8/**'
   ],
@@ -64,10 +75,11 @@ const LEDGER_SEAM_DYNAMIC_IMPORT = {
 };
 
 const RUNTIME_SEAM_DYNAMIC_IMPORT = {
-  // Mirrors `RUNTIME_SEAM_PATTERN.group`, alias included — a selector that only knew the canonical
-  // name would leave `await import('compact-runtime-ledger8')` as an open second binding point.
+  // Mirrors `RUNTIME_SEAM_PATTERN.group`, both spellings and the alias — a selector that knew only
+  // the canonical name would leave `await import('compact-runtime-ledger8')` as an open second
+  // binding point, and the `-?` the same for the rescoped package.
   selector:
-    'ImportExpression[source.value=/^(@midnight-ntwrk\\u002Fcompact-runtime|compact-runtime-ledger8)/]',
+    'ImportExpression[source.value=/^(@midnight-?ntwrk\\u002Fcompact-runtime|compact-runtime-ledger8)/]',
   message: RUNTIME_SEAM_PATTERN.message
 };
 
@@ -89,6 +101,10 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.yarn/**',
       '**/coverage/**',
+      // `vitest --ui`'s bundled dashboard, written into each package by an interactive run. Flat
+      // config does not read `.gitignore`, so ignoring it there is not enough: left in, its three
+      // minified bundles are the whole lint output, several thousand errors deep.
+      '**/.vitest/**',
       '**/tmp/**',
       '**/temp/**',
       '**/reports/**',

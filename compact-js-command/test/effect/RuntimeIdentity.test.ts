@@ -14,8 +14,8 @@
  */
 
 import { describe, expect, it } from '@effect/vitest';
-import { ContractState, versionString } from '@midnight-ntwrk/compact-runtime';
 import { CompactRuntime } from '@midnightntwrk/compact-js/effect';
+import { ContractState, versionString } from '@midnightntwrk/compact-runtime-v1';
 
 /**
  * This package reaches compact-runtime through compact-js and pins it only for its own tests, so

@@ -1,4 +1,6 @@
 *.js
 *.bin
+# The suite's state and result files, which `afterAll` cannot remove if a run is killed.
+*.json
 # Per-test-file copies of contract.config.ts (see test/effect/configFixture.ts).
 contract.config.*.ts

@@ -17,6 +17,8 @@ import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
+import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
+import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import {
   ChargedState,
   ContractState,
@@ -24,9 +26,7 @@ import {
   QueryContext,
   sampleContractAddress,
   StateValue
-} from '@midnight-ntwrk/compact-runtime';
-import { CompiledContract, Contract, ContractExecutable, ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
-import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+} from '@midnightntwrk/compact-runtime-v1';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
 import * as ContractAddress from '@midnightntwrk/platform-js/effect/ContractAddress';
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from 'effect';

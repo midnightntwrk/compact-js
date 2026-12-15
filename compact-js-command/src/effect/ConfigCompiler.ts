@@ -17,6 +17,7 @@ import { FileSystem,Path } from '@effect/platform';
 import { type PlatformError } from '@effect/platform/Error';
 import { Context, Effect, Layer, Option } from 'effect';
 import { create } from 'ts-node';
+import ts from 'typescript';
 
 import * as ConfigCompilationError from './ConfigCompilationError.js';
 import * as ConfigError from './ConfigError.js';
@@ -108,6 +109,12 @@ export const layer = Layer.effect(
       };
     });
 
+    // TypeScript gives some diagnostics as a chain of messages rather than a string.
+    const withFlatMessageText = (diagnostic: ts.Diagnostic) => ({
+      ...diagnostic,
+      messageText: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+    });
+
     const transpileTypeScript: (_: Effect.Effect.Success<ReturnType<typeof getFilePathProperties>>) =>
       Effect.Effect<string, PlatformError | ConfigCompilationError.ConfigCompilationError | ConfigError.ConfigError> =
         ({ absoluteFilePath, absoluteFileImportPath, absoluteWorkingDirectory, requiresCompilation }) => Effect.gen(function* () {
@@ -125,7 +132,10 @@ export const layer = Layer.effect(
             }
             catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
               return yield* err?.name === 'TSError'
-                ? ConfigCompilationError.make('Failed to compile TypeScript configuration', err.diagnostics)
+                ? ConfigCompilationError.make(
+                    'Failed to compile TypeScript configuration',
+                    (err.diagnostics as ts.Diagnostic[]).map(withFlatMessageText)
+                  )
                 : ConfigError.make('Unexpected error while compiling TypeScript configuration', err);
             }
 

@@ -13,14 +13,21 @@
  * limitations under the License.
  */
 
-import { ContractState, encodeZswapLocalState, sampleContractAddress, versionString } from '@midnight-ntwrk/compact-runtime';
 import { CompactRuntime, ContractRuntimeError, Ledger } from '@midnightntwrk/compact-js/effect';
+import { ContractState, encodeZswapLocalState, sampleContractAddress, versionString } from '@midnightntwrk/compact-runtime-v1';
 import { Cause, Effect, Exit, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 describe('compact-runtime seam', () => {
   it('names the runtime line it binds', () => {
-    expect(CompactRuntime.line).toBe('0.22');
+    expect(CompactRuntime.line).toBe('0.23');
+  });
+
+  it('names the package it binds, which the line alone no longer identifies', () => {
+    // `compact-runtime-v1` and `-v2` are both line '0.23', so the line stopped being an identity.
+    // A half-swap to `-v2` keeps `line` correct and fails here.
+    expect(CompactRuntime.runtimePackage).toBe('@midnightntwrk/compact-runtime-v1');
+    expect(Ledger.era.runtimePackage).toBe(CompactRuntime.runtimePackage);
   });
 
   it('names the runtime line of the installed compact-runtime package', () => {
@@ -115,5 +122,13 @@ describe('era pairing', () => {
     // the type system stops one being repointed without the other; this is the check that catches
     // a half-completed era swap.
     expect(Ledger.era.runtime).toBe(CompactRuntime.line);
+  });
+
+  it('pairs the bound ledger era with the bound runtime package', () => {
+    // The line stopped being an identity once `compact-runtime-v1` (ledger 9) and `-v2` (ledger 10)
+    // were both published as 0.23: the check above would read a half-completed swap *between those
+    // two* as a match. The package is what distinguishes them, so this is the half that still goes
+    // red for it.
+    expect(Ledger.era.runtimePackage).toBe(CompactRuntime.runtimePackage);
   });
 });

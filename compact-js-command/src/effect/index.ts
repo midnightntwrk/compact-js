@@ -14,6 +14,7 @@
  */
 
 import { Command } from '@effect/cli';
+import { Effect } from 'effect';
 
 import * as InternalCircuitCommand from './internal/circuitCommand.js';
 import * as InternalCommand from './internal/command.js';
@@ -24,9 +25,11 @@ import * as InternalMaintainContractCommand from './internal/maintainContractCom
 
 // Each command is handed a *selector* rather than a handler: the handler is chosen by the
 // `--ledger-era` the invocation carries, out of that era's application of the handler factories
-// (`internal/era/v8.ts`, `internal/era/v9.ts`). This module is the composition root for that choice
-// and the only one that imports the registry, which is what keeps the era modules — they import the
-// command modules — out of a cycle with `internal/command.ts`.
+// (`internal/era/v8.ts`, `internal/era/v9.ts`, `internal/era/v10.ts`). The selector yields an
+// `Effect` because the registry defers each era's module until it is the selected one. This module
+// is the composition root for that choice and the only one that imports the registry, which is what
+// keeps the era modules — they import the command modules — out of a cycle with
+// `internal/command.ts`.
 
 export const deployCommand = Command.make(
   'deploy',
@@ -37,7 +40,8 @@ export const deployCommand = Command.make(
   }).pipe(
   Command.withDescription('Initialize a new contract instance and returns a ContractDeploy intent for it.'),
   Command.withHandler(
-    InternalCommand.invocationHandler((ledgerEra) => InternalEraRegistry.forLedgerEra(ledgerEra).deploy)
+    InternalCommand.invocationHandler((ledgerEra) =>
+      Effect.map(InternalEraRegistry.forLedgerEra(ledgerEra), (commands) => commands.deploy))
   )
 );
 
@@ -50,7 +54,8 @@ export const circuitCommand = Command.make(
   }).pipe(
     Command.withDescription('Invokes a circuit on a contract instance and returns a ContractCall intent for it.'),
     Command.withHandler(
-      InternalCommand.invocationHandler((ledgerEra) => InternalEraRegistry.forLedgerEra(ledgerEra).circuit)
+      InternalCommand.invocationHandler((ledgerEra) =>
+      Effect.map(InternalEraRegistry.forLedgerEra(ledgerEra), (commands) => commands.circuit))
     )
   );
 
@@ -66,7 +71,8 @@ export const maintainCommand = Command.make('maintain').pipe(
         }).pipe(
           Command.withDescription('Updates the Contract Maintenance Authority for deployed contract state and returns a MaintenanceUpdate intent for it.'),
           Command.withHandler(
-            InternalCommand.invocationHandler((ledgerEra) => InternalEraRegistry.forLedgerEra(ledgerEra).maintainContract)
+            InternalCommand.invocationHandler((ledgerEra) =>
+      Effect.map(InternalEraRegistry.forLedgerEra(ledgerEra), (commands) => commands.maintainContract))
           )
         ),
       Command.make(
@@ -78,7 +84,8 @@ export const maintainCommand = Command.make('maintain').pipe(
         }).pipe(
           Command.withDescription('Updates the circuits associated with deployed contract state and returns a MaintenanceUpdate intent for it.'),
           Command.withHandler(
-            InternalCommand.invocationHandler((ledgerEra) => InternalEraRegistry.forLedgerEra(ledgerEra).maintainCircuit)
+            InternalCommand.invocationHandler((ledgerEra) =>
+      Effect.map(InternalEraRegistry.forLedgerEra(ledgerEra), (commands) => commands.maintainCircuit))
           )
         )
     ])

@@ -21,10 +21,10 @@ import { Command } from '@effect/cli';
 import { FileSystem } from '@effect/platform';
 import { NodeContext } from '@effect/platform-node';
 import { describe, it } from '@effect/vitest';
-import { ContractState as RuntimeContractState } from '@midnight-ntwrk/compact-runtime';
 import { CompiledContract, ContractExecutable } from '@midnightntwrk/compact-js/effect';
 import { circuitCommand } from '@midnightntwrk/compact-js-command/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
+import { ContractState as RuntimeContractState } from '@midnightntwrk/compact-runtime-v1';
 import {
   type ContractCall,
   ContractDeploy,
@@ -35,12 +35,12 @@ import {
   type SignatureEnabled
 } from '@midnightntwrk/ledger-v9';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
-import { ConfigProvider, Effect, Layer } from 'effect';
+import { ConfigProvider, Effect, Layer, Schema } from 'effect';
 import { afterAll, beforeAll } from 'vitest';
 
 import { Contract as CCCInner_, ledger as innerLedger } from '../../../compact-js/test/contract/managed/cccInner/contract/index';
 import { Contract as CCCMiddle_ } from '../../../compact-js/test/contract/managed/cccMiddle/contract/index';
-import { decodeZswapLocalStateObject } from '../../src/effect/internal/encodedZswapLocalStateSchema.js';
+import { EncodedZswapLocalStateWithTreePositionsSchema } from '../../src/effect/internal/encodedZswapLocalStateSchema.js';
 import { ensureRemovePath } from './cleanup.js';
 import * as MockConsole from './MockConsole.js';
 import { testLayer } from './testLayer.js';
@@ -362,8 +362,8 @@ describe('Circuit Command (cross-contract calls)', () => {
 
       // The private and zswap files are written from `result.privateState` / `result.zswapLocalState`,
       // which belong to the root contract (callees expose neither). The root's private state is
-      // `undefined`, which serializes to an empty file.
-      expect(yield* fs.readFileString(w.outputPs)).toBe('');
+      // `undefined`, which JSON can only encode as `null` (#110).
+      expect(yield* fs.readFileString(w.outputPs)).toBe('null');
 
       // The root's zswap local state holds no coins for this call; it must still serialize to a valid
       // encoded-zswap object (a callee carries no zswap state to confuse it with).
@@ -395,7 +395,7 @@ describe('Circuit Command (cross-contract calls)', () => {
       ]);
       // Each state is in `--output-zswap`'s format, and the root's entry is that file.
       for (const { zswapLocalState } of entries) {
-        yield* decodeZswapLocalStateObject(zswapLocalState);
+        yield* Schema.decodeUnknown(EncodedZswapLocalStateWithTreePositionsSchema)(zswapLocalState);
       }
       expect(entries[2]!.zswapLocalState).toEqual(JSON.parse(yield* fs.readFileString(w.outputZswap)));
     }).pipe(Effect.provide(testLayer)),

@@ -242,7 +242,7 @@ export const reportContractConfigError: (err: ConfigError.ConfigError | ConfigCo
           cause: Doc.annotate(Doc.text(err.cause.message), Ansi.italicized).pipe(
             Doc.catWithLineBreak(Doc.hsep([
               Doc.text('..'),
-              Doc.align(Doc.vsep(err.cause.diagnostics.map((d) => Doc.text(d.messageText))))
+              Doc.align(Doc.vsep(err.cause.diagnostics.flatMap((d) => d.messageText.split('\n')).map(Doc.text)))
             ]))
           )
         });
@@ -430,13 +430,15 @@ const checkEra = (
  * place where a command is tied to the handler it wants.
  *
  * @param handlerForEra Picks this command's handler for the selected ledger era, e.g.
- * `(era) => EraRegistry.forLedgerEra(era).circuit`.
+ * `(era) => Effect.map(EraRegistry.forLedgerEra(era), (commands) => commands.circuit)`. It yields
+ * an `Effect` because the registry loads an era's module only once that era is selected — see
+ * `internal/era/registry.ts` for why that load is deferred.
  * @returns An `Effect` that adapts the selected handler by compiling the configured configuration
  * file, reconciling its era against the selected one, and invoking the handler within an
  * appropriate `ContractExecutableRuntime`.
  */
 export const invocationHandler: <I>(
-  handlerForEra: (ledgerEra: number) => CommandHandler<I>
+  handlerForEra: (ledgerEra: number) => Effect.Effect<CommandHandler<I>>
 ) =>
   (inputs: I & GlobalOptions) =>
     Effect.Effect<
@@ -446,8 +448,10 @@ export const invocationHandler: <I>(
     > =
     (handlerForEra) => (inputs) => Effect.gen(function* () {
       // Option parsing has already rejected any era this build has no command set for, so the
-      // selector below cannot fail to resolve one.
-      const handler = handlerForEra(inputs.ledgerEra);
+      // selector below cannot fail to resolve one. This is where the selected era's module — and
+      // its WASM — is loaded, ahead of compiling the configuration so that `checkEra` still has
+      // both eras to name when they disagree.
+      const handler = yield* handlerForEra(inputs.ledgerEra);
       const configCompiler = yield* ConfigCompiler.ConfigCompiler;
       const moduleSpec = yield* configCompiler.compile(inputs.config);
       const { moduleImportDirectoryPath, module: { default: contractModule } } = moduleSpec;

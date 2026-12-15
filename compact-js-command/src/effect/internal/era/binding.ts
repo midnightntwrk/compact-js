@@ -44,8 +44,6 @@ import { type ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import type * as SigningKey from '@midnightntwrk/platform-js/effect/SigningKey';
 import { type Effect, type Option } from 'effect';
 
-import { type EncodedZswapLocalStateSchema } from '../encodedZswapLocalStateSchema.js';
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /**
@@ -121,7 +119,13 @@ export interface CommandLedger {
     input: never,
     output: never,
     communicationCommitmentRand: never,
-    keyLocation: never
+    keyLocation: never,
+    // Ledger 10 and later take the proofs the call's circuit verified in-circuit. Declared optional
+    // so the earlier ledgers' ten-parameter constructors still satisfy this shape — a constructor
+    // may always take fewer parameters than the signature it is checked against. The handler passes
+    // it only when there is something to pass, so an era that does not accept it is never handed a
+    // trailing argument at all.
+    innerProofs?: never
   ) => unknown;
   readonly ContractDeploy: new (contractState: never) => unknown;
 
@@ -148,13 +152,14 @@ export interface CommandLedger {
  * The compact-runtime-facade members the command handlers call.
  *
  * @remarks
- * The two zswap members are typed against the CLI's own
- * {@link EncodedZswapLocalStateSchema} rather than left opaque, and that is deliberate. `--input-zswap`
+ * The two zswap members are typed against `Z`, the type of the zswap schema the era hands the
+ * commands, rather than left opaque, and that is deliberate. `--input-zswap`
  * decodes a JSON file through that schema and hands the result to `decodeZswapLocalState`;
  * `--output-zswap` takes what `encodeZswapLocalState` produced and writes it back through the same
  * schema, which — `Schema.Struct` defaulting to `onExcessProperty: 'ignore'` — *strips* fields it
  * does not know rather than rejecting them. So a line whose encoded zswap state gained a field
- * would silently drop it from every written state file.
+ * would silently drop it from every written state file. The schema is the era's because the lines
+ * differ: the ledger 8 and 9 lines record tree positions, and the ledger 10 line does not.
  *
  * Stating the two shapes here checks both directions at each era's instantiation: `decode`'s
  * parameter is contravariant, so the schema's type must be assignable to the line's, and `encode`'s
@@ -162,14 +167,14 @@ export interface CommandLedger {
  * hand-written assertions that used to sit in `encodedZswapLocalStateSchema.ts` checking only the
  * *bound* line, and extends the guarantee to every era the CLI can select.
  */
-export interface CommandRuntime {
+export interface CommandRuntime<Z> {
   readonly tryRuntime: TryBoundary;
-  readonly decodeZswapLocalState: (state: EncodedZswapLocalStateSchema) => unknown;
-  readonly encodeZswapLocalState: (state: never) => EncodedZswapLocalStateSchema;
+  readonly decodeZswapLocalState: (state: Z) => unknown;
+  readonly encodeZswapLocalState: (state: never) => Z;
 }
 
 /**
- * Fails the build if a line's `EncodedZswapLocalState` has a key the CLI's schema does not —
+ * Fails the build if a line's `EncodedZswapLocalState` has a key its era's schema does not —
  * the gap neither direction of {@link CommandRuntime}'s zswap members covers.
  *
  * @remarks
@@ -187,8 +192,28 @@ export interface CommandRuntime {
  */
 export type AssertNoZswapKeyDrift<ExcessKeys extends never> = ExcessKeys;
 
-/** The excess keys {@link AssertNoZswapKeyDrift} is applied to, for a line's encoded zswap state. */
-export type ZswapKeyDrift<S> = Exclude<keyof S, keyof EncodedZswapLocalStateSchema>;
+/** Where {@link ZswapKeyDrift} stops descending. `Uint8Array` is here only because it is an `object`. */
+type ZswapLeaf = bigint | boolean | number | string | Uint8Array;
+
+/**
+ * The excess keys {@link AssertNoZswapKeyDrift} is applied to, for a line's encoded zswap state.
+ * Recursive, because the field this whole split exists for — `mt_index` — lives *inside* an input
+ * rather than beside it: compared only at the top level, ledger 10's state would read as drift-free
+ * against the ledger 8 schema.
+ */
+export type ZswapKeyDrift<S, Z> = S extends ZswapLeaf
+  ? never
+  : S extends readonly (infer SElement)[]
+    ? Z extends readonly (infer ZElement)[]
+      ? ZswapKeyDrift<SElement, ZElement>
+      : never
+    : S extends object
+      ? Z extends object
+        ?
+            | Exclude<keyof S, keyof Z>
+            | { [K in Extract<keyof S, keyof Z>]: ZswapKeyDrift<S[K], Z[K]> }[Extract<keyof S, keyof Z>]
+        : never
+      : never;
 
 /**
  * The capabilities an era either has or does not, as the commands see them.
@@ -236,6 +261,12 @@ export interface CommandContractCall {
     readonly output: unknown;
     readonly privateTranscriptOutputs: readonly unknown[];
     readonly zswapLocalState: unknown;
+    /**
+     * The proofs the call's circuit verified in-circuit. Typed concretely rather than as `unknown`
+     * because the handler branches on its length to decide whether the era's constructor is handed
+     * an eleventh argument at all. Empty on an era with no `inner_proof` instruction.
+     */
+    readonly innerProofs: readonly Uint8Array[];
   };
   readonly communicationCommitment: Option.Option<{ readonly commCommRand: unknown }>;
 }

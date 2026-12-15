@@ -16,7 +16,7 @@
 import { describe, expect, it } from '@effect/vitest';
 
 // `internal/*` is not a published entrypoint, so the helper is imported by relative path.
-import { circuitOutputReplacer, stringifyCircuitOutput } from '../../src/effect/internal/json.js';
+import { circuitOutputReplacer, stringifyCircuitOutput, stringifyPrivateState } from '../../src/effect/internal/json.js';
 
 describe('stringifyCircuitOutput', () => {
   it('encodes bigint as a decimal string', () => {
@@ -52,5 +52,26 @@ describe('stringifyCircuitOutput', () => {
     expect(circuitOutputReplacer('k', 'value')).toBe('value');
     expect(circuitOutputReplacer('k', 42)).toBe(42);
     expect(circuitOutputReplacer('k', null)).toBe(null);
+  });
+});
+
+describe('stringifyPrivateState', () => {
+  it('encodes undefined as JSON null rather than returning undefined', () => {
+    // The return value is written with `writeFileString`, which encodes `undefined` as zero bytes;
+    // the empty file is then rejected as malformed JSON on the way back in (#110).
+    expect(stringifyPrivateState(undefined)).toBe('null');
+  });
+
+  it('distinguishes a null private state from an undefined one only in intent, not on disk', () => {
+    expect(stringifyPrivateState(null)).toBe('null');
+  });
+
+  it('encodes a value JSON cannot hold as null rather than returning undefined', () => {
+    expect(stringifyPrivateState(() => 1)).toBe('null');
+  });
+
+  it('serializes an ordinary private state unchanged', () => {
+    expect(stringifyPrivateState({ count: 101 })).toBe('{"count":101}');
+    expect(stringifyPrivateState('received undefined')).toBe('"received undefined"');
   });
 });

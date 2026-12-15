@@ -45,7 +45,8 @@ type Surface = (typeof SURFACES)[number];
 /** Ascending, which `presenceOf` relies on to report an era list in a stable order. */
 const ERA_SOURCES: readonly { readonly ledger: number; readonly source: string }[] = [
   { ledger: 8, source: 'src/v8/effect.ts' },
-  { ledger: 9, source: 'src/v9/effect.ts' }
+  { ledger: 9, source: 'src/v9/effect.ts' },
+  { ledger: 10, source: 'src/v10/effect.ts' }
 ];
 
 /** A name an era deliberately does not share, and the era fact that makes the absence correct. */
@@ -67,43 +68,43 @@ const ERA_GATED: readonly EraGatedName[] = [
   {
     surface: 'CompactRuntime',
     name: 'CallProofData',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: 'the call-tree entry — 0.16 runs one flat frame and `v0_16.readExecution` synthesises its trace'
   },
   {
     surface: 'CompactRuntime',
     name: 'CommunicationCommitmentData',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: 'set only for a cross-contract sub-call, which 0.16 cannot make'
   },
   {
     surface: 'CompactRuntime',
     name: 'ContractStateProvider',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: '0.16 has no `crossContractCall`, so its `createExecutionContext` rejects a provider outright'
   },
   {
     surface: 'CompactRuntime',
     name: 'ContractModuleProvider',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: 'the other half of the cross-contract pair 0.16 lacks'
   },
   {
     surface: 'CompactRuntime',
     name: 'Module',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: 'what a `ContractModuleProvider` resolves, so it exists only where that provider does'
   },
   {
     surface: 'CompactRuntime',
     name: 'ModuleThunk',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: 'as `Module` — reachable only through the cross-contract provider'
   },
   {
     surface: 'CompactRuntime',
     name: 'RunningCost',
-    presentOn: [9],
+    presentOn: [9, 10],
     why: '0.16 overwrites `context.gasCost` per query instead of accumulating, so it has no cost map to type'
   },
   // The value half of these four is `conformance.ts`'s `EraGatedEntryName`; both halves are gated
@@ -112,7 +113,7 @@ const ERA_GATED: readonly EraGatedName[] = [
     (name): EraGatedName => ({
       surface: 'entry',
       name,
-      presentOn: [9],
+      presentOn: [9, 10],
       why: 'onchain-runtime-v3 has no `LogEvent` and accumulates none, so ledger 8 cannot emit events'
     })
   )

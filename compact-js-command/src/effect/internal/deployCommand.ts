@@ -16,13 +16,14 @@
 import { type Command } from '@effect/cli';
 import { FileSystem } from '@effect/platform';
 import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
-import { Effect, Option } from 'effect';
+import { Effect, Option, type Schema } from 'effect';
 
 import * as CompiledContractReflection from '../CompiledContractReflection.js';
 import * as InternalArgs from './args.js';
 import * as InternalCommand from './command.js';
-import { encodeZswapLocalStateObject } from './encodedZswapLocalStateSchema.js'
+import { encodeZswapLocalStateFile } from './encodedZswapLocalStateSchema.js';
 import type * as EraBinding from './era/binding.js';
+import { stringifyPrivateState } from './json.js';
 import * as InternalOptions from './options.js';
 
 /** @internal */
@@ -40,81 +41,72 @@ export const Options = {
   outputPublicFilePath: InternalOptions.outputPublicFilePath,
   outputPrivateStateFilePath: InternalOptions.outputPrivateStateFilePath,
   outputZswapLocalStateFilePath: InternalOptions.outputZswapLocalStateFilePath
-}
+};
 
 /**
  * Builds the `deploy` handler for one era.
  *
  * @param ledger The era's `Ledger` facade.
  * @param runtime The compact-runtime facade that era pairs with.
+ * @param zswapLocalStateSchema The schema of that runtime line's encoded zswap local state, which
+ * `--output-zswap` writes through.
  *
  * @internal
  */
-export const makeHandler: (
+export const makeHandler: <Z, ZI>(
   ledger: EraBinding.CommandLedger,
-  runtime: EraBinding.CommandRuntime
-) => InternalCommand.CommandHandler<Args & Options> = (ledger, runtime) => {
+  runtime: EraBinding.CommandRuntime<Z>,
+  zswapLocalStateSchema: Schema.Schema<Z, ZI>
+) => InternalCommand.CommandHandler<Args & Options> = (ledger, runtime, zswapLocalStateSchema) => {
   const { tryLedger, newIntent, serializeIntent } = InternalCommand.makeIntents(ledger);
 
   return (
-    {
-      outputFilePath,
-      outputPublicFilePath,
-      outputPrivateStateFilePath,
-      outputZswapLocalStateFilePath,
-      args
-    },
+    { outputFilePath, outputPublicFilePath, outputPrivateStateFilePath, outputZswapLocalStateFilePath, args },
     moduleSpec
-  ) => Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const { module: { default: contractModule } } = moduleSpec;
-    const contractReflector = yield* CompiledContractReflection.CompiledContractReflection;
-    const argsParser = yield* contractReflector.createArgumentParser(contractModule.contractExecutable.compiledContract);
-    const result = yield* contractModule.contractExecutable.initialize(
-      contractModule.createInitialPrivateState(),
-      ...(yield* argsParser.parseInitializationArgs(args))
-    );
-    // `as never` throughout: the executable's results and the facade's parameters are this era's own
-    // types, which the handler deliberately does not name (see `era/binding.ts`). That the two
-    // genuinely match is the job of `invocationHandler`'s era reconciliation, not of a cast.
-    const ledgerContractState = yield* ledger.fromRuntimeContractState(result.public.contractState as never);
-    const emptyIntent = yield* newIntent();
-    const intent = yield* tryLedger(
-      'Failed to add the contract deployment to the intent',
-      () => emptyIntent.addDeploy(new ledger.ContractDeploy(ledgerContractState as never) as never)
-    );
-
-    // If the output public file path is provided, write the on-chain (public state) data to the specified file.
-    if (Option.isSome(outputPublicFilePath)) {
-      yield* fs.writeFile(
-        Option.getOrThrow(outputPublicFilePath),
-        yield* tryLedger(
-          'Failed to serialize the initial contract state',
-          () => ledgerContractState.serialize()
-        )
+  ) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const {
+        module: { default: contractModule }
+      } = moduleSpec;
+      const contractReflector = yield* CompiledContractReflection.CompiledContractReflection;
+      const argsParser = yield* contractReflector.createArgumentParser(
+        contractModule.contractExecutable.compiledContract
       );
-    }
-    yield* fs.writeFile(
-      outputFilePath,
-      yield* serializeIntent(intent)
-    );
-    yield* fs.writeFileString(outputPrivateStateFilePath, JSON.stringify(result.private.privateState));
-    yield* fs.writeFileString(
-      outputZswapLocalStateFilePath,
-      JSON.stringify(
-        yield* encodeZswapLocalStateObject(
-          // As in `circuitCommand`: the intent file is already written above, so an unwrapped throw
-          // would be a defect leaving a partially-written output directory and reporting nothing.
-          yield* runtime.tryRuntime(
+      const result = yield* contractModule.contractExecutable.initialize(
+        contractModule.createInitialPrivateState(),
+        ...(yield* argsParser.parseInitializationArgs(args))
+      );
+      // `as never` throughout: the executable's results and the facade's parameters are this era's own
+      // types, which the handler deliberately does not name (see `era/binding.ts`). That the two
+      // genuinely match is the job of `invocationHandler`'s era reconciliation, not of a cast.
+      const ledgerContractState = yield* ledger.fromRuntimeContractState(result.public.contractState as never);
+      const emptyIntent = yield* newIntent();
+      const intent = yield* tryLedger('Failed to add the contract deployment to the intent', () =>
+        emptyIntent.addDeploy(new ledger.ContractDeploy(ledgerContractState as never) as never)
+      );
+
+      // If the output public file path is provided, write the on-chain (public state) data to the specified file.
+      if (Option.isSome(outputPublicFilePath)) {
+        yield* fs.writeFile(
+          Option.getOrThrow(outputPublicFilePath),
+          yield* tryLedger('Failed to serialize the initial contract state', () => ledgerContractState.serialize())
+        );
+      }
+      yield* fs.writeFile(outputFilePath, yield* serializeIntent(intent));
+      yield* fs.writeFileString(outputPrivateStateFilePath, stringifyPrivateState(result.private.privateState));
+      yield* fs.writeFileString(
+        outputZswapLocalStateFilePath,
+        JSON.stringify(
+          yield* encodeZswapLocalStateFile(
+            // As in `circuitCommand`: the intent file is already written above, so an unwrapped throw
+            // would be a defect leaving a partially-written output directory and reporting nothing.
+            runtime,
+            zswapLocalStateSchema,
             'Failed to encode the initial zswap local state',
-            () => runtime.encodeZswapLocalState(result.private.zswapLocalState as never)
+            result.private.zswapLocalState
           )
         )
-      )
-    );
-  }).pipe(
-    Effect.mapError(
-      (err) => ContractRuntimeError.make('Failed to initialize contract', err)
-    )
-  );
+      );
+    }).pipe(Effect.mapError((err) => ContractRuntimeError.make('Failed to initialize contract', err)));
 };

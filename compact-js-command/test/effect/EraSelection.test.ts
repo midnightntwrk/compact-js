@@ -18,7 +18,10 @@ import { ContractRuntimeError } from '@midnightntwrk/compact-js/effect';
 import { Cause, Clock, Effect, Exit, Option } from 'effect';
 
 import * as CircuitCommand from '../../src/effect/internal/circuitCommand.js';
-import { makeIntents } from '../../src/effect/internal/command.js';
+import { type GlobalOptions, makeIntents } from '../../src/effect/internal/command.js';
+import {
+  EncodedZswapLocalStateWithoutTreePositionsSchema
+} from '../../src/effect/internal/encodedZswapLocalStateSchema.js';
 import type * as EraBinding from '../../src/effect/internal/era/binding.js';
 import { DEFAULT_LEDGER_ERA, SELECTABLE_LEDGER_ERAS } from '../../src/effect/internal/era/eras.js';
 import { forLedgerEra } from '../../src/effect/internal/era/registry.js';
@@ -39,6 +42,7 @@ import { forLedgerEra } from '../../src/effect/internal/era/registry.js';
 const STUB_ERA = {
   ledger: 8,
   runtime: '0.16',
+  runtimePackage: 'compact-runtime-ledger8',
   supportsCmaSignatureKind: () => true,
   cmaSignatureKindsDescription: 'schnorr',
   defaultCmaSignatureKind: 'schnorr'
@@ -96,12 +100,11 @@ const makeStubLedger = (): readonly [EraBinding.CommandLedger, StubCalls] => {
   return [ledger, calls] as const;
 };
 
-const stubRuntime: EraBinding.CommandRuntime = {
+const stubRuntime: EraBinding.CommandRuntime<typeof EncodedZswapLocalStateWithoutTreePositionsSchema.Type> = {
   tryRuntime: (message, evaluate) => Effect.try({ try: evaluate, catch: (err) => ContractRuntimeError.make(message, err) }),
   decodeZswapLocalState: () => 'stub-decoded-zswap',
   encodeZswapLocalState: () => ({
     coinPublicKey: { bytes: new Uint8Array() },
-    currentIndex: 0n,
     inputs: [],
     outputs: []
   })
@@ -114,8 +117,11 @@ const stubRuntime: EraBinding.CommandRuntime = {
  */
 const circuitInputs = (
   overrides: Partial<CircuitCommand.Args & CircuitCommand.Options> = {}
-): CircuitCommand.Args & CircuitCommand.Options =>
+): CircuitCommand.Args & CircuitCommand.Options & GlobalOptions =>
   ({
+    config: '/nonexistent/contract.config.ts',
+    coinPublicKey: Option.none(),
+    ledgerEra: 8,
     address: 'a'.repeat(64),
     circuitId: 'increment',
     args: [],
@@ -134,7 +140,7 @@ const circuitInputs = (
     outputResultFilePath: '/nonexistent/out.result.json',
     outputEventsFilePath: Option.none(),
     ...overrides
-  }) as CircuitCommand.Args & CircuitCommand.Options;
+  }) as CircuitCommand.Args & CircuitCommand.Options & GlobalOptions;
 
 /**
  * The message a capability gate produced.
@@ -142,20 +148,22 @@ const circuitInputs = (
  * @remarks
  * The handler ends with `Effect.mapError((err) => ContractRuntimeError.make('Failed to invoke
  * circuit', err))`, so a gate's own message is the *cause* of the surfaced failure, not its
- * message. Reading only the top would let a test pass on any failure at all — including the file
- * errors the unreachable-path test deliberately provokes.
+ * message. Reading only the top would let a test pass on any failure at all.
  */
-const gateMessageOf = (exit: Exit.Exit<unknown, ContractRuntimeError.ContractRuntimeError>): string => {
+const gateMessageOf = (exit: Exit.Exit<unknown, unknown>): string => {
   expect(Exit.isFailure(exit)).toBe(true);
   const failure = Exit.isFailure(exit) ? Cause.failureOption(exit.cause) : Option.none();
-  const cause = Option.getOrThrow(failure).cause;
+  const cause = Option.getOrThrow(Option.filter(failure, ContractRuntimeError.isRuntimeError)).cause;
   return cause instanceof Error ? cause.message : String(cause);
 };
 
 // Written out rather than read back from the registry, so this states what the eras *are*.
+// The package as well as the line: `compact-runtime-v1` (ledger 9) and `-v2` (ledger 10) are both
+// `'0.23'`, so pinning the line alone would stop discriminating the moment the CLI selects era 10.
 const EXPECTED_ERA_PAIRS = [
-  { ledger: 8, runtime: '0.16' },
-  { ledger: 9, runtime: '0.22' }
+  { ledger: 8, runtime: '0.16', runtimePackage: 'compact-runtime-ledger8' },
+  { ledger: 9, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v1' },
+  { ledger: 10, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v2' }
 ] as const;
 
 const COMMANDS = ['circuit', 'deploy', 'maintainCircuit', 'maintainContract'] as const;
@@ -175,28 +183,49 @@ describe('era selection', () => {
 
     // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
     // would report the bound era for every one, which is the mislabelling the era work prevents.
-    it.each(EXPECTED_ERA_PAIRS)('pins ledger $ledger to runtime $runtime', ({ ledger, runtime }) => {
-      expect(forLedgerEra(ledger).era).toMatchObject({ ledger, runtime });
-    });
+    it.each(EXPECTED_ERA_PAIRS)(
+      'pins ledger $ledger to $runtimePackage',
+      ({ ledger, runtime, runtimePackage }) =>
+        Effect.runPromise(
+          Effect.gen(function* () {
+            const commands = yield* forLedgerEra(ledger);
+            expect(commands.era).toMatchObject({ ledger, runtime, runtimePackage });
+          })
+        )
+    );
 
     // Distinct closures, so each command is that era's application rather than one shared handler
     // consulting an era at call time — over every pair, so a third era cannot quietly share a set.
-    it.each(DISTINCT_ERA_PAIRS)('applies the handler factories separately for $era and $other', ({ era, other }) => {
-      for (const command of COMMANDS) {
-        expect(forLedgerEra(era)[command]).not.toBe(forLedgerEra(other)[command]);
-      }
-    });
+    it.each(DISTINCT_ERA_PAIRS)('applies the handler factories separately for $era and $other', ({ era, other }) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const theOne = yield* forLedgerEra(era);
+          const theOther = yield* forLedgerEra(other);
+          for (const command of COMMANDS) {
+            expect(theOne[command]).not.toBe(theOther[command]);
+          }
+        })
+      )
+    );
 
-    it('defaults to the era this build binds', () => {
-      expect(DEFAULT_LEDGER_ERA).toBe(9);
-      expect(forLedgerEra(DEFAULT_LEDGER_ERA).era.ledger).toBe(DEFAULT_LEDGER_ERA);
-    });
+    it.effect('defaults to the era this build binds', () =>
+      Effect.gen(function* () {
+        expect(DEFAULT_LEDGER_ERA).toBe(9);
+        const commands = yield* forLedgerEra(DEFAULT_LEDGER_ERA);
+        expect(commands.era.ledger).toBe(DEFAULT_LEDGER_ERA);
+      })
+    );
 
-    it('refuses an era it has no command set for', () => {
-      // Unreachable through the CLI (option parsing rejects it first), so this pins the registry's
-      // own totality rather than a user-facing path.
-      expect(() => forLedgerEra(7)).toThrow(/No command set for ledger era 7/);
-    });
+    it.effect('refuses an era it has no command set for', () =>
+      Effect.gen(function* () {
+        // Unreachable through the CLI (option parsing rejects it first), so this pins the registry's
+        // own totality rather than a user-facing path. A defect, not a failure: the registry and the
+        // option list disagreeing is a build fault with no sensible era to fall back to.
+        const exit = yield* Effect.exit(forLedgerEra(7));
+        expect(Exit.isFailure(exit) && Cause.isDie(exit.cause)).toBe(true);
+        expect(String(exit)).toMatch(/No command set for ledger era 7/);
+      })
+    );
   });
 
   describe('the shared intent operations', () => {
@@ -256,12 +285,24 @@ describe('era selection', () => {
 
     // An era with neither capability — ledger 8's shape, built here rather than imported so the
     // gates are tested against the *contract* rather than against one era's current facts.
-    const withoutCapabilities = CircuitCommand.makeHandler(stubLedger, stubRuntime, { contractEvents: false });
-    const withCapabilities = CircuitCommand.makeHandler(stubLedger, stubRuntime, {
-      makeContractStateProvider: () => ({ getContractState: () => Promise.resolve(undefined) }),
-      makeContractModuleProvider: () => ({ resolve: () => undefined }),
-      contractEvents: true
-    });
+    // Run without the handler's services on purpose: a gate must reject before it uses one, so a
+    // gate moved after a service access dies on the missing service instead of failing as a gate.
+    const withoutServices =
+      (handler: ReturnType<typeof CircuitCommand.makeHandler>) =>
+      (...args: Parameters<typeof handler>) =>
+        handler(...args) as Effect.Effect<void, Effect.Effect.Error<ReturnType<typeof handler>>>;
+    const withoutCapabilities = withoutServices(
+      CircuitCommand.makeHandler(stubLedger, stubRuntime, EncodedZswapLocalStateWithoutTreePositionsSchema, {
+        contractEvents: false
+      })
+    );
+    const withCapabilities = withoutServices(
+      CircuitCommand.makeHandler(stubLedger, stubRuntime, EncodedZswapLocalStateWithoutTreePositionsSchema, {
+        makeContractStateProvider: () => ({ getContractState: () => Promise.resolve(undefined) }),
+        makeContractModuleProvider: () => ({ resolve: () => undefined }),
+        contractEvents: true
+      })
+    );
 
     it.effect('rejects --contract-states-dir on an era with no cross-contract calls', () =>
       Effect.gen(function* () {
