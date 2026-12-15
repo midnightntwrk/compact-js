@@ -14,3 +14,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # Pinned to 2.x — see the note on the publish step in .github/workflows/cd.yaml.
+      - dependency-name: "@changesets/cli"

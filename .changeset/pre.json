@@ -1,4 +1,38 @@
 {
   "mode": "pre",
-  "tag": "rc"
+  "tag": "rc",
+  "initialVersions": {
+    "@midnightntwrk/compact-js": "6.1.0",
+    "@midnightntwrk/compact-js-node": "6.1.0",
+    "@midnightntwrk/compact-js-command": "6.1.0"
+  },
+  "changesets": [
+    "address-format-drops-gpl-scale-codec",
+    "chained-config-diagnostic",
+    "ci-test-report-gaps",
+    "cli-error-path-tests",
+    "cli-ledger-era-10",
+    "cli-reference-correctness",
+    "close-runtime-seam-rescoped-spelling",
+    "command-test-typecheck",
+    "compiled-contract-context-key",
+    "composition-guard-gap-tests",
+    "composition-setter-failures",
+    "era-10-ci-scaffold",
+    "era-10-ledger-binding",
+    "era-10-test-surface",
+    "era-matrix-n-way",
+    "era-test-surface-table-driven",
+    "executable-guard-tests",
+    "getting-started-guide",
+    "inner-proofs-ledger-10",
+    "ledger-10-entry",
+    "ledger-9-compact-runtime-v1",
+    "operation-for-circuit-era-guard",
+    "test-contract-task",
+    "test-infra-reports",
+    "undefined-private-state-output-ps",
+    "zkfile-manifest-decode",
+    "zswap-schema-era-argument"
+  ]
 }
