@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "mode": "full",
+  "repo": "midnightntwrk/compact-js",
+  "version": "9.9.9",
+  "runId": 0,
+  "run": {
+    "url": "",
+    "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "workflowPath": ".github/workflows/cd.yaml",
+    "event": "push",
+    "createdAt": "2026-12-03T09:25:31Z"
+  },
+  "testJob": {
+    "id": 1,
+    "name": "Build, Lint and Test / Build, Lint and Test",
+    "runAttempt": 1,
+    "conclusion": "success",
+    "startedAt": "2026-12-03T09:25:43Z",
+    "completedAt": "2026-12-03T09:29:45Z",
+    "url": "",
+    "labels": ["ubuntu-latest"],
+    "steps": [
+      {
+        "name": "Run linter",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check packaging",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "publishJob": null,
+  "log": {
+    "file": "ci/test-job.raw.log",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "source": "GET /repos/x/actions/jobs/1/logs"
+  },
+  "artifacts": {},
+  "tools": {
+    "compactc": [
+      {
+        "repo": "LFDT-Minokawa/compact",
+        "tag": "compactc-v0.37.0",
+        "version": "0.37.0",
+        "line": 17,
+        "file": "tools/compactc-0.37.0.release.json"
+      }
+    ]
+  },
+  "npm": {},
+  "sample": true,
+  "sampleNote": "checked-in fixture for the dry-run job: made-up results, no real run"
+}

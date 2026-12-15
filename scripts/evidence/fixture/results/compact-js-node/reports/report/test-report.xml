@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="1">
+    <testsuite name="test/a.test.ts" tests="1">
+        <testcase classname="test/a.test.ts" name="node 1" time="0.001"></testcase>
+    </testsuite>
+</testsuites>

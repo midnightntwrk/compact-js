@@ -1,0 +1,300 @@
+name: 'Test evidence'
+description: 'Collects, checks and packs the QA test evidence of a CD run; with publish, attaches it to the three releases and opens the evidence pull request'
+
+# Used by cd.yaml (the release), evidence-backfill.yaml (an already published release) and
+# evidence-dry-run.yaml (pull requests: publish is off). The scripts it calls are in
+# scripts/evidence/; each one fails closed, and every step after a failure is skipped.
+
+inputs:
+  run-id:
+    description: 'CD run whose test job and artifacts are the evidence (empty with fixture)'
+    required: false
+    default: ''
+  version:
+    description: 'Version, without a leading v (e.g. 6.1.0)'
+    required: true
+  mode:
+    description: 'full (the run uploaded result files) or old-run (counts from the log)'
+    required: false
+    default: 'full'
+  fixture:
+    description: 'Path of a checked-in evidence directory to use instead of collecting a run (dry run only)'
+    required: false
+    default: ''
+  publish:
+    description: 'true: attach the assets to the releases and open the evidence pull request'
+    required: false
+    default: 'false'
+  npm-wait-minutes:
+    description: 'How long to wait for npm to list the version'
+    required: false
+    default: '30'
+  github-token:
+    description: 'GITHUB_TOKEN: actions read (artifacts, job logs); contents write when publishing (release assets)'
+    required: true
+  pr-token:
+    description: 'Token that pushes the evidence branch and opens the pull request, so its checks run (publish only)'
+    required: false
+    default: ''
+  replace-signed:
+    description: 'true: replace evidence that is already signed on main (evidence-backfill only, never cd.yaml)'
+    required: false
+    default: 'false'
+  built-by:
+    description: 'Who built the evidence, as Markdown with a link to the run, for the pages outside the bundle'
+    required: true
+  tool-commit:
+    description: 'Commit of the evidence scripts that build the pages; an old-run page pins its reproduce command to it'
+    required: false
+    default: ''
+
+outputs:
+  bundle:
+    description: 'Path of the evidence tarball'
+    value: ${{ steps.pack.outputs.bundle }}
+  sha256:
+    description: 'sha256 of the evidence tarball'
+    value: ${{ steps.pack.outputs.sha256 }}
+  content-sha256:
+    description: 'sha256 of the uncompressed evidence archive: the same for the same run wherever it is built'
+    value: ${{ steps.pack.outputs.content-sha256 }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Collect the evidence
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ inputs.run-id }}
+        VERSION: ${{ inputs.version }}
+        MODE: ${{ inputs.mode }}
+        FIXTURE: ${{ inputs.fixture }}
+        PUBLISH: ${{ inputs.publish }}
+        NPM_WAIT_MINUTES: ${{ inputs.npm-wait-minutes }}
+      run: |
+        set -euo pipefail
+        if [[ "$PUBLISH" == true ]]; then
+          [[ -z "$FIXTURE" ]] || { echo "::error::a fixture is never published"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::${VERSION} is not a stable version; only stable versions get evidence"; exit 1; }
+        fi
+        root="${RUNNER_TEMP}/test-evidence"
+        rm -rf "$root" && mkdir -p "$root"
+        if [[ -n "$FIXTURE" ]]; then
+          cp -r "$FIXTURE" "${root}/evidence"
+        else
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run id '${RUN_ID}' is not a number"; exit 1; }
+          node scripts/evidence/collect.mjs --repo "$REPO" --run-id "$RUN_ID" --version "$VERSION" \
+            --mode "$MODE" --out "${root}/evidence" --npm-wait-minutes "$NPM_WAIT_MINUTES"
+        fi
+
+    # A pre-publish check of the result groups, if it is ever wanted, is one extra step in
+    # ci-base.yaml running `evaluateGroups` from summarize.mjs over its results folder and log;
+    # nothing here would change.
+    - name: Check the evidence and write the summary
+      shell: bash
+      run: node scripts/evidence/summarize.mjs --dir "${RUNNER_TEMP}/test-evidence/evidence"
+
+    - name: Show the summary on the run page
+      if: ${{ always() }}
+      shell: bash
+      run: |
+        summary="${RUNNER_TEMP}/test-evidence/evidence/SUMMARY.md"
+        if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+    # The bundle never says who built it, so the same run always gives the same bundle content
+    # (content sha256); the page attached next to it links the bundle, names both digests and
+    # says who built it.
+    - name: Pack the release assets
+      id: pack
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        VERSION: ${{ inputs.version }}
+        BUILT_BY: ${{ inputs.built-by }}
+        TOOL_COMMIT: ${{ inputs.tool-commit }}
+      run: |
+        set -euo pipefail
+        root="${RUNNER_TEMP}/test-evidence"
+        # The reproduce command is pinned to the evidence scripts' commit only when that commit is
+        # on GitHub and holds the script; otherwise the page says the command comes with CI.
+        tool_commit=''
+        if [[ "$TOOL_COMMIT" =~ ^[0-9a-f]{40}$ ]] &&
+          gh api "repos/${REPO}/contents/scripts/evidence/reproduce.sh?ref=${TOOL_COMMIT}" --silent; then
+          tool_commit="$TOOL_COMMIT"
+        else
+          echo "::warning::no usable tool commit ('${TOOL_COMMIT}'): the pages carry no pinned reproduce command for an old run"
+        fi
+        echo "tool-commit=${tool_commit}" >> "$GITHUB_OUTPUT"
+        node scripts/evidence/pack.mjs --dir "${root}/evidence" --out "${root}/assets"
+        bundle=$(find "${root}/assets" -name '*.tar.gz')
+        sha256=$(sha256sum "$bundle" | cut -d' ' -f1)
+        # The identity of the bundle: the same for the same run wherever it is built (pack.mjs).
+        content_sha256=$(gzip -dc "$bundle" | sha256sum | cut -d' ' -f1)
+        tag=$(node -p 'encodeURIComponent(process.argv[1])' "@midnightntwrk/compact-js@${VERSION}")
+        url="https://github.com/${REPO}/releases/download/${tag}/$(basename "$bundle")"
+        page="${bundle%.tar.gz}.md"
+        node scripts/evidence/summarize.mjs --dir "${root}/evidence" --page --bundle-url "$url" \
+          --bundle-sha256 "$sha256" --content-sha256 "$content_sha256" --built-by "$BUILT_BY" \
+          --tool-commit "$tool_commit" --out "$page"
+        {
+          echo "bundle=${bundle}"
+          echo "page=${page}"
+          echo "sha256=${sha256}"
+          echo "content-sha256=${content_sha256}"
+          echo "url=${url}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Keep the assets with the run
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
+      with:
+        name: Test evidence ${{ inputs.version }}
+        path: ${{ runner.temp }}/test-evidence/assets
+        if-no-files-found: error
+
+    # Signed evidence on main is never replaced by accident, and QA's sign-off on an open evidence
+    # branch is kept while the bundle is the same (scripts/evidence/guard.mjs).
+    - name: Check what is already signed
+      id: guard
+      if: ${{ inputs.publish == 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ steps.pack.outputs.sha256 }}
+        CONTENT_SHA256: ${{ steps.pack.outputs.content-sha256 }}
+        REPLACE_SIGNED: ${{ inputs.replace-signed }}
+      run: >-
+        node scripts/evidence/guard.mjs --repo "$REPO" --version "$VERSION" --sha256 "$SHA256"
+        --content-sha256 "$CONTENT_SHA256" --replace-signed "$REPLACE_SIGNED"
+
+    # Same names on every run, so a re-run replaces the assets rather than adding to them.
+    - name: Attach the assets to the three releases
+      if: ${{ inputs.publish == 'true' && steps.guard.outputs.proceed == 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        VERSION: ${{ inputs.version }}
+        BUNDLE: ${{ steps.pack.outputs.bundle }}
+        PAGE: ${{ steps.pack.outputs.page }}
+        SHA256: ${{ steps.pack.outputs.sha256 }}
+      run: |
+        set -euo pipefail
+        name=$(basename "$BUNDLE")
+        for pkg in compact-js compact-js-node compact-js-command; do
+          tag="@midnightntwrk/${pkg}@${VERSION}"
+          gh release upload "$tag" "$BUNDLE" "$PAGE" --clobber --repo "$REPO"
+          enc=$(node -p 'encodeURIComponent(process.argv[1])' "$tag")
+          digest=$(gh api "repos/${REPO}/releases/tags/${enc}" --jq ".assets[] | select(.name == \"${name}\") | .digest")
+          if [[ "$digest" != "sha256:${SHA256}" ]]; then
+            echo "::error::${tag}: the uploaded bundle has digest '${digest}', expected sha256:${SHA256}"
+            exit 1
+          fi
+          echo "${tag}: ${name} ${digest}"
+        done
+
+    - name: Write the README for the repository
+      id: readme
+      if: ${{ inputs.publish == 'true' && steps.guard.outputs.proceed == 'true' }}
+      shell: bash
+      env:
+        URL: ${{ steps.pack.outputs.url }}
+        SHA256: ${{ steps.pack.outputs.sha256 }}
+        CONTENT_SHA256: ${{ steps.pack.outputs.content-sha256 }}
+        BUILT_BY: ${{ inputs.built-by }}
+        TOOL_COMMIT: ${{ steps.pack.outputs.tool-commit }}
+      run: |
+        set -euo pipefail
+        readme="${RUNNER_TEMP}/test-evidence/README.md"
+        node scripts/evidence/summarize.mjs --dir "${RUNNER_TEMP}/test-evidence/evidence" --readme \
+          --bundle-url "$URL" --bundle-sha256 "$SHA256" --content-sha256 "$CONTENT_SHA256" \
+          --built-by "$BUILT_BY" --tool-commit "$TOOL_COMMIT" --out "$readme"
+        echo "readme=${readme}" >> "$GITHUB_OUTPUT"
+
+    # Pushed and opened with pr-token rather than GITHUB_TOKEN: a push or pull request made with
+    # GITHUB_TOKEN starts no workflow, so qa-signoff-check would never run on it. The branch gets
+    # a new commit only when the bundle changed, never a force-push: a re-run keeps anything QA
+    # pushed, and sets the sign-off line back to ⏳ only for new evidence.
+    - name: Open or update the evidence pull request
+      if: ${{ inputs.publish == 'true' && steps.guard.outputs.proceed == 'true' }}
+      shell: bash
+      env:
+        PR_TOKEN: ${{ inputs.pr-token }}
+        REPO: ${{ github.repository }}
+        VERSION: ${{ inputs.version }}
+        README: ${{ steps.readme.outputs.readme }}
+        SHA256: ${{ steps.pack.outputs.sha256 }}
+        CONTENT_SHA256: ${{ steps.pack.outputs.content-sha256 }}
+        UPDATE_BRANCH: ${{ steps.guard.outputs.update-branch }}
+        REPLACING: ${{ steps.guard.outputs.replacing }}
+        PREVIOUS: ${{ steps.guard.outputs.previous }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run-id }}
+      run: |
+        set -euo pipefail
+        [[ -n "$PR_TOKEN" ]] || { echo "::error::publishing needs pr-token"; exit 1; }
+        branch="qa/evidence-${VERSION}"
+        file="qa/tests/evidence/${VERSION}/README.md"
+        remote="https://github.com/${REPO}.git"
+        work="${RUNNER_TEMP}/test-evidence/pr"
+        rm -rf "$work"
+
+        # --exit-code: 2 is "no such branch"; anything else is a failure, not an absence.
+        set +e
+        git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null
+        found=$?
+        set -e
+        if [[ $found -eq 0 ]]; then
+          git clone --quiet --depth 1 --branch "$branch" "$remote" "$work"
+        elif [[ $found -eq 2 ]]; then
+          git clone --quiet --depth 1 --branch main "$remote" "$work"
+          git -C "$work" switch --quiet -c "$branch"
+        else
+          echo "::error::could not query branch ${branch} (git ls-remote exit ${found})"
+          exit 1
+        fi
+
+        mkdir -p "$(dirname "${work}/${file}")"
+        cp "$README" "${work}/${file}"
+        git -C "$work" add "$file"
+        if [[ "$UPDATE_BRANCH" != true ]]; then
+          echo "::notice::${branch} already holds this bundle; the branch and its sign-off line are left as they are"
+        elif git -C "$work" diff --cached --quiet; then
+          echo "::notice::${file} is unchanged on ${branch}"
+        else
+          git -C "$work" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --signoff -m "docs(qa): test evidence for compact-js ${VERSION}"
+          # The token reaches git through the environment of a credential helper, never argv.
+          git -C "$work" -c credential.helper= \
+            -c 'credential.helper=!f() { echo username=x-access-token; echo "password=${PR_TOKEN}"; }; f' \
+            push --quiet origin "HEAD:refs/heads/${branch}"
+        fi
+
+        body="${RUNNER_TEMP}/test-evidence/pr-body.md"
+        {
+          echo "QA test evidence for compact-js ${VERSION}, made by CD from [this run](${RUN_URL})."
+          echo
+          echo "- Page: \`${file}\`"
+          echo "- Bundle: \`test-evidence-v${VERSION}.tar.gz\`, sha256 \`${SHA256}\` (content sha256 \`${CONTENT_SHA256}\`), attached to the three \`@midnightntwrk/*@${VERSION}\` releases"
+          echo
+          echo "**QA:** read the page, then change its sign-off line to \`**QA sign-off:** ✅ Approved\` or \`**QA sign-off:** ❌ Not approved — <reason>\` and merge."
+          echo "\`qa-signoff-check\` fails while the line says ⏳ Awaiting QA. After the merge, \`link-evidence\` links the page from the three release notes."
+          if [[ "$REPLACING" == true ]]; then
+            echo
+            echo "**This replaces signed evidence.** \`main\` holds ${PREVIOUS} for ${VERSION}. This run made a different bundle (sha256 \`${SHA256}\`), so the earlier sign-off does not cover it: QA must read the new page and sign again."
+          fi
+        } > "$body"
+
+        export GH_TOKEN="$PR_TOKEN"
+        number=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number // empty')
+        if [[ -z "$number" ]]; then
+          gh pr create --repo "$REPO" --base main --head "$branch" \
+            --title "docs(qa): test evidence for compact-js ${VERSION}" --body-file "$body" \
+            --reviewer midnightntwrk/mn-qa
+        else
+          gh pr edit "$number" --repo "$REPO" --body-file "$body" --add-reviewer midnightntwrk/mn-qa
+        fi

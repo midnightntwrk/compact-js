@@ -1,0 +1,7 @@
+{
+  "name": "@midnightntwrk/compact-js-node",
+  "version": "9.9.9",
+  "peerDependencies": {
+    "@midnightntwrk/compact-js": "workspace:^"
+  }
+}
