@@ -19,6 +19,9 @@ import { Cause, Clock, Effect, Exit, Option } from 'effect';
 
 import * as CircuitCommand from '../../src/effect/internal/circuitCommand.js';
 import { type GlobalOptions, makeIntents } from '../../src/effect/internal/command.js';
+import {
+  EncodedZswapLocalStateWithoutTreePositionsSchema
+} from '../../src/effect/internal/encodedZswapLocalStateSchema.js';
 import type * as EraBinding from '../../src/effect/internal/era/binding.js';
 import { DEFAULT_LEDGER_ERA, SELECTABLE_LEDGER_ERAS } from '../../src/effect/internal/era/eras.js';
 import { forLedgerEra } from '../../src/effect/internal/era/registry.js';
@@ -97,12 +100,11 @@ const makeStubLedger = (): readonly [EraBinding.CommandLedger, StubCalls] => {
   return [ledger, calls] as const;
 };
 
-const stubRuntime: EraBinding.CommandRuntime = {
+const stubRuntime: EraBinding.CommandRuntime<typeof EncodedZswapLocalStateWithoutTreePositionsSchema.Type> = {
   tryRuntime: (message, evaluate) => Effect.try({ try: evaluate, catch: (err) => ContractRuntimeError.make(message, err) }),
   decodeZswapLocalState: () => 'stub-decoded-zswap',
   encodeZswapLocalState: () => ({
     coinPublicKey: { bytes: new Uint8Array() },
-    currentIndex: 0n,
     inputs: [],
     outputs: []
   })
@@ -268,10 +270,12 @@ describe('era selection', () => {
       (...args: Parameters<typeof handler>) =>
         handler(...args) as Effect.Effect<void, Effect.Effect.Error<ReturnType<typeof handler>>>;
     const withoutCapabilities = withoutServices(
-      CircuitCommand.makeHandler(stubLedger, stubRuntime, { contractEvents: false })
+      CircuitCommand.makeHandler(stubLedger, stubRuntime, EncodedZswapLocalStateWithoutTreePositionsSchema, {
+        contractEvents: false
+      })
     );
     const withCapabilities = withoutServices(
-      CircuitCommand.makeHandler(stubLedger, stubRuntime, {
+      CircuitCommand.makeHandler(stubLedger, stubRuntime, EncodedZswapLocalStateWithoutTreePositionsSchema, {
         makeContractStateProvider: () => ({ getContractState: () => Promise.resolve(undefined) }),
         makeContractModuleProvider: () => ({ resolve: () => undefined }),
         contractEvents: true

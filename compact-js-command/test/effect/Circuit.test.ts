@@ -77,7 +77,7 @@ const COUNTER_OUTPUT_EVENTS_FILEPATH = resolve(import.meta.dirname, '../contract
 const COUNTER_INPUT_ZSWAP_FILEPATH = resolve(import.meta.dirname, '../contract/counter/input_circuit_zswap.json');
 const COUNTER_NULL_PS_FILEPATH = resolve(import.meta.dirname, '../contract/counter/null_circuit_ps.json');
 
-// Passes `EncodedZswapLocalStateSchema` — which validates shape only — and is then rejected by the
+// Passes the era's zswap schema — which validates shape only — and is then rejected by the
 // runtime, which requires a 32-byte coin public key. This is the shape of a hand-edited or
 // cross-network state file.
 const SHORT_KEY_ZSWAP_LOCAL_STATE = {

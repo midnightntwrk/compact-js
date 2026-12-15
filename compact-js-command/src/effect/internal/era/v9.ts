@@ -40,6 +40,7 @@ import {
 
 import * as CircuitCommand from '../circuitCommand.js';
 import * as DeployCommand from '../deployCommand.js';
+import { EncodedZswapLocalStateWithTreePositionsSchema } from '../encodedZswapLocalStateSchema.js';
 import * as MaintainCircuitCommand from '../maintainCircuitCommand.js';
 import * as MaintainContractCommand from '../maintainContractCommand.js';
 import type * as EraBinding from './binding.js';
@@ -65,15 +66,18 @@ const capabilities = {
 type ThisErasModuleProvider<P extends CompactRuntime.ContractModuleProvider> = P;
 type _ModuleProviderIsThisEras = ThisErasModuleProvider<ReturnType<typeof capabilities.makeContractModuleProvider>>;
 
+type _NoZswapKeyDrift = EraBinding.AssertNoZswapKeyDrift<
+  EraBinding.ZswapKeyDrift<
+    CompactRuntime.EncodedZswapLocalState,
+    typeof EncodedZswapLocalStateWithTreePositionsSchema.Type
+  >
+>;
+
 /**
  * Build-time conformance: the executable a `/v9/effect` configuration builds really does satisfy
  * the era-agnostic view `ConfigCompiler.ModuleExport` promises. See
  * {@link EraBinding.AssertIsCommandExecutable} for why this cannot be left to the import.
  */
-type _NoZswapKeyDrift = EraBinding.AssertNoZswapKeyDrift<
-  EraBinding.ZswapKeyDrift<CompactRuntime.EncodedZswapLocalState>
->;
-
 type ProbePrivateState = { readonly count: number };
 type _ExecutableIsCommandExecutable = EraBinding.AssertIsCommandExecutable<
   ContractExecutable.ContractExecutable<
@@ -88,8 +92,13 @@ type _ExecutableIsCommandExecutable = EraBinding.AssertIsCommandExecutable<
 /** @internal */
 export const commands: EraCommands = {
   era: Ledger.era,
-  circuit: CircuitCommand.makeHandler(Ledger, CompactRuntime, capabilities),
-  deploy: DeployCommand.makeHandler(Ledger, CompactRuntime),
+  circuit: CircuitCommand.makeHandler(
+    Ledger,
+    CompactRuntime,
+    EncodedZswapLocalStateWithTreePositionsSchema,
+    capabilities
+  ),
+  deploy: DeployCommand.makeHandler(Ledger, CompactRuntime, EncodedZswapLocalStateWithTreePositionsSchema),
   maintainCircuit: MaintainCircuitCommand.makeHandler(Ledger),
   maintainContract: MaintainContractCommand.makeHandler(Ledger)
 };
