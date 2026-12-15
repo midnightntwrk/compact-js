@@ -24,8 +24,8 @@ export default defineConfig({
     // `test/era8/**` needs `@midnight-ntwrk/compact-runtime` to resolve to the 0.16 line for the
     // compiled artifact its configuration loads, which only `vitest.era8.config.ts` arranges. Left
     // in this project's `include` it would load a ledger 8 artifact against the 0.22 runtime and
-    // fail its `checkRuntimeVersion` on import.
-    exclude: ['node_modules', 'dist', 'test/era8/**'],
+    // fail its `checkRuntimeVersion` on import. `test/era10/**` reports through its own leg.
+    exclude: ['node_modules', 'dist', 'test/era8/**', 'test/era10/**'],
     coverage: {
       provider: 'v8',
       enabled: true,

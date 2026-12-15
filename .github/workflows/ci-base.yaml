@@ -142,16 +142,19 @@ jobs:
             compact-js (ledger era 8)
             compact-js-command
             compact-js-command (ledger era 8)
+            compact-js-command (ledger era 10)
             compact-js-node
           report_paths: |
             compact-js/reports/report/test-report.xml
             compact-js/reports/report/test-report-era8.xml
             compact-js-command/reports/report/test-report.xml
             compact-js-command/reports/report/test-report-era8.xml
+            compact-js-command/reports/report/test-report-era10.xml
             compact-js-node/reports/report/test-report.xml
           test_files_prefix: |
             compact-js
             compact-js
+            compact-js-command
             compact-js-command
             compact-js-command
             compact-js-node
