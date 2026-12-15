@@ -1,5 +1,236 @@
 # @midnightntwrk/compact-js
 
+## 6.2.0-rc.0
+
+### Minor Changes
+
+- [#165](https://github.com/midnightntwrk/compact-js/pull/165) [`d1db038`](https://github.com/midnightntwrk/compact-js/commit/d1db038a83b58c4b1c163dd4268e38331e4585bd) Thanks [@VanessaPC](https://github.com/VanessaPC)! - feat: carry ledger 10 inner proofs from execution through to the assembled call
+
+  A circuit can verify a proof in-circuit on ledger 10, and compact-runtime-v2 reports those proofs on
+  its call proof data. Neither package surfaced them, so a call built for such a circuit was missing
+  them — and because the ledger's parameter is optional, it was missing them _silently_: the call
+  assembled cleanly and failed only on chain. Circuits that do not use `inner_proof` were unaffected,
+  which is why the gap was easy to miss.
+
+  - `@midnightntwrk/compact-js` exposes them on `ContractCallPrivate` as `innerProofs`, for every call
+    in the tree rather than only the root — a callee's circuit can verify a proof too.
+  - `@midnightntwrk/compact-js-command`'s `circuit` command forwards them to `ContractCallPrototype`.
+
+  `innerProofs` is a plain `readonly Uint8Array[]` and is **not** optional. A line with no
+  `inner_proof` instruction reports none, and that is normalised to an empty array, so consumers can
+  read it without first testing which era produced the call.
+
+  The list is never filtered. An `inner_proof` whose guard was false still contributes an entry, which
+  may be empty, and the ledger matches entries to instructions by position — so dropping the empty one
+  would shift every later proof onto the wrong instruction.
+
+  Ledger 8 and 9 are untouched in practice: their `ContractCallPrototype` takes ten arguments and
+  ledger 10's takes eleven, so the eleventh is supplied only when there is something to supply, and
+  those eras' calls are built exactly as they were before.
+
+  The commands drive ledger 10 through `--ledger-era 10`, and a ledger 10 test contract that verifies
+  an inner proof shows the proof its witness supplied reaching the call `circuit` writes. The runtime
+  checks that proof against the circuit's key and public input as it runs, so one that does not hold
+  fails the call before anything is written; the test pins that too. Also covered: compile-time
+  conformance pinning which runtime lines report inner proofs, type tests on the public shape, a real
+  era 9 execution showing the empty normalisation on every call in a tree, and unit tests on the
+  argument the command appends.
+
+- [#161](https://github.com/midnightntwrk/compact-js/pull/161) [`3c8762c`](https://github.com/midnightntwrk/compact-js/commit/3c8762c5a87b572c84f93d39ae97c9814c94496c) Thanks [@VanessaPC](https://github.com/VanessaPC)! - feat(compact-js): adds `@midnightntwrk/compact-js/v10` and `/v10/effect`, era-pinned entries for
+  ledger 10, bound to `@midnightntwrk/ledger-v10` and `@midnightntwrk/compact-runtime-v2`. They carry
+  the same surface as every other era entry, contract events included, and like `/v8` and `/v9` they
+  bind their era directly rather than following whichever era the build binds — so importing `/v10`
+  means ledger 10 whatever the unsuffixed entry resolves to. The unsuffixed entry is unchanged and
+  still speaks ledger 9.
+
+  The compact-runtime republication is what made this possible and what shapes it. The runtime now
+  ships under versioned names, and `compact-runtime-v1` (ledger 9, over onchain-runtime-v4) and
+  `compact-runtime-v2` (ledger 10, over onchain-runtime-v5) are **both** version 0.23 — so a line
+  number no longer says which runtime an era means. `Ledger.era` therefore gains a `runtimePackage`
+  member alongside `runtime`, and that is what the two seams are now reconciled on. Code reading
+  `Ledger.era.runtime` keeps working; code that needs to tell two 0.23 lines apart should read
+  `runtimePackage`.
+
+  For consumers compiling contracts, the practical change is that era no longer has to be arranged
+  through module resolution. compactc 0.38 emits an import naming the runtime's package major, so a
+  ledger 10 artifact asks for `@midnightntwrk/compact-runtime-v2` by name and resolves its own era
+  wherever it sits. The nested-`node_modules` or bundler-alias recipe is still required for ledger 8,
+  whose compactc emits the unsuffixed specifier, and is still pinned by the resolution test suites.
+
+  Verifier keys are held at ledger 10's new `'v5'` slot, the one carrying `verifier-key[v8]` headers.
+  That is the slot compactc `0.38.0-rc.0 --feature-ledger-10` emits into, so it is the only version a
+  ledger 10 artifact can be held at; ledger 9's `'v4'` slot (`verifier-key[v7]`) rejects them
+  outright. The entry still _recognises_ keys held at the two older slots, which is what
+  `contractOperationVersionOf` needs in order to name the right version when a maintenance update
+  removes one.
+
+  `compact-runtime-v2` is at its 0.23.0 release, but it sits over release candidates
+  (`onchain-runtime-v5@5.0.0-rc.0`, alongside `ledger-v10@1.0.0-rc.0`), so `/v10` should be treated as
+  provisional until those go GA.
+
+  The CLI selects the same era with `--ledger-era 10`.
+
+- [#166](https://github.com/midnightntwrk/compact-js/pull/166) [`61808e8`](https://github.com/midnightntwrk/compact-js/commit/61808e838da3ce493ed4e36f3017a387c711e082) Thanks [@VanessaPC](https://github.com/VanessaPC)! - feat: move ledger 9 to `@midnightntwrk/compact-runtime-v1` (line 0.23)
+
+  Ledger 9 bound `@midnight-ntwrk/compact-runtime@0.22`. It now binds `@midnightntwrk/compact-runtime-v1@0.23.0`,
+  the same runtime republished under a versioned name. This moves the **bound** era, so the unsuffixed
+  `@midnightntwrk/compact-js/effect` entry and `/v9` both follow it.
+
+  **This completes the change the `runtimePackage` lookup was added for.** When `/v10` shipped, that
+  lookup guarded a collision that did not yet exist: ledger 9 was on `'0.22'` and ledger 10 on
+  `'0.23'`, so the line alone still discriminated and the pairing assertion in `CompactRuntime.test.ts`
+  could not fail. Two eras now genuinely share line `'0.23'` and only `Ledger.era.runtimePackage` tells
+  them apart. `Ledger.Era['runtime']` is correspondingly `'0.16' | '0.23'` — three bound majors, two
+  lines — which the type tests now assert, so the line cannot quietly be mistaken for an identity again.
+
+  Consumers reading `Ledger.era.runtime` will see `'0.23'` where they saw `'0.22'`. Anything that needs
+  to tell the two 0.23 lines apart must read `runtimePackage`.
+
+  **Contracts compiled for ledger 9 must be recompiled.** Not because the new runtime rejects them —
+  it never sees them. An artifact emitted by compactc 0.37 opens with
+  `@midnight-ntwrk/compact-runtime`, and compact-js no longer installs or binds that package, so the
+  artifact resolves whatever copy the consumer's own project happens to have, or fails to resolve at
+  all. Where one is present it may well execute, and then diverge from the facade: the two are
+  separate module instances, and a tree holding a second `onchain-runtime-v4` surfaces that as
+  `ContractConfigurationError: Failed to set the maintenance authority on the given contract state`.
+
+  compactc 0.38 emits `@midnightntwrk/compact-runtime-v1` and asserts `0.23.0-rc.0`, which the GA
+  runtime accepts. The repository's own ledger 9 fixtures are rebuilt on 0.38.0-rc.0, and
+  `COMPACTC_VERSION` moves with them.
+
+  Verifier keys are unaffected: 0.38 still emits `verifier-key[v7]` for ledger 9, so the era's
+  operation version stays `'v4'` and existing deployments keep resolving.
+
+  **Why major rather than minor.** Three things break for an existing consumer: ledger 9 artifacts
+  have to be recompiled, `Ledger.era.runtime` changes value from `'0.22'` to `'0.23'`, and
+  `@midnight-ntwrk/compact-runtime` is no longer installed — so anything that reached it transitively
+  through compact-js loses it.
+
+  **Era 10's CI leg is switched on.** It was scaffolded and excluded from the matrix because no
+  compactc targeted the era; 0.38's `--feature-ledger-10` does, and this change brings that compiler
+  in. The leg builds the era's fixtures and runs a ledger 10 contract end to end through
+  `/v10/effect` — deploy, circuit, and the state conversions — rather than only checking the
+  artifacts exist. It needs **no resolution scope**, because a ledger 10 artifact names
+  `@midnightntwrk/compact-runtime-v2` itself; that answers [#60](https://github.com/midnightntwrk/compact-js/issues/60), which had been left open pending
+  evidence.
+
+  The old `@midnight-ntwrk/compact-runtime` dependency is dropped from all three packages. Era 8 is
+  untouched — it keeps its own 0.16 line under the `compact-runtime-ledger8` alias, and its compactc
+  still emits the unsuffixed specifier, so the resolution-scope recipe for ledger 8 is unchanged.
+
+### Patch Changes
+
+- [#115](https://github.com/midnightntwrk/compact-js/pull/115) [`cb1a324`](https://github.com/midnightntwrk/compact-js/commit/cb1a324d73aa0841014aeee8b67736d356646352) Thanks [@VanessaPC](https://github.com/VanessaPC)! - A `CompiledContract` built by one copy of `@midnightntwrk/compact-js` can now be consumed by
+  another copy of the same context version, and a context that genuinely cannot be read is reported
+  as a `ContractRuntimeError` naming the contract and the remedy rather than as a dereference of
+  `undefined`.
+
+  The two halves of a `CompiledContract` were keyed differently. The public brand is
+  `Symbol.for('compact-js/CompiledContract')` — registry-global, so every copy agrees on it — while
+  the context holding the constructor, the witnesses and the compiled assets path was keyed by a bare
+  `Symbol()`, which is per-copy. A contract built by a second installed copy therefore passed as
+  branded everywhere and read back `undefined` the moment anything looked inside it: branded for
+  everyone, readable only by its producer. The context key is now
+  `Symbol.for('compact-js/CompiledContract/context/v1')`. The suffix is load-bearing — bump it
+  whenever `Context` changes shape, so a copy holding the older shape fails to match rather than
+  matching a shape the reader no longer understands.
+
+  Nothing in the context is era-bound. It holds the user's own compactc-generated constructor, their
+  witness functions and a path; the era is fixed by which entry's `ContractExecutable.make` is
+  called, not by the `CompiledContract`. So sharing the key across copies costs no era isolation, and
+  two eras can still be live in one process.
+
+  The guard that was meant to report a missing constructor sat _below_ the context read, inside the
+  same `Effect.try`, so it could never be reached — the undefined dereference threw first and the
+  `catch` relabelled it as a witness problem, sending the reader to inspect witnesses that were
+  fine. Reading the context has moved out of that `try`; the construction itself stays in it. The
+  three failures now carry three messages.
+
+  `CompiledContract.getCompiledAssetsPath` keeps its `=> string` signature, so it still _throws_
+  rather than failing in a typed channel — and that, not the constructor, is the path `initialize`
+  takes: `ZKFileConfiguration` reads the assets path when it builds its reader, before any circuit is
+  named. It throws the same `ContractRuntimeError`, which the CLI's defect backstop prints with its
+  cause, so the condition is legible. Making it typed is deliberately not done here. The reader's
+  channel is `ZKConfigurationReadError`, whose payload names a circuit and an asset type that do not
+  exist yet at that point, and widening the channel to admit `ContractRuntimeError` is a public API
+  change that a bug fix should not smuggle in. A second installed copy is an install-time invariant
+  breach rather than a recoverable domain failure, which is the case for leaving it a defect.
+
+  This does not make an older published copy interoperable: those file their context under a symbol
+  no other copy can name, so a mixed install still fails — now with a message that says so.
+
+  See midnightntwrk/compact-js#28.
+
+- [#151](https://github.com/midnightntwrk/compact-js/pull/151) [`77c6918`](https://github.com/midnightntwrk/compact-js/commit/77c691868c59133b947b3aedc3f03df753dcccfd) Thanks [@jtsang586](https://github.com/jtsang586)! - fix(compact-js): when a `Ledger.set…` composition member fails because the ledger threw mid-write — as it does for a
+  handle that has been freed — the error now says the transaction or intent may no longer be usable, since the ledger can
+  leave it locked. Its documentation no longer promises that every failure leaves the target as it was.
+
+- [#136](https://github.com/midnightntwrk/compact-js/pull/136) [`4911a39`](https://github.com/midnightntwrk/compact-js/commit/4911a3998e7344b3a188aa2b77ce5d01a4f344de) Thanks [@VanessaPC](https://github.com/VanessaPC)! - The ledger 10 era binding lands, ahead of the era's compact-runtime half. `internal/ledger/v10.ts`
+  joins `internal/ledger/conformance.ts`, so it is presence- and relationship-checked on every build
+  even though nothing points at it yet — which is what step 4 of the era playbook means by "whether
+  or not anything points at it yet". No new entry, no new public API: `/v8`, `/v9` and the unsuffixed
+  root are untouched, and both `current.ts` files still bind era 9.
+
+  Era 10 pairs with onchain-runtime-v5, not with the bound 0.22 line. That is the ticket's open
+  question, and it is settled by the packages rather than by inference: ledger 10 round-trips
+  `ContractState` with onchain-runtime-v5 in both directions and rejects 0.22's
+  `contract-state[v8]` header outright. `LedgerEra.test.ts` pins the rejection, so a later attempt to
+  pair era 10 with 0.22 fails with the reason attached rather than at a consumer's first conversion.
+
+  No `@midnight-ntwrk/compact-runtime` over onchain-runtime-v5 is published — 0.22.0 is the newest,
+  and compactc 0.37 still states it targets a ledger 9 chain. `EraPairing`'s `10: '0.23'` is
+  therefore a placeholder for a line that does not exist, which is also why this change stops where
+  it does: `makeConversions` takes both halves, so era 10's three facades, its `/v10` entries and the
+  CLI's era all wait on that release.
+
+  The CMA signature-scheme allowlist was re-verified against ledger 10's own primitives rather than
+  copied from v9. `schnorr` and `ecdsa` each round-trip `signData` → `signatureVerifyingKey`, their
+  verifying keys agree with onchain-runtime-v5's, and an unlisted scheme is rejected by the ledger
+  itself — so the allowlist is a cache of something checked, not an assumption.
+
+  The era inserts verifier keys at `'v4'`, not at the `'v5'` slot ledger 10 adds. `'v5'` holds
+  `verifier-key[v8]`, which no released compactc emits, so inserting there would reject every
+  artifact that exists today. All three slots are in `CONTRACT_OPERATION_VERSIONS`, because that list
+  is what a removal is resolved against and naming a version a contract does not hold fails the whole
+  maintenance update on chain.
+
+  See midnightntwrk/compact-js#60.
+
+- [#150](https://github.com/midnightntwrk/compact-js/pull/150) [`3551d02`](https://github.com/midnightntwrk/compact-js/commit/3551d0284998cdfa5051e8bfd378d6bb92efc2aa) Thanks [@VanessaPC](https://github.com/VanessaPC)! - docs: add a getting-started guide, concepts and configuration reference
+
+  The repository had no path in. A reader who had just compiled their first contract found three
+  package READMEs, the deepest of which opened on ledger-era binding, and nothing that said what a
+  witness was or how to run anything end to end.
+
+  Adds `docs/getting-started.md` (compile → configure → deploy → call a circuit, worked against the
+  counter contract the suite already compiles), `docs/concepts.md` (witnesses, private state, ZK
+  assets, intents, the CMA, eras, and the executable-versus-`compact-runtime` ambiguity that the word
+  "runtime" carries throughout), and `docs/contract-config.md` (every field of the default export, the
+  three-source precedence chain, and how relative paths actually resolve). The root README becomes a
+  map of all of it rather than a partial restatement of the release process.
+
+  Two corrections to `compact-js/README.md` fall out of writing them:
+
+  - The entry table said `/v8` and `/v8/effect` expose the `Ledger` and `CompactRuntime` seams only,
+    and a later section said `ContractExecutable` and `CompiledContract` are deliberately absent from
+    them. `src/v8/effect.ts` exports both, plus the whole era-free core, and the `counter-v8` test
+    fixture imports them from exactly there. What `/v8/effect` cannot do is make a compiled artifact
+    resolve its own `@midnight-ntwrk/compact-runtime` — the constraint is resolution-level, not
+    entry-level, and the section now says so.
+  - Documented that relative paths in a configuration resolve from the configuration file's own
+    directory, since it is transpiled in place, and that the `contract.config.js` this leaves behind
+    is a build artifact to gitignore.
+
+  Also recorded, because the guide could not avoid it: `@midnightntwrk/compact-js-command` declares no
+  `bin`, so installing it puts no executable on `PATH`. The guide shows composing the exported
+  commands into a short CLI, which is what the package's own entry point does.
+
+- [#170](https://github.com/midnightntwrk/compact-js/pull/170) [`0c194d3`](https://github.com/midnightntwrk/compact-js/commit/0c194d3fb1aaaa5493f63fdeb987e6cb66e1f432) Thanks [@whankinsiv](https://github.com/whankinsiv)! - `Ledger.operationForCircuit` now fails with a `ContractRuntimeError` naming its ledger era when given a
+  contract state that is not an instance of that era's own `ContractState` class ([#61](https://github.com/midnightntwrk/compact-js/issues/61)): one from another ledger
+  era, from another copy of the ledger package, or a structural test double. Ledger 9 and 10 declare
+  `ContractState` compatibly, so the build accepts either; it used to return the other era's
+  `ContractOperation`, typed as this era's, which failed later at an unrelated ledger class check.
+
 ## 6.1.0
 
 ### Minor Changes
