@@ -93,9 +93,10 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      # The PAT rather than the job's GITHUB_TOKEN: a push made with GITHUB_TOKEN triggers
-      # no workflows, so the release PR — the one commit that must be green before it is
-      # merged — would arrive with no checks at all.
+      # Checked out with the PAT rather than the job's GITHUB_TOKEN: the changesets action
+      # pushes the Version Packages branch with whatever credential is persisted here, and
+      # a push made with GITHUB_TOKEN triggers no workflows — so the release PR, the one
+      # commit that must be green before it is merged, would arrive with no checks at all.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -115,17 +116,14 @@ jobs:
 
       - name: Create / update Release Pull Request
         id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # ratchet:changesets/action@v2.1.2
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # ratchet:changesets/action@v1.9.0
         with:
-          # Pushed through the GitHub API with this token rather than with the credential
-          # checkout persisted, so the PAT has to be named here as well as above.
-          github-token: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
-          version-script: yarn release:prepare
-          pr-title: 'chore: release'
-          commit-message: 'chore: version packages'
-          # No `publish-script` here — publishing is the gated job below.
+          version: yarn release:prepare
+          title: 'chore: release'
+          commit: 'chore: version packages'
+          # No `publish` here — publishing is the gated job below.
+          setupGitUser: true
         env:
-          # Read by `@changesets/changelog-github` inside `release:prepare`, not by the action.
           GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
 
   ci:
@@ -193,8 +191,9 @@ jobs:
           fi
 
       # Credentials stay persisted here, unlike every other checkout in this repo: the
-      # aggregate tag below is pushed over git. This job uploads no artifact, so there is
-      # nothing for a persisted credential to leak into.
+      # changesets action pushes a tag per package over git, as does the aggregate tag
+      # below. This job uploads no artifact, so there is nothing for a persisted
+      # credential to leak into.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -248,20 +247,22 @@ jobs:
       # that package's CHANGELOG.md — which `changeset version` wrote from the changesets.
       # rc versions are flagged as prereleases, so they do not become "Latest".
       #
-      # `@changesets/cli` is pinned to 2.x, and both bots told to leave it alone: 3.x
-      # rejects `publishConfig.directory` under Yarn, and that field is what ships each
-      # workspace's built `dist/` rather than its source manifest, whose `exports` still
-      # point at `src/*.ts`. 3.x also relocates applied prerelease changesets, so a bump
-      # strands the pre state in `.changeset/pre/` and the next stable release ships an
-      # empty changelog.
+      # The action and `@changesets/cli` are a matched pair — v1 ↔ CLI 2.x, v2 ↔ CLI 3.x,
+      # and v2 refuses to run against 2.x — so both are pinned and both bots told to leave
+      # them alone. The CLI is what forces the choice: 3.x rejects `publishConfig.directory`
+      # under Yarn, and that field is what ships each workspace's built `dist/` rather than
+      # its source manifest, whose `exports` still point at `src/*.ts`. 3.x also relocates
+      # applied prerelease changesets, so a bump strands the pre state in `.changeset/pre/`
+      # and the next stable release ships an empty changelog.
       - name: Publish and release
         id: publish
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # ratchet:changesets/action@v2.1.2
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # ratchet:changesets/action@v1.9.0
         with:
-          github-token: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
-          publish-script: yarn changeset publish
-          create-github-releases: true
+          publish: yarn changeset publish
+          createGithubReleases: true
+          setupGitUser: true
         env:
+          GITHUB_TOKEN: ${{ secrets.MIDNIGHTCI_PACKAGES_WRITE }}
           NPM_CONFIG_PROVENANCE: 'true'
           # First publish only: npm needs a package to exist before a Trusted Publisher can be added. Remove after.
           NODE_AUTH_TOKEN: ${{ secrets.MIDNIGHTCI_NPMJS_TOKEN }}
