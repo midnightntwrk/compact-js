@@ -1,7 +1,7 @@
 ---
-'@midnightntwrk/compact-js': major
-'@midnightntwrk/compact-js-command': major
-'@midnightntwrk/compact-js-node': major
+'@midnightntwrk/compact-js': minor
+'@midnightntwrk/compact-js-command': minor
+'@midnightntwrk/compact-js-node': minor
 ---
 
 feat: move ledger 9 to `@midnightntwrk/compact-runtime-v1` (line 0.23)
