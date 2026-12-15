@@ -30,8 +30,9 @@ outright. The entry still *recognises* keys held at the two older slots, which i
 `contractOperationVersionOf` needs in order to name the right version when a maintenance update
 removes one.
 
-Both new dependencies are release candidates at this version (`compact-runtime-v2@0.23.0-rc.0` over
-`onchain-runtime-v5@5.0.0-rc.0`), so `/v10` should be treated as provisional until they go GA.
+`compact-runtime-v2` is at its 0.23.0 release, but it sits over release candidates
+(`onchain-runtime-v5@5.0.0-rc.0`, alongside `ledger-v10@1.0.0-rc.0`), so `/v10` should be treated as
+provisional until those go GA.
 
 **This is a library entry only — the commands cannot yet drive ledger 10.** Not included:
 
