@@ -3,5 +3,12 @@
   "labels": ["bot:renovate"],
   "extends": [
     "local>midnightntwrk/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["@changesets/cli"],
+      "enabled": false,
+      "description": "Pinned to 2.x — see the note on the publish step in .github/workflows/cd.yaml"
+    }
   ]
 }

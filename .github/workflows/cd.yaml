@@ -38,16 +38,25 @@ jobs:
         run: |
           set -euo pipefail
 
-          # changesets 3.x moves an applied changeset into `.changeset/pre/` rather than
-          # recording its name in pre.json, in pre mode as in any other, so anything still
-          # matching `.changeset/*.md` is unversioned whatever the mode.
+          # In pre mode `changeset version` leaves the changeset files in place and
+          # records the ones it has applied in pre.json, so presence alone does not mean
+          # "unversioned" — reading it that way would make every rc release wait forever.
+          # Only `pre` counts: under `exit` those same files are pending again, because
+          # the next `changeset version` replays all of them into the stable release.
+          applied=''
+          if [[ -f .changeset/pre.json ]] && [[ "$(jq -r '.mode' .changeset/pre.json)" == pre ]]; then
+            applied=$(jq -r '.changesets[]? // empty' .changeset/pre.json)
+          fi
+
           for changeset in .changeset/*.md; do
             [[ -f "$changeset" ]] || continue
             name=$(basename "$changeset" .md)
             [[ "$name" == README ]] && continue
-            echo "::notice::Pending changesets must be versioned before publishing"
-            echo "needs-publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            if ! grep -qxF "$name" <<<"$applied"; then
+              echo "::notice::Pending changesets must be versioned before publishing"
+              echo "needs-publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           done
 
           version=$(jq -er '.version' compact-js/package.json)
@@ -238,6 +247,13 @@ jobs:
       # Creates one tag and one GitHub Release per package, with the body taken from
       # that package's CHANGELOG.md — which `changeset version` wrote from the changesets.
       # rc versions are flagged as prereleases, so they do not become "Latest".
+      #
+      # `@changesets/cli` is pinned to 2.x, and both bots told to leave it alone: 3.x
+      # rejects `publishConfig.directory` under Yarn, and that field is what ships each
+      # workspace's built `dist/` rather than its source manifest, whose `exports` still
+      # point at `src/*.ts`. 3.x also relocates applied prerelease changesets, so a bump
+      # strands the pre state in `.changeset/pre/` and the next stable release ships an
+      # empty changelog.
       - name: Publish and release
         id: publish
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # ratchet:changesets/action@v2.1.2
