@@ -1,0 +1,16 @@
+// Ledger 10 only (`--feature-ledger-10`). The key and proof in `inner-proofs/` are copied unchanged
+// from midnight-end-2-end's `qa/contracts/verify-proof/inner-proofs/`, which generates them. If they
+// are regenerated there, copy both again and run `yarn compact-v10-verify-proof` in compact-js: the
+// key is compiled in, and `build-compact-v10` keeps an existing artifact built by the same compactc.
+
+import CompactStandardLibrary;
+
+witness innerProof(): Opaque<"Uint8Array">;
+
+export ledger attestedValue: Field;
+
+export circuit verify(value: Field): Field {
+  attestedValue = disclose(value);
+  verifyProof("inner-proofs/simple_constraint.verifier", [attestedValue], disclose(innerProof()));
+  return attestedValue;
+}

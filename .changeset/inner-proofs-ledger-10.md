@@ -27,9 +27,10 @@ Ledger 8 and 9 are untouched in practice: their `ContractCallPrototype` takes te
 ledger 10's takes eleven, so the eleventh is supplied only when there is something to supply, and
 those eras' calls are built exactly as they were before.
 
-The commands drive ledger 10 through `--ledger-era 10`, but no test contract uses `inner_proof` yet,
-so the end-to-end case — a ledger 10 circuit using it reaching a submittable call — is not yet
-exercised. What is covered: compile-time conformance pinning which runtime lines report inner
-proofs, type tests on the public shape, a real era 9 execution showing the empty normalisation on
-every call in a tree, and unit tests on the argument the command appends.
-
+The commands drive ledger 10 through `--ledger-era 10`, and a ledger 10 test contract that verifies
+an inner proof shows the proof its witness supplied reaching the call `circuit` writes. The runtime
+checks that proof against the circuit's key and public input as it runs, so one that does not hold
+fails the call before anything is written; the test pins that too. Also covered: compile-time
+conformance pinning which runtime lines report inner proofs, type tests on the public shape, a real
+era 9 execution showing the empty normalisation on every call in a tree, and unit tests on the
+argument the command appends.

@@ -18,14 +18,16 @@
       "outputs": ["dist/**", "build/**", "!build/src/**", "src/**/managed/**"]
     },
     // compact-js's test contracts, which compact-js-command's tests import as well. A task of its
-    // own so that a cache hit restores them, and a `.compact` source or the compactc pin changing
-    // recompiles them, without either invalidating the package build. The script clears them first:
-    // `compact-if-stale` cannot see a source edit, and its skip would be cached under the new key.
+    // own so that a cache hit restores them, and a `.compact` source, an inner-proof key it compiles
+    // in, or the compactc pin changing recompiles them, without any invalidating the package build.
+    // The script clears them first: `compact-if-stale` cannot see a source edit, and its skip would
+    // be cached under the new key.
     "build-test-contracts": {
       "outputLogs": "new-only",
       "env": ["COMPACTC_VERSION", "COMPACT_HOME"],
       "inputs": [
         "test/contract/*.compact",
+        "test/contract/inner-proofs/**",
         "package.json",
         "../scripts/compact-if-stale.mjs",
         "../.github/env/global.env"

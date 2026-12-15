@@ -30,6 +30,7 @@
  * name and resolves it from the project like any other dependency. `vitest.era10.config.ts`
  * therefore carries no alias — which is the answer to #60, demonstrated here rather than asserted.
  */
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { NodeContext } from '@effect/platform-node';
@@ -75,19 +76,51 @@ type Era10CounterContract = {
   ): Promise<V2_0_23.ConstructorResult<CounterPrivateState>>;
 };
 
-const ERA10_COUNTER = resolve(FIXTURE_ROOT, 'counter');
-const VALID_COIN_PUBLIC_KEY = 'd2dc8d175c0ef7d1f7e5b7f32bd9da5fcd4c60fa1b651f1d312986269c2d3c79';
+type VerifyProofPrivateState = Record<string, never>;
 
-const testLayer = Layer.mergeAll(ZKFileConfiguration.layer(ERA10_COUNTER), Configuration.layer).pipe(
-  Layer.provideMerge(NodeContext.layer),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(new Map([['KEYS_COIN_PUBLIC', VALID_COIN_PUBLIC_KEY]]), { pathDelim: '_' }).pipe(
-        ConfigProvider.constantCase
-      )
-    )
+type VerifyProofWitnesses = {
+  innerProof(context: V2_0_23.WitnessContext<VerifyProofPrivateState>): [VerifyProofPrivateState, Uint8Array];
+};
+
+type VerifyProofCircuits = {
+  verify(
+    context: V2_0_23.CircuitContext<VerifyProofPrivateState>,
+    value: bigint
+  ): Promise<V2_0_23.CircuitResults<VerifyProofPrivateState, bigint>>;
+};
+
+type Era10VerifyProofContract = {
+  witnesses: VerifyProofWitnesses;
+  circuits: VerifyProofCircuits;
+  impureCircuits: VerifyProofCircuits;
+  provableCircuits: VerifyProofCircuits;
+  initialState(
+    context: V2_0_23.ConstructorContext<VerifyProofPrivateState>
+  ): Promise<V2_0_23.ConstructorResult<VerifyProofPrivateState>>;
+};
+
+const ERA10_COUNTER = resolve(FIXTURE_ROOT, 'counter');
+const ERA10_VERIFY_PROOF = resolve(FIXTURE_ROOT, 'verifyProof');
+const INNER_PROOF = Uint8Array.from(
+  Buffer.from(
+    JSON.parse(readFileSync(resolve(import.meta.dirname, '../contract/inner-proofs/simple_constraint.json'), 'utf8'))
+      .proof,
+    'base64'
   )
 );
+const VALID_COIN_PUBLIC_KEY = 'd2dc8d175c0ef7d1f7e5b7f32bd9da5fcd4c60fa1b651f1d312986269c2d3c79';
+
+const layerFor = (assets: string) =>
+  Layer.mergeAll(ZKFileConfiguration.layer(assets), Configuration.layer).pipe(
+    Layer.provideMerge(NodeContext.layer),
+    Layer.provide(
+      Layer.setConfigProvider(
+        ConfigProvider.fromMap(new Map([['KEYS_COIN_PUBLIC', VALID_COIN_PUBLIC_KEY]]), { pathDelim: '_' }).pipe(
+          ConfigProvider.constantCase
+        )
+      )
+    )
+  );
 
 /** The generated module, imported at run time because the fixture may not exist yet. */
 const loadCounter = async (): Promise<{ Contract: new (witnesses: CounterWitnesses) => Era10CounterContract }> =>
@@ -103,7 +136,19 @@ const loadExecutable = async () => {
     }),
     CompiledContract.withCompiledFileAssets(ERA10_COUNTER),
     ContractExecutable.make,
-    ContractExecutable.provide(testLayer)
+    ContractExecutable.provide(layerFor(ERA10_COUNTER))
+  );
+};
+
+const loadVerifyProofExecutable = async () => {
+  const { Contract } = (await import(resolve(ERA10_VERIFY_PROOF, 'contract/index.js'))) as {
+    Contract: new (witnesses: VerifyProofWitnesses) => Era10VerifyProofContract;
+  };
+  return CompiledContract.make<Era10VerifyProofContract>('Era10VerifyProof', Contract).pipe(
+    CompiledContract.withWitnesses({ innerProof: ({ privateState }) => [privateState, INNER_PROOF] }),
+    CompiledContract.withCompiledFileAssets(ERA10_VERIFY_PROOF),
+    ContractExecutable.make,
+    ContractExecutable.provide(layerFor(ERA10_VERIFY_PROOF))
   );
 };
 
@@ -174,5 +219,24 @@ describeWhenShipped('a ledger 10 contract through the `/v10/effect` executable',
 
     expect(stateValue).toBeDefined();
     expect(() => new Ledger.ChargedState(stateValue as never)).not.toThrow();
+  });
+
+  it('reports the inner proof a circuit verified on its call', async () => {
+    const executable = await loadVerifyProofExecutable();
+    const deployed = await Effect.runPromise(executable.initialize({}));
+
+    const result = await Effect.runPromise(
+      executable.circuit(
+        executable.circuitId('verify'),
+        {
+          address: ContractAddress.ContractAddress('ab'.repeat(32)),
+          contractState: deployed.public.contractState,
+          privateState: deployed.private.privateState
+        },
+        123n
+      )
+    );
+
+    expect(result.calls.map((call) => call.private.innerProofs)).toEqual([[INNER_PROOF]]);
   });
 });

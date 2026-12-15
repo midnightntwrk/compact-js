@@ -32,9 +32,10 @@ export const IS_SHIPPED: boolean = COMPACTC_VERSION !== undefined;
 export const FIXTURE_ROOT = resolve(import.meta.dirname, '../contract/managed-v10');
 
 /**
- * The minimum evidence an era has to carry, matching era 8's set. The cross-contract fixtures join
- * this list once era 10's capability set is settled. Not #60's to confirm after all: cross-contract
- * calling is nowhere in the ledger surface — it is `createCircuitContext`'s `crossContract` pair —
- * so it is settled by the compact-runtime line and compactc this era pairs with, i.e. here.
+ * The minimum evidence an era has to carry: era 8's set, plus the inner-proof contract only ledger 10
+ * compiles. The cross-contract fixtures join this list once era 10's capability set is settled. Not
+ * #60's to confirm after all: cross-contract calling is nowhere in the ledger surface — it is
+ * `createCircuitContext`'s `crossContract` pair — so it is settled by the compact-runtime line and
+ * compactc this era pairs with, i.e. here.
  */
-export const ERA10_FIXTURES = ['counter', 'unshielded'];
+export const ERA10_FIXTURES = ['counter', 'unshielded', 'verifyProof'];
