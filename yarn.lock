@@ -1175,7 +1175,7 @@ __metadata:
     "@effect/workflow": "npm:^0.19.0"
     "@eslint/js": "npm:^10.0.1"
     "@midnightntwrk/compact-js-node": "workspace:*"
-    "@tsconfig/node22": "npm:^22.0.6"
+    "@tsconfig/node22": "npm:^22.0.8"
     "@types/node": "npm:^26.6.2"
     "@vitest/coverage-v8": "npm:^4.1.12"
     "@vitest/ui": "npm:^5.1.2"
@@ -1783,10 +1783,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tsconfig/node22@npm:^22.0.6":
-  version: 22.0.6
-  resolution: "@tsconfig/node22@npm:22.0.6"
-  checksum: 10/a74c1bf95086b80e8436da7e3e710bebab4c35ab7cf99348ae68c8fab6032387516e9e9b80a868908c570c5af937e0a75821fc994e14a0495e04c5fab04d3c63
+"@tsconfig/node22@npm:^22.0.8":
+  version: 22.0.8
+  resolution: "@tsconfig/node22@npm:22.0.8"
+  checksum: 10/13d66a176871c9d60b43281b7488f88b7d7bc59c7b831412bb0e4ce8d4a0d02a04a6e023e3a2be22a6b2828777e9177011b1bd1deb8efb64d120540df2f73251
   languageName: node
   linkType: hard
 
