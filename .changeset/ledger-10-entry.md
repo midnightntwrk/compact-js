@@ -37,7 +37,7 @@ provisional until those go GA.
 **This is a library entry only — the commands cannot yet drive ledger 10.** Not included:
 
 - The CLI's `--ledger-era 10`, which still selects 8 or 9.
-- `compact-js-command`'s zswap local state codec. `EncodedZswapLocalStateSchema` still requires the
-  `currentIndex` and `mt_index` fields that compact-runtime-v2 no longer produces, so a ledger 10
-  zswap state cannot round-trip through the commands until #143 makes that schema an era argument.
+- `compact-js-command`'s era 10 command binding. #143 makes the zswap local state schema an era
+  argument and adds `EncodedZswapLocalStateWithoutTreePositionsSchema`, the shape compact-runtime-v2
+  produces, but no era passes it yet.
 - The ledger 10 test fixtures, which await a GA compactc targeting the era.
