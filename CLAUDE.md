@@ -250,14 +250,14 @@ options that depend on it.
 
 To add a new era (e.g. ledger 10 paired with runtime 0.23):
 
-**Where era 10 is.** Steps 1, 2 and the ledger half of 4 are done, and step 8 is scaffolded and
-dormant (its own note below). Everything else waits on upstream: era 10 pairs with
-onchain-runtime-v5 — ledger 10 round-trips `ContractState` with it and rejects 0.22's
-`contract-state[v8]` header — and no compact-runtime over v5 is published, so `'0.23'` in
-`EraPairing` is a placeholder for a line that does not exist yet. Until it does there is no runtime
-binding to pass `makeConversions`, so steps 3, 5, 6, 9 and 10 cannot start. `internal/ledger/v10.ts`
-is finished and conformance-checked regardless, which is the point of step 4's "whether or not
-anything points at it yet".
+**Where era 10 is.** Every step is done: era 10 pairs `@midnightntwrk/ledger-v10` with
+`@midnightntwrk/compact-runtime-v2` over onchain-runtime-v5, the library publishes `/v10` and
+`/v10/effect`, `--ledger-era 10` selects it, and the era runs as its own CI leg. Step 7 is the one
+that deliberately did **not** happen — ledger 9 is still the bound era, so an unsuffixed
+`contract.config.ts` and `DEFAULT_LEDGER_ERA` both still mean 9. Both era 10 dependencies are
+release candidates (`ledger-v10@1.0.0-rc.0` over `onchain-runtime-v5@5.0.0-rc.0`), so treat the
+entry as provisional until they go GA; the fixtures are compiled by compactc 0.38 with
+`--feature-ledger-10`, which is what distinguishes a ledger 10 artifact from a ledger 9 one.
 
 1. Extend the `LedgerMajor` and `RuntimeLine` unions in `internal/era.ts`.
 2. Create `internal/ledger/v10.ts` mirroring `v9.ts`: the curated re-export list, its own
@@ -306,37 +306,45 @@ anything points at it yet".
    `test/era8/Fixtures.test.ts`'s equivalent for the new era, and add a vitest project whose alias
    points `@midnight-ntwrk/compact-runtime` at the new line if it is not the bound one.
 
-   Era 10's half of this is already scaffolded and **dormant**, so shipping it is editing rather
-   than building:
+   Era 10 is the worked example, and the pieces are worth copying in this order: pin
+   `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`; add the `compact-v10` /
+   `compact-v10-<contract>` `fetch-compactc`/`run-compactc` pair in `compact-js/package.json`
+   (the version is repeated per script, as era 8's is, and `Fixtures.test.ts` checks they agree
+   with the pin rather than trusting review to catch a mismatch); add `build-compact-v10` and
+   chain it into `build-test-contracts`, adding `managed-v10` to the folders that task clears
+   first. The fixtures are **not** committed — `managed-v*/` is gitignored — so that task is what
+   produces them, in CI and locally alike, which is why every test task depends on it.
 
-   1. Set `COMPACTC_VERSION` in `compact-js/test/era10/era10.ts`.
-   2. Replace the placeholder `compact-v10` script in `compact-js/package.json` with the real
-      `fetch-compactc`/`run-compactc` pair mirroring `compact-v8`. The version is repeated per
-      script, as era 8's is; `Fixtures.test.ts` checks they agree with step 1 rather than trusting
-      review to catch a mismatch.
-   3. Add `build-compact-v10` (`node ../scripts/compact-if-stale.mjs compact-v10`) and chain it
-      into `compact-js`'s `build-test-contracts`, beside `build-compact-v8`, adding `managed-v10`
-      to the folders it clears first. The fixtures are **not** committed — `managed-v*/` is
-      gitignored — so that task is what produces them, in CI and locally alike.
-      Prepend `yarn build-compact-v10` to `test-ledger-era-10` too, as era 8's script does.
-   4. Give `vitest.era10.config.ts` the runtime alias — only if era 10 pairs with a line other than
-      the bound one, which #60 decides.
+   An era needs the runtime alias in its `vitest.era*.config.ts` only when its artifacts name a
+   runtime they cannot resolve for themselves. Era 8's do — compactc 0.31.1 emits a bare
+   `@midnight-ntwrk/compact-runtime` — so its project redirects, importer-scoped. Era 10's do not:
+   compactc 0.38 under `--feature-ledger-10` names `@midnightntwrk/compact-runtime-v2` directly, so
+   `vitest.era10.config.ts` is a separate project purely so the era reports through its own CI leg.
 
    `test/era10/Fixtures.test.ts` carries a coherence check that always runs, so the era cannot be
    half-enabled: fixtures without a pinned version, or a pinned version without fixtures, both fail.
 9. Give the CLI the era: add `compact-js-command/src/effect/internal/era/v10.ts` (the four
    `makeHandler` factories applied to `/v10/effect`'s two facades, plus that era's
-   `EraCapabilities`), list `10` in `internal/era/eras.ts`, and add the entry to `registry.ts` —
-   `satisfies Record<SelectableLedgerEra, EraCommands>` fails the build if either half is missing.
-   Extend `LedgerEraOption.test.ts` and `EraSelection.test.ts`. Nothing in the handlers changes:
-   they take the era as an argument.
+   `EraCapabilities`), list `10` in `internal/era/eras.ts`, and add a **loader** to `registry.ts` —
+   `satisfies Record<SelectableLedgerEra, EraModuleLoader>` fails the build if either half is
+   missing. Extend `LedgerEraOption.test.ts`, `EraSelection.test.ts` and the CLI's
+   `EraLaziness.test.ts`. Nothing in the handlers changes: they take the era as an argument.
+
+   The entry is `() => import('./v10.js')`, never a static import. The CLI is the one place that
+   reaches every era, and each era module pulls a ledger and an onchain runtime that each compile a
+   `WebAssembly.Module` on load — so a static import would charge every invocation for every era.
+   `forLedgerEra` therefore returns an `Effect`, and `EraLaziness.test.ts` counts the compilations
+   in a child process rather than trusting the import graph, which a side-effecting re-export can
+   make look clean while the cost is still paid. The bound era is the exception and always loads:
+   `eras.ts` reads `Ledger.Era` from the unsuffixed entry to type and default `--ledger-era`.
 10. Give the era a CI leg. Each shipped era runs as its own matrix leg of `ledger-era` in
     `.github/workflows/ci.yaml`, driven by a `test-ledger-era-<N>` script in each package
     that has one (and a matching `turbo.json` task). Add `10` to that matrix and the scripts it
     calls; the aggregate `yarn test` is just the era scripts in sequence, so it follows
-    automatically. Era 10's leg, task and script already exist: the matrix entry is present but
-    `exclude:`d, so switching the era on is deleting that `exclude:` rather than adding a leg. A package with no surface for the era simply omits the script — turbo skips it,
-    which is how `compact-js-node` currently sits out era 8.
+    automatically. A package with no surface for the era simply omits the script — turbo skips it,
+    which is how `compact-js-node` sits out eras 8 and 10. Mind the three parallel lists in
+    `.github/workflows/ci-base.yaml` (`check_name`, `report_paths`, `test_files_prefix`): they are
+    matched by position, so a new era's report has to be inserted at the same index in all three.
 11. Move `DEFAULT_LEDGER_ERA` (`internal/era/eras.ts`) only if step 7 moved the bound era — it is
     deliberately the era an unsuffixed `contract.config.ts` gets, so changing it changes the meaning
     of every existing configuration.

@@ -34,10 +34,4 @@ removes one.
 (`onchain-runtime-v5@5.0.0-rc.0`, alongside `ledger-v10@1.0.0-rc.0`), so `/v10` should be treated as
 provisional until those go GA.
 
-**This is a library entry only — the commands cannot yet drive ledger 10.** Not included:
-
-- The CLI's `--ledger-era 10`, which still selects 8 or 9.
-- `compact-js-command`'s era 10 command binding. #143 makes the zswap local state schema an era
-  argument and adds `EncodedZswapLocalStateWithoutTreePositionsSchema`, the shape compact-runtime-v2
-  produces, but no era passes it yet.
-- The ledger 10 test fixtures, which await a GA compactc targeting the era.
+The CLI selects the same era with `--ledger-era 10`.

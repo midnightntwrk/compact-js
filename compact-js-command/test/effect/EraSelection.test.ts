@@ -162,7 +162,8 @@ const gateMessageOf = (exit: Exit.Exit<unknown, unknown>): string => {
 // `'0.23'`, so pinning the line alone would stop discriminating the moment the CLI selects era 10.
 const EXPECTED_ERA_PAIRS = [
   { ledger: 8, runtime: '0.16', runtimePackage: 'compact-runtime-ledger8' },
-  { ledger: 9, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v1' }
+  { ledger: 9, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v1' },
+  { ledger: 10, runtime: '0.23', runtimePackage: '@midnightntwrk/compact-runtime-v2' }
 ] as const;
 
 const COMMANDS = ['circuit', 'deploy', 'maintainCircuit', 'maintainContract'] as const;
@@ -182,28 +183,49 @@ describe('era selection', () => {
 
     // The era *pair*, not just the ledger major: a command set built from the unsuffixed entry
     // would report the bound era for every one, which is the mislabelling the era work prevents.
-    it.each(EXPECTED_ERA_PAIRS)('pins ledger $ledger to $runtimePackage', ({ ledger, runtime, runtimePackage }) => {
-      expect(forLedgerEra(ledger).era).toMatchObject({ ledger, runtime, runtimePackage });
-    });
+    it.each(EXPECTED_ERA_PAIRS)(
+      'pins ledger $ledger to $runtimePackage',
+      ({ ledger, runtime, runtimePackage }) =>
+        Effect.runPromise(
+          Effect.gen(function* () {
+            const commands = yield* forLedgerEra(ledger);
+            expect(commands.era).toMatchObject({ ledger, runtime, runtimePackage });
+          })
+        )
+    );
 
     // Distinct closures, so each command is that era's application rather than one shared handler
     // consulting an era at call time — over every pair, so a third era cannot quietly share a set.
-    it.each(DISTINCT_ERA_PAIRS)('applies the handler factories separately for $era and $other', ({ era, other }) => {
-      for (const command of COMMANDS) {
-        expect(forLedgerEra(era)[command]).not.toBe(forLedgerEra(other)[command]);
-      }
-    });
+    it.each(DISTINCT_ERA_PAIRS)('applies the handler factories separately for $era and $other', ({ era, other }) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const theOne = yield* forLedgerEra(era);
+          const theOther = yield* forLedgerEra(other);
+          for (const command of COMMANDS) {
+            expect(theOne[command]).not.toBe(theOther[command]);
+          }
+        })
+      )
+    );
 
-    it('defaults to the era this build binds', () => {
-      expect(DEFAULT_LEDGER_ERA).toBe(9);
-      expect(forLedgerEra(DEFAULT_LEDGER_ERA).era.ledger).toBe(DEFAULT_LEDGER_ERA);
-    });
+    it.effect('defaults to the era this build binds', () =>
+      Effect.gen(function* () {
+        expect(DEFAULT_LEDGER_ERA).toBe(9);
+        const commands = yield* forLedgerEra(DEFAULT_LEDGER_ERA);
+        expect(commands.era.ledger).toBe(DEFAULT_LEDGER_ERA);
+      })
+    );
 
-    it('refuses an era it has no command set for', () => {
-      // Unreachable through the CLI (option parsing rejects it first), so this pins the registry's
-      // own totality rather than a user-facing path.
-      expect(() => forLedgerEra(7)).toThrow(/No command set for ledger era 7/);
-    });
+    it.effect('refuses an era it has no command set for', () =>
+      Effect.gen(function* () {
+        // Unreachable through the CLI (option parsing rejects it first), so this pins the registry's
+        // own totality rather than a user-facing path. A defect, not a failure: the registry and the
+        // option list disagreeing is a build fault with no sensible era to fall back to.
+        const exit = yield* Effect.exit(forLedgerEra(7));
+        expect(Exit.isFailure(exit) && Cause.isDie(exit.cause)).toBe(true);
+        expect(String(exit)).toMatch(/No command set for ledger era 7/);
+      })
+    );
   });
 
   describe('the shared intent operations', () => {

@@ -40,7 +40,7 @@ import { Ledger } from '@midnightntwrk/compact-js/effect';
  * The ledger eras this CLI can select. One entry per `internal/era/v<N>.ts`, and per era-pinned
  * entry `@midnightntwrk/compact-js` publishes.
  */
-export const SELECTABLE_LEDGER_ERAS = [8, 9] as const;
+export const SELECTABLE_LEDGER_ERAS = [8, 9, 10] as const;
 
 /** One of {@link SELECTABLE_LEDGER_ERAS}. */
 export type SelectableLedgerEra = (typeof SELECTABLE_LEDGER_ERAS)[number];

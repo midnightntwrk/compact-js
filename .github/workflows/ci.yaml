@@ -55,10 +55,9 @@ jobs:
       # Every era always reports, so a failure on one does not hide another's state.
       fail-fast: false
       matrix:
-        # Mirrors `compact-js-command/src/effect/internal/era/eras.ts`, plus any era scaffolded
-        # ahead of shipping. Era 10 runs the library's fixtures only — the CLI cannot select it
-        # yet, so `compact-js-command` has no `test-ledger-era-10` script and turbo skips it, the
-        # way `compact-js-node` sits out era 8.
+        # Mirrors `compact-js-command/src/effect/internal/era/eras.ts`. A package with no
+        # `test-ledger-era-<N>` script is skipped by turbo, the way `compact-js-node` sits out eras
+        # 8 and 10.
         ledger-era: [8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1

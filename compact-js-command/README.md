@@ -90,7 +90,7 @@ Defaults to `'contract.config.ts'` in the current working folder.
 - `-p | --coin-public key`. The user public key capable of receiving Zswap coins.  
 The string can be hex or Bech32m encoded. Its value can also be specified using an environment variable named
 `KEYS_COIN_PUBLIC`.
-- `--ledger-era era`. The ledger era the invocation targets, one of `8` or `9`.  
+- `--ledger-era era`. The ledger era the invocation targets, one of `8`, `9` or `10`.  
 Defaults to `9`, the era this build binds. See [Ledger eras](#ledger-eras) below — this option decides the format of
 every state file the command reads and writes, so it is worth understanding before you use it.
 
@@ -103,7 +103,7 @@ configuration file. They have to agree.
    conversions it applies, and the encoding of every `--input*` and `--output*` state file.
 2. **The import at the top of your `contract.config.ts` picks the era of the executable.**
    `@midnightntwrk/compact-js/effect` is the build's bound era, ledger 9 today;
-   `@midnightntwrk/compact-js/v9/effect` pins ledger 9 explicitly.
+   `@midnightntwrk/compact-js/v9/effect` pins ledger 9 explicitly, and `/v10/effect` pins ledger 10.
 
 When the two disagree the command fails up front, naming both, rather than letting the mismatch
 surface later as a rejection from inside WASM. An era this build has no facade for is rejected while
@@ -114,6 +114,17 @@ resolves `@midnight-ntwrk/compact-runtime` by bare specifier from its own locati
 decided by where its files live — not by what your configuration imports. See
 [Running both eras in one process](https://github.com/midnightntwrk/compact-js/blob/main/compact-js/README.md#running-both-eras-in-one-process)
 for how to give an era its own resolution scope.
+
+A **ledger 10** executable must be compiled with `compactc --feature-ledger-10` (0.38 or later);
+without the flag compactc 0.38 still targets ledger 9, and a `/v10/effect` configuration over such an
+artifact fails at deployment. A ledger 10 artifact needs no resolution *recipe* — it imports
+`@midnightntwrk/compact-runtime-v2` by name rather than the bare specifier era 8 has to be redirected
+away from — but the package still has to resolve from where the artifact lives. Under npm or Yarn's
+`node-modules` linker it is hoisted there as a transitive dependency of `@midnightntwrk/compact-js`;
+under Yarn PnP or pnpm, declare it in your own `package.json`.
+
+Ledger 10 also changes the `--input-zswap` / `--output-zswap` file format: the runtime no longer records
+tree positions, so the file has no `currentIndex` and its inputs carry no `mt_index`.
 
 Ledger 8 cannot do two things at all, and the commands reject the relevant options by name rather
 than silently writing an empty result:
