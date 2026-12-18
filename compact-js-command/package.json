@@ -26,7 +26,7 @@
     "@midnightntwrk/compact-js": "workspace:^",
     "@midnightntwrk/compact-js-node": "workspace:^",
     "@midnightntwrk/platform-js": "4.0.0",
-    "@midnightntwrk/wallet-sdk-address-format": "4.0.2-canary.20261208123423-38c7ac3",
+    "@midnightntwrk/wallet-sdk-address-format": "4.0.2-canary.20261216151841-28f2fa0",
     "effect": "^3.22.1",
     "json5": "^2.2.3",
     "ts-node": "^10.9.2",
@@ -41,7 +41,7 @@
     "type": "git",
     "url": "https://github.com/midnightntwrk/compact-js.git"
   },
-  "packageManager": "yarn@4.18.0",
+  "packageManager": "yarn@4.19.0",
   "author": "IOHK",
   "license": "Apache-2.0",
   "scripts": {
