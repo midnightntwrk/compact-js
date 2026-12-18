@@ -88,7 +88,7 @@ The following options can be used with all commands:
 - `-c | --config pathToConfig`. The file path to the previously mentioned Contract Configuration file.  
 Defaults to `'contract.config.ts'` in the current working folder.
 - `-p | --coin-public key`. The user public key capable of receiving Zswap coins.  
-The string can be hex or Bech32m encoded. Its value can also be specified using an environment variable named
+The string must be hex encoded; Bech32m is not supported, and any other value is rejected. Its value can also be specified using an environment variable named
 `KEYS_COIN_PUBLIC`.
 - `--ledger-era era`. The ledger era the invocation targets, one of `8`, `9` or `10`.  
 Defaults to `9`, the era this build binds. See [Ledger eras](#ledger-eras) below — this option decides the format of

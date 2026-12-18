@@ -89,13 +89,11 @@ export const ledgerEra = Options.integer('ledger-era').pipe(
 /** @internal */
 export const coinPublicKey = Options.text('coin-public').pipe(
   Options.withAlias('p'),
-  Options.withDescription('A user public key capable of receiving Zswap coins, hex or Bech32m encoded.'),
-  Options.withSchema(
-    Schema.Union(
-      Schema.String.pipe(Schema.fromBrand(CoinPublicKey.Hex)),
-      Schema.String.pipe(Schema.fromBrand(CoinPublicKey.Bech32m))
-    ).annotations({ title: 'coin-public' })
-  ),
+  Options.withDescription('A user public key capable of receiving Zswap coins, hex encoded.'),
+  // Hex only: `CoinPublicKey.Bech32m` is a nominal brand that accepts any string, and the executable can only
+  // convert a hex key (`CoinPublicKey.asHex` throws on Bech32m). Accepting both here let a Bech32m key, or a
+  // typo, through parsing only to fail at deploy with a misleading "Bech32m to hex" message.
+  Options.withSchema(Schema.String.pipe(Schema.fromBrand(CoinPublicKey.Hex)).annotations({ title: 'coin-public' })),
   Options.optional
 );
 
