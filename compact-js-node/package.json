@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@midnightntwrk/compact-runtime-v1": "0.23.0",
-    "@midnightntwrk/ledger-v9": "^1.0.2"
+    "@midnightntwrk/ledger-v9": "1.0.2"
   },
   "peerDependencies": {
     "@midnightntwrk/compact-js": "workspace:^"

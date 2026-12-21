@@ -1123,7 +1123,7 @@ __metadata:
     "@midnightntwrk/compact-js": "workspace:^"
     "@midnightntwrk/compact-js-node": "workspace:^"
     "@midnightntwrk/compact-runtime-v1": "npm:0.23.0"
-    "@midnightntwrk/ledger-v9": "npm:^1.0.2"
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@midnightntwrk/platform-js": "npm:4.0.0"
     "@midnightntwrk/wallet-sdk-address-format": "npm:4.0.2-canary.20261208123423-38c7ac3"
     effect: "npm:^3.22.1"
@@ -1146,7 +1146,7 @@ __metadata:
     "@effect/sql": "npm:^0.52.1"
     "@effect/workflow": "npm:^0.19.0"
     "@midnightntwrk/compact-runtime-v1": "npm:0.23.0"
-    "@midnightntwrk/ledger-v9": "npm:^1.0.2"
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
     effect: "npm:^3.22.1"
     tslib: "npm:^2.8.1"
   peerDependencies:
