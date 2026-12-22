@@ -313,7 +313,7 @@ describe('the ledger 10 binding', () => {
   });
 
   it('inserts at the v5 slot, the one a ledger 10 compactc emits into', () => {
-    // compactc 0.38.0-rc.0 with `--feature-ledger-10` emits `verifier-key[v8]`, which is the `'v5'`
+    // compactc 0.38 with `--feature-ledger-10` emits `verifier-key[v8]`, which is the `'v5'`
     // slot — so `'v4'` (ledger 9's slot, `verifier-key[v7]`) would reject every ledger 10 artifact
     // at `makeVersionedVerifierKey`.
     //
