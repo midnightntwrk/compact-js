@@ -61,7 +61,7 @@
     "compact-v8": "COMPACTC_VERSION=0.31.1 fetch-compactc && yarn compact-v8-counter && yarn compact-v8-unshielded",
     "compact-v8-counter": "COMPACTC_VERSION=0.31.1 run-compactc ./test/contract/counter.compact ./test/contract/managed-v8/counter",
     "compact-v8-unshielded": "COMPACTC_VERSION=0.31.1 run-compactc ./test/contract/unshielded.compact ./test/contract/managed-v8/unshielded",
-    "compact-v10": "COMPACTC_VERSION=0.38.0-rc.0 fetch-compactc && yarn compact-v10-counter && yarn compact-v10-unshielded && yarn compact-v10-verify-proof",
+    "compact-v10": "COMPACTC_VERSION=0.38.0 fetch-compactc && yarn compact-v10-counter && yarn compact-v10-unshielded && yarn compact-v10-verify-proof",
     "compact-counter": "run-compactc ./test/contract/counter.compact ./test/contract/managed/counter",
     "compact-unshielded": "run-compactc ./test/contract/unshielded.compact ./test/contract/managed/unshielded",
     "compact-ccc-inner": "run-compactc ./test/contract/cccInner.compact ./test/contract/managed/cccInner",
@@ -72,9 +72,9 @@
     "compact-ccc-mint-caller": "run-compactc ./test/contract/cccMintCaller.compact ./test/contract/managed/cccMintCaller",
     "fix-exports": "node ../scripts/fix-esm-only-exports.mjs .",
     "verify-exports": "node ../scripts/verify-exports.mjs .",
-    "compact-v10-counter": "COMPACTC_VERSION=0.38.0-rc.0 run-compactc --feature-ledger-10 ./test/contract/counter.compact ./test/contract/managed-v10/counter",
-    "compact-v10-unshielded": "COMPACTC_VERSION=0.38.0-rc.0 run-compactc --feature-ledger-10 ./test/contract/unshielded.compact ./test/contract/managed-v10/unshielded",
-    "compact-v10-verify-proof": "COMPACTC_VERSION=0.38.0-rc.0 run-compactc --feature-ledger-10 ./test/contract/verifyProof.compact ./test/contract/managed-v10/verifyProof",
+    "compact-v10-counter": "COMPACTC_VERSION=0.38.0 run-compactc --feature-ledger-10 ./test/contract/counter.compact ./test/contract/managed-v10/counter",
+    "compact-v10-unshielded": "COMPACTC_VERSION=0.38.0 run-compactc --feature-ledger-10 ./test/contract/unshielded.compact ./test/contract/managed-v10/unshielded",
+    "compact-v10-verify-proof": "COMPACTC_VERSION=0.38.0 run-compactc --feature-ledger-10 ./test/contract/verifyProof.compact ./test/contract/managed-v10/verifyProof",
     "build-compact-v10": "node ../scripts/compact-if-stale.mjs compact-v10"
   },
   "publishConfig": {

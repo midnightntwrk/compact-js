@@ -21,10 +21,9 @@ import { resolve } from 'node:path';
  * `@midnightntwrk/compact-runtime-v2` and verifier keys tagged `verifier-key[v8]`, which is the
  * `'v5'` slot ledger 10 holds keys at.
  *
- * Still an RC, as the runtime it pairs with was until recently. See CLAUDE.md's "To add a new era",
- * step 8.
+ * See CLAUDE.md's "To add a new era", step 8.
  */
-export const COMPACTC_VERSION: string | undefined = '0.38.0-rc.0';
+export const COMPACTC_VERSION: string | undefined = '0.38.0';
 
 /** Whether a compactc targeting ledger 10 has been pinned, and so whether the era is live. */
 export const IS_SHIPPED: boolean = COMPACTC_VERSION !== undefined;

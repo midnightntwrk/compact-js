@@ -115,7 +115,7 @@ export { CostModel };
  * The contract operation (verifier key) version this era's ledger expects. Defined once so an era
  * bump is a one-line edit; both constructors below read it from here.
  *
- * `'v5'` — the slot ledger 10 adds, holding `verifier-key[v8]` keys. compactc 0.38.0-rc.0 with
+ * `'v5'` — the slot ledger 10 adds, holding `verifier-key[v8]` keys. compactc 0.38 with
  * `--feature-ledger-10` emits exactly that tag, so this is the only version a ledger 10 artifact
  * can be held at: at `'v4'` (the ledger 9 slot, `verifier-key[v7]`) every one of them is rejected
  * by {@link makeVersionedVerifierKey} with `expected header tag 'midnight:verifier-key[v7]:'`.
