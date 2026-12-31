@@ -90,6 +90,7 @@ Defaults to `'contract.config.ts'` in the current working folder.
 - `-p | --coin-public key`. The user public key capable of receiving Zswap coins.  
 The string can be hex or Bech32m encoded. Its value can also be specified using an environment variable named
 `KEYS_COIN_PUBLIC`.
+A hex key must be 32 bytes long (64 hex digits), however it is supplied.
 - `--ledger-era era`. The ledger era the invocation targets, one of `8`, `9` or `10`.  
 Defaults to `9`, the era this build binds. See [Ledger eras](#ledger-eras) below — this option decides the format of
 every state file the command reads and writes, so it is worth understanding before you use it.

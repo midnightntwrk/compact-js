@@ -58,6 +58,18 @@ export { type GasCost } from './runtime/execution.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+const COIN_PUBLIC_KEY_BYTE_LENGTH = 32;
+
+/** Checks the length here because the runtimes reject a wrong one without saying which value was at fault. */
+const asCoinPublicKeyHex = (coinPublicKey: CoinPublicKey.CoinPublicKey): CoinPublicKey.CoinPublicKey.Hex => {
+  const hex = CoinPublicKey.asHex(coinPublicKey);
+  const byteLength = hex.length / 2;
+  if (byteLength !== COIN_PUBLIC_KEY_BYTE_LENGTH) {
+    throw new Error(`The coin public key must be ${COIN_PUBLIC_KEY_BYTE_LENGTH} bytes long, but has ${byteLength}`);
+  }
+  return hex;
+};
+
 /**
  * The ledger-binding members contract execution needs.
  *
@@ -695,7 +707,7 @@ export const makeExecutable = <
             try: () =>
               runtime.createConstructorContext(
                 initialPrivateState as never,
-                CoinPublicKey.asHex(keyConfig.coinPublicKey) as never
+                asCoinPublicKeyHex(keyConfig.coinPublicKey) as never
               ),
             catch: (err: unknown) =>
               ContractConfigurationError.make(
@@ -856,7 +868,7 @@ export const makeExecutable = <
               }
               const zswapLocalState = circuitContext.zswapLocalState
                 ? runtime.encodeZswapLocalState(circuitContext.zswapLocalState as never)
-                : runtime.emptyZswapLocalState(CoinPublicKey.asHex(keyConfig.coinPublicKey) as never);
+                : runtime.emptyZswapLocalState(asCoinPublicKeyHex(keyConfig.coinPublicKey) as never);
               // Both the context build and the result projection go through the runtime seam's
               // execution adapter rather than `createCircuitContext`/`context.callProofDataTrace`
               // directly. The two lines disagree on the argument order, on whether a circuit id is
