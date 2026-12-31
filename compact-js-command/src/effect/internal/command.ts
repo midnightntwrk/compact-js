@@ -22,7 +22,7 @@ import * as Doc from '@effect/printer-ansi/AnsiDoc';
 import { type ContractExecutable, ContractExecutableRuntime, type ContractRuntimeError, type ZKConfiguration } from '@midnightntwrk/compact-js/effect';
 import { ZKFileConfiguration } from '@midnightntwrk/compact-js-node/effect';
 import * as Configuration from '@midnightntwrk/platform-js/effect/Configuration';
-import { ConfigError as EffectConfigError, type ConfigProvider, Console, DateTime, Duration, Effect, Layer } from 'effect';
+import { ConfigError as EffectConfigError, type ConfigProvider, Console, DateTime, Duration, Effect, Layer, Option } from 'effect';
 
 import * as CompiledContractReflection from '../CompiledContractReflection.js';
 import * as ConfigCompilationError from '../ConfigCompilationError.js';
@@ -313,6 +313,17 @@ export const reportContractExecutionError: (
     yield* reportCausableError(err);
   });
 
+const isCausedByCoinPublicKey = (err: unknown): err is Error =>
+  err instanceof Error && (err.name === 'InvalidCoinPublicKeyError' || isCausedByCoinPublicKey(err.cause));
+
+/** Follows the precedence of `CommandConfigProvider`, where even an empty variable hides the configuration file. */
+const coinPublicKeySource = (inputs: GlobalOptions): string => {
+  if (Option.isSome(inputs.coinPublicKey)) {
+    return '--coin-public';
+  }
+  return process.env['KEYS_COIN_PUBLIC'] === undefined ? `keys.coinPublic in '${inputs.config}'` : 'KEYS_COIN_PUBLIC';
+};
+
 /**
  * Reports a defect — a failure the command did not model — rather than letting it exit silently.
  *
@@ -470,7 +481,14 @@ export const invocationHandler: <I>(
           Layer.provideMerge(NodeContext.layer)
         )),
         contractRuntime.runFork,
-        Effect.catchAll(reportContractExecutionError)
+        Effect.catchAll((err) =>
+          isCausedByCoinPublicKey(err)
+            ? reportCausableError({
+                message: `${err.message}: the coin public key from ${coinPublicKeySource(inputs)} cannot be used`,
+                cause: err.cause
+              })
+            : reportContractExecutionError(err)
+        )
       );
     }).pipe(
       Effect.catchAll(reportContractConfigError),

@@ -297,6 +297,50 @@ describe('ContractExecutable', () => {
       })
     );
 
+    it.effect.each([2, 31, 33])('names the length of a CoinPublicKey of %i bytes', (byteLength) =>
+      Effect.gen(function* () {
+        const contract = counterContract.pipe(
+          ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', 'ab'.repeat(byteLength)]])))
+        );
+        const error = yield* contract.initialize({ count: 0 }).pipe(Effect.flip);
+
+        expect(error).toBeInstanceOf(ContractConfigurationError.ContractConfigurationError);
+        expect((error as ContractConfigurationError.ContractConfigurationError).cause).toMatchObject({
+          message: `The coin public key must be 32 bytes long, but has ${byteLength}`
+        });
+      })
+    );
+
+    it.effect.each(['', 'a'.repeat(63), `0x${'ab'.repeat(32)}`, 'not-a-key'])(
+      "asks for hex digits when the CoinPublicKey is '%s'",
+      (coinPublicKey) =>
+        Effect.gen(function* () {
+          const contract = counterContract.pipe(
+            ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', coinPublicKey]])))
+          );
+          const error = yield* contract.initialize({ count: 0 }).pipe(Effect.flip);
+
+          expect((error as ContractConfigurationError.ContractConfigurationError).cause).toMatchObject({
+            message: 'The coin public key must be 64 hex digits, without a 0x prefix'
+          });
+        })
+    );
+
+    it.effect('says that a Bech32m CoinPublicKey is not supported', () =>
+      Effect.gen(function* () {
+        const contract = counterContract.pipe(
+          ContractExecutable.provide(
+            testLayer(new Map([['KEYS_COIN_PUBLIC', `mn_shield-cpk_undeployed1${'q'.repeat(58)}`]]))
+          )
+        );
+        const error = yield* contract.initialize({ count: 0 }).pipe(Effect.flip);
+
+        expect((error as ContractConfigurationError.ContractConfigurationError).cause).toMatchObject({
+          message: 'A Bech32m coin public key is not supported yet, use its hex form'
+        });
+      })
+    );
+
     it.scoped('blames the ZK assets, not the contract state, when they hold no verifier key for a circuit', () =>
       Effect.gen(function* () {
         // A manifest that marks the circuit proof-free and no key file: the configuration then
@@ -396,6 +440,28 @@ describe('ContractExecutable', () => {
         expect(ContractRuntimeError.isRuntimeError(failure)).toBe(true);
         expect((failure as ContractRuntimeError.ContractRuntimeError).cause).toMatchObject({
           message: 'Circuit Counter#nonexistent could not be found.'
+        });
+      })
+    );
+
+    it.effect('names the length of a CoinPublicKey that is not 32 bytes', () =>
+      Effect.gen(function* () {
+        const shortKeyContract = counterContract.pipe(
+          ContractExecutable.provide(testLayer(new Map([['KEYS_COIN_PUBLIC', 'abcd']])))
+        );
+        const failure = failureOf(
+          yield* shortKeyContract
+            .circuit(Contract.ProvableCircuitId<CounterContract>('increment'), {
+              address: ContractAddress.ContractAddress(deployment.address),
+              contractState: asContractState(deployment.initialState),
+              privateState: { count: 0 }
+            })
+            .pipe(Effect.exit)
+        );
+
+        expect(ContractRuntimeError.isRuntimeError(failure)).toBe(true);
+        expect((failure as ContractRuntimeError.ContractRuntimeError).cause).toMatchObject({
+          message: 'The coin public key must be 32 bytes long, but has 2'
         });
       })
     );

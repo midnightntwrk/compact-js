@@ -86,8 +86,23 @@ export const ledgerEra = Options.integer('ledger-era').pipe(
   Options.withDefault(InternalEras.DEFAULT_LEDGER_ERA)
 );
 
+const COIN_PUBLIC_KEY_BYTE_LENGTH = 32;
+
+/** Leaves a value that is not hex to the schema, whose error is about the encoding. */
+const requireCoinPublicKeyLength = (value: string): Effect.Effect<string, ValidationError.ValidationError> => {
+  const byteLength = value.length / 2;
+  return CoinPublicKey.Hex.is(value) && byteLength !== COIN_PUBLIC_KEY_BYTE_LENGTH
+    ? Effect.fail(
+        ValidationError.invalidValue(
+          HelpDoc.p(`coin-public must be ${COIN_PUBLIC_KEY_BYTE_LENGTH} bytes long, but has ${byteLength}`)
+        )
+      )
+    : Effect.succeed(value);
+};
+
 /** @internal */
 export const coinPublicKey = Options.text('coin-public').pipe(
+  Options.mapEffect(requireCoinPublicKeyLength),
   Options.withAlias('p'),
   Options.withDescription('A user public key capable of receiving Zswap coins, hex or Bech32m encoded.'),
   Options.withSchema(

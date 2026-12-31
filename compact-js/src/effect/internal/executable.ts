@@ -58,6 +58,31 @@ export { type GasCost } from './runtime/execution.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+const COIN_PUBLIC_KEY_BYTE_LENGTH = 32;
+
+/** `compact-js-command` recognises this error by its name, to say which setting the key came from. */
+class InvalidCoinPublicKeyError extends Error {
+  override readonly name = 'InvalidCoinPublicKeyError';
+}
+
+/** Checks the key here because the runtimes reject a bad one without saying which value was at fault. */
+const asCoinPublicKeyHex = (coinPublicKey: CoinPublicKey.CoinPublicKey): CoinPublicKey.CoinPublicKey.Hex => {
+  if (!CoinPublicKey.Hex.is(coinPublicKey)) {
+    throw new InvalidCoinPublicKeyError(
+      coinPublicKey.toLowerCase().startsWith('mn_shield-cpk')
+        ? 'A Bech32m coin public key is not supported yet, use its hex form'
+        : `The coin public key must be ${COIN_PUBLIC_KEY_BYTE_LENGTH * 2} hex digits, without a 0x prefix`
+    );
+  }
+  const byteLength = coinPublicKey.length / 2;
+  if (byteLength !== COIN_PUBLIC_KEY_BYTE_LENGTH) {
+    throw new InvalidCoinPublicKeyError(
+      `The coin public key must be ${COIN_PUBLIC_KEY_BYTE_LENGTH} bytes long, but has ${byteLength}`
+    );
+  }
+  return coinPublicKey;
+};
+
 /**
  * The ledger-binding members contract execution needs.
  *
@@ -695,7 +720,7 @@ export const makeExecutable = <
             try: () =>
               runtime.createConstructorContext(
                 initialPrivateState as never,
-                CoinPublicKey.asHex(keyConfig.coinPublicKey) as never
+                asCoinPublicKeyHex(keyConfig.coinPublicKey) as never
               ),
             catch: (err: unknown) =>
               ContractConfigurationError.make(
@@ -856,7 +881,7 @@ export const makeExecutable = <
               }
               const zswapLocalState = circuitContext.zswapLocalState
                 ? runtime.encodeZswapLocalState(circuitContext.zswapLocalState as never)
-                : runtime.emptyZswapLocalState(CoinPublicKey.asHex(keyConfig.coinPublicKey) as never);
+                : runtime.emptyZswapLocalState(asCoinPublicKeyHex(keyConfig.coinPublicKey) as never);
               // Both the context build and the result projection go through the runtime seam's
               // execution adapter rather than `createCircuitContext`/`context.callProofDataTrace`
               // directly. The two lines disagree on the argument order, on whether a circuit id is
